@@ -4,7 +4,14 @@ src-tauri/target/
 android/app/build/
 android/.gradle/
 *.log
-content/*.json
+content/creatures.json
+content/moves.json
+content/traits.json
+content/sources.json
+content/items.json
+content/encounters.json
+content/trainers.json
+content/dialogue.json
 public/assets/
 public/maps/
 public/icons/
