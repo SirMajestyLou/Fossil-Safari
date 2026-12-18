@@ -1,0 +1,185 @@
+import Phaser from 'phaser';
+import { Audio } from '../audio/tracker';
+import { C } from '../core/content';
+import { G, addCreature, markCaught } from '../state';
+import { Battle, resolveLearn, type BattleEvent, type Side } from '../core/battle';
+import { maxHp, nameOf, stageIndex, xpForLevel } from '../core/creature';
+import { DialogBox, pump, runMenu, tablet, label, setLabel, hpBar, typeBadge, W, INK, applyCamera, Menu, backButton, View } from '../ui/ui';
+import { Input } from '../input';
+import { crTex, CR_BASE } from '../world/sprites';
+import type { BattleRequest } from './OverworldScene';
+
+const STATUS_TAG: Record<string, [string, number]> = { envenomed: ['VEN', 0x7a3a9a], 'spore-sick': ['SPR', 0xa0607a], chilled: ['CHL', 0x7ac0d8], drowsy: ['DRW', 0x8a8a6a], asleep: ['SLP', 0x6a6a8a] };
+
+export class BattleScene extends Phaser.Scene {
+  constructor() { super('Battle'); }
+  b!: Battle; req!: BattleRequest & { onEnd: (r: any) => void }; dlg!: DialogBox;
+  foeSpr!: Phaser.GameObjects.Image; plSpr!: Phaser.GameObjects.Image; foePanel!: Phaser.GameObjects.Container; plPanel!: Phaser.GameObjects.Container;
+  shownHp: Record<Side, number> = { player: 0, foe: 0 }; panelG: Record<Side, Phaser.GameObjects.Graphics> = {} as any; hpText!: Phaser.GameObjects.Text;
+
+  create(req: BattleRequest & { onEnd: (r: any) => void }) {
+    applyCamera(this); this.req = req;
+    this.b = new Battle(C, { player: G.s.party, foe: req.foe, wild: req.wild, trainerName: req.trainerName, rng: G.rng, bag: G.s.bag });
+    Audio.play(req.wild ? 'battle' : 'trainer');
+    this.add.rectangle(0, 0, W, 160, 0x1c1710).setOrigin(0);
+    this.add.image(0, 0, req.bg).setOrigin(0);
+    this.add.ellipse(176, 64, 74, 14, 0x000000, 0.22).setDepth(4); this.add.ellipse(62, 110, 86, 15, 0x000000, 0.22).setDepth(4);
+    this.foeSpr = this.add.image(176, 66, ...crTex(this.b.f.species, stageIndex(C.creatures[this.b.f.species], this.b.f.level))).setOrigin(0.5, 1).setDepth(5).setFlipX(true).setScale(CR_BASE.front);
+    this.plSpr = this.add.image(62, 112, '__DEFAULT').setOrigin(0.5, 1).setDepth(6).setVisible(false);
+    this.breathe(this.foeSpr);
+    this.dlg = new DialogBox(this, 300); pump(this, this.dlg); this.events.on(Phaser.Scenes.Events.POST_UPDATE, this.snap, this); this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => { this.events.off(Phaser.Scenes.Events.POST_UPDATE, this.snap, this); this.bobs.clear(); });
+    this.foePanel = this.add.container(0, 0).setDepth(100); this.plPanel = this.add.container(0, 0).setDepth(100).setVisible(false);
+    this.drawPanel('foe'); this.strataWipe().then(() => this.run());
+  }
+  /** Battle intro: bands of rock strata slide across the screen, then part. */
+  private strataWipe() {
+    return new Promise<void>(res => {
+      const cols = [0x8a6a46, 0xc8a46a, 0x4a4a52, 0xb07a46, 0x6a5a3a, 0xe0c890, 0x3a3a42, 0x9a7a52, 0xc89a5a, 0x5a4a36];
+      const bands = cols.map((c, i) => { const h = 16; const g = this.add.rectangle(i % 2 ? W * 1.5 : -W * 0.5, i * h + h / 2, W, h, c).setDepth(1000); const edge = this.add.rectangle(g.x, i * h + h - 1, W, 2, 0x2b1d12).setDepth(1001); return [g, edge]; });
+      bands.forEach(([g, e], i) => { g.x = e.x = W / 2; });
+      this.time.delayedCall(80, () => bands.forEach(([g, e], i) => this.tweens.add({ targets: [g, e], x: i % 2 ? -W : W * 2, duration: 420, delay: i * 35, ease: 'Quad.easeIn', onComplete: () => { g.destroy(); e.destroy(); if (i === bands.length - 1) res(); } })));
+    });
+  }
+  /** Gentle idle bob so creatures feel alive. */
+  private bobs = new Map<Phaser.GameObjects.Image, Phaser.Tweens.Tween>();
+  /** Idle motion: a slow bob that moves in whole screen pixels. (Stretching the sprite instead made rows of the
+   *  drawing pop in and out, which showed as horizontal lines.) */
+  private breathe(spr: Phaser.GameObjects.Image) {
+    this.still(spr); const base = spr.y, o = { v: 0 }; spr.setData('baseY', base);
+    this.bobs.set(spr, this.tweens.add({ targets: o, v: 1, duration: 1000 + Math.random() * 300, yoyo: true, repeat: -1, ease: 'Sine.easeInOut', onUpdate: () => { spr.y = base - Math.round(o.v * 1.2 * View.R) / View.R; } }));
+  }
+  /** Stop the idle bob and put the sprite back on its feet, before another animation moves it. */
+  private still(spr: Phaser.GameObjects.Image) { const t = this.bobs.get(spr); if (t) { t.stop(); this.bobs.delete(spr); spr.y = spr.getData('baseY'); } }
+  /** Keep moving sprites on whole screen pixels so their pixels never shimmer. */
+  private snap() { const R = View.R; for (const s of [this.foeSpr, this.plSpr]) if (s) { s.x = Math.round(s.x * R) / R; if (!this.bobs.has(s)) s.y = Math.round(s.y * R) / R; } }
+  private panelRect(side: Side): [number, number, number, number] { return side === 'foe' ? [3, 3, 120, 31] : [117, 72, 120, 38]; }
+  private drawPanel(side: Side) {
+    const c = side === 'foe' ? this.foePanel : this.plPanel; c.removeAll(true);
+    const cr = side === 'foe' ? this.b.f : this.b.p, def = C.creatures[cr.species], mx = maxHp(C, cr);
+    const [x, y, w, h] = this.panelRect(side);
+    c.add(tablet(this, x, y, w, h));
+    c.add(label(this, x + 7, y + 3.5, nameOf(C, cr), { size: 8.5, weight: 900, w: 66 }));
+    c.add(label(this, x + w - 7, y + 4, `Lv ${cr.level}`, { size: 8, weight: 900, align: 'right' }));
+    const st = def.stages[stageIndex(def, cr.level)].name;
+    if (side === 'foe' && G.s.journal.caught.includes(cr.species)) { const g = this.add.graphics(); g.fillStyle(INK).fillCircle(x + 79, y + 8.5, 2.6).fillStyle(0xd98e2b).fillCircle(x + 79, y + 8.5, 2); c.add(g); }
+    if (cr.status) { const [tag, col] = STATUS_TAG[cr.status] ?? ['???', 0]; const g = this.add.graphics().fillStyle(INK).fillRoundedRect(x + 7, y + 13.5, 22, 8.5, 2).fillStyle(col).fillRoundedRect(x + 7.6, y + 14.1, 20.8, 7.3, 1.6); c.add(g); c.add(label(this, x + 18, y + 13.6, tag, { light: true, size: 6.5, weight: 900, align: 'center' })); }
+    else c.add(label(this, x + 7, y + 13.5, st, { size: 7, w: 40 }).setAlpha(0.7));
+    const g = this.add.graphics(); c.add(g); this.panelG[side] = g; this.shownHp[side] = cr.hp;
+    c.add(label(this, x + 44, y + 13.6, 'HP', { size: 6.5, weight: 900, color: 0xc2392b }));
+    if (side === 'player') { this.hpText = label(this, x + w - 7, y + 22.5, '', { size: 7.5, align: 'right' }); c.add(this.hpText); }
+    this.drawHp(side, cr.hp, mx);
+  }
+  private drawHp(side: Side, hp: number, mx: number) {
+    const g = this.panelG[side]; g.clear(); const [x, y, w] = this.panelRect(side);
+    hpBar(g, x + 56, y + 15.5, w - 63, hp / mx);
+    if (side === 'player') { setLabel(this.hpText, `${Math.ceil(hp)} / ${mx}`); const cr = this.b.p, def = C.creatures[cr.species]; const a = xpForLevel(def.growthRate, cr.level), b2 = xpForLevel(def.growthRate, cr.level + 1); const f = Math.min(1, (cr.xp - a) / Math.max(1, b2 - a)); g.fillStyle(INK).fillRoundedRect(x + 7, y + 32, w - 14, 2.5, 1.2).fillStyle(0x4aa8e8).fillRoundedRect(x + 7.5, y + 32.5, Math.max(0, (w - 15) * f), 1.5, 0.7); }
+  }
+  private tweenHp(side: Side, to: number, mx: number) {
+    return new Promise<void>(res => { const o = { v: this.shownHp[side] }; this.tweens.add({ targets: o, v: to, duration: Math.min(700, 30 * Math.abs(o.v - to) + 150), onUpdate: () => this.drawHp(side, o.v, mx), onComplete: () => { this.shownHp[side] = to; this.drawHp(side, to, mx); res(); } }); });
+  }
+  private say(s: string) { return this.dlg.say(s, undefined, false, ({ slow: 1300, normal: 850, fast: 450 } as const)[G.options.textSpeed]); }
+  private wait(ms: number) { return new Promise<void>(r => this.time.delayedCall(ms, () => r())); }
+  private sendPlayer() {
+    const cr = this.b.p; this.still(this.plSpr); this.tweens.killTweensOf(this.plSpr); this.plSpr.setTexture(...crTex(cr.species, stageIndex(C.creatures[cr.species], cr.level))).setVisible(true).setAlpha(1).setScale(CR_BASE.back).setPosition(-40, 112); this.time.delayedCall(320, () => this.breathe(this.plSpr));
+    this.tweens.add({ targets: this.plSpr, x: 62, duration: 300, ease: 'Back.easeOut' }); this.plPanel.setVisible(true); this.drawPanel('player');
+  }
+  private async play(events: BattleEvent[]) {
+    for (const e of events) {
+      switch (e.t) {
+        case 'msg': if (e.text) await this.say(e.text); break;
+        case 'send': if (e.side === 'player') { this.sendPlayer(); await this.wait(300); } else { this.still(this.foeSpr); this.tweens.killTweensOf(this.foeSpr); this.foeSpr.setTexture(...crTex(this.b.f.species, stageIndex(C.creatures[this.b.f.species], this.b.f.level))).setAlpha(1).setPosition(176, 66).setScale(CR_BASE.front); this.breathe(this.foeSpr); this.drawPanel('foe'); } break;
+        case 'hp': await this.tweenHp(e.side, e.hp, e.max); break;
+        case 'status': this.drawPanel(e.side); break;
+        case 'anim': await this.anim(e.side, e.kind); break;
+        case 'capsule': await this.capsuleAnim(e.wobbles, e.caught); break;
+        case 'level': Audio.sfxPlay('levelup'); this.drawPanel('player'); break;
+        case 'growth': this.sendPlayer(); this.cameras.main.flash(G.options.reducedFlashing ? 0 : 300, 255, 230, 160); break;
+        case 'xp': this.drawHp('player', this.b.p.hp, maxHp(C, this.b.p)); break;
+        case 'needSwitch': { await this.say('Choose your next creature.'); const i = await this.choosePartner(false); this.plSpr.setVisible(false); await this.play(this.b.sendNext(i!)); break; }
+        case 'end': break;
+      }
+    }
+  }
+  private async anim(side: Side, kind: string) {
+    const spr = side === 'foe' ? this.foeSpr : this.plSpr, dir = side === 'foe' ? -1 : 1;
+    this.still(spr);
+    if (kind === 'attack') { await new Promise<void>(r => this.tweens.add({ targets: spr, x: spr.x + 12 * dir, duration: 110, ease: 'Quad.easeOut', yoyo: true, onComplete: () => r() })); }
+    if (kind === 'hit') { Audio.sfxPlay('hit'); if (G.options.reducedFlashing) await new Promise<void>(r => this.tweens.add({ targets: spr, x: spr.x + 3, duration: 50, yoyo: true, repeat: 2, onComplete: () => r() })); else await new Promise<void>(r => this.tweens.add({ targets: spr, alpha: 0.1, duration: 70, yoyo: true, repeat: 2, onComplete: () => { spr.setAlpha(1); r(); } })); }
+    if (kind === 'faint') { Audio.sfxPlay('faint'); await new Promise<void>(r => this.tweens.add({ targets: spr, y: spr.y + 40, alpha: 0, duration: 450, ease: 'Quad.easeIn', onComplete: () => r() })); }
+    if (kind === 'stat-up' || kind === 'stat-down') { Audio.sfxPlay(kind === 'stat-up' ? 'statup' : 'statdown'); await new Promise<void>(r => this.tweens.add({ targets: spr, y: spr.y + (kind === 'stat-up' ? -4 : 4), duration: 130, ease: 'Sine.easeInOut', yoyo: true, repeat: 1, onComplete: () => r() })); }
+    if (kind === 'status') { Audio.sfxPlay('status'); await this.wait(250); }
+    if (kind === 'heal') { Audio.sfxPlay('heal'); await this.wait(200); }
+    if (kind !== 'faint' && spr.visible && spr.alpha > 0.9) this.breathe(spr);
+  }
+  private async capsuleAnim(wobbles: number, caught: boolean) {
+    Audio.sfxPlay('throw'); const cap = this.add.image(40, 100, 'capsule').setDepth(20);
+    await new Promise<void>(r => { const o = { t: 0 }; this.tweens.add({ targets: o, t: 1, duration: 500, onUpdate: () => { cap.x = 40 + (176 - 40) * o.t; cap.y = 100 + (40 - 100) * o.t - 50 * Math.sin(Math.PI * o.t); cap.angle = o.t * 540; }, onComplete: () => r() }); });
+    this.still(this.foeSpr); await new Promise<void>(r => this.tweens.add({ targets: this.foeSpr, scale: 0, alpha: 0, y: 46, duration: 250, ease: 'Quad.easeIn', onComplete: () => r() }));
+    await new Promise<void>(r => this.tweens.add({ targets: cap, y: 58, duration: 250, ease: 'Bounce.easeOut', onComplete: () => r() }));
+    for (let i = 0; i < wobbles; i++) { await this.wait(350); Audio.sfxPlay('wobble'); await new Promise<void>(r => this.tweens.add({ targets: cap, angle: { from: 0, to: 22 }, duration: 110, yoyo: true, repeat: 1, onComplete: () => r() })); }
+    await this.wait(350);
+    if (caught) { Audio.sfxPlay('caught'); cap.setTint(0xfff0a0); await this.wait(500); }
+    else { cap.destroy(); this.foeSpr.setPosition(176, 66); await new Promise<void>(r => this.tweens.add({ targets: this.foeSpr, scale: CR_BASE.front, alpha: 1, duration: 200, ease: 'Back.easeOut', onComplete: () => r() })); this.breathe(this.foeSpr); }
+  }
+  private async run() {
+    await this.play(this.b.firstMessages());
+    while (!this.b.over) {
+      const action = await this.chooseAction(); if (!action) continue;
+      await this.play(this.b.act(action));
+      await this.handleLearns();
+      if (!this.b.over) for (const side of ['player', 'foe'] as Side[]) this.drawPanel(side);
+    }
+    await this.finish();
+  }
+  private async chooseAction(): Promise<any> {
+    const who = nameOf(C, this.b.p);
+    this.dlg.show(); this.dlg.body.setText('');
+    const prompt = label(this, 8, 116, `What will ${who} do?`, { size: 9, w: 108, lines: 3, h: 38, depth: 305 });
+    const m = new Menu(this, [{ label: 'Fight', value: 'moves' }, { label: 'Bag', value: 'bag' }, { label: 'Party', value: 'party' }, { label: 'Run', value: 'run', disabled: !this.req.wild }], { x: 118, y: 111, w: 121, cols: 2, rowH: 19, cancel: false, depth: 320, size: 9.5, grid: false });
+    const off = pump(this, m); const pauseBtn = backButton(this, 209, 3, 320, 'Menu', 28, 'menu');
+    const pauseWatch = () => { if (Input.consume('menu')) { m.active = false; this.menuPage('pause', {}).then(() => { m.active = true; }); } };
+    this.events.on('update', pauseWatch);
+    const v = await m.choose(); this.events.off('update', pauseWatch); off(); m.destroy(); prompt.destroy(); pauseBtn.forEach(o => o.destroy());
+    if (v === 'moves') return this.chooseMove();
+    if (v === 'run') return { kind: 'run' };
+    if (v === 'party') { if (!this.b.canSwitch()) { await this.say(`${who} is mired and can't switch out!`); return null; } const i = await this.choosePartner(true); return i == null || i === this.b.pi ? null : { kind: 'switch', index: i }; }
+    if (v === 'bag') { const r = await this.menuPage('bag', { mode: 'battle', wild: this.req.wild }); return r ? { kind: 'item', itemId: r.itemId, target: r.target } : null; }
+    return null;
+  }
+  private async chooseMove() {
+    const cr = this.b.p;
+    if (cr.moves.every(m => m.sp <= 0)) { await this.say(`${nameOf(C, cr)} is out of Stamina for every move!`); return { kind: 'move', index: 0 }; } const objs: Phaser.GameObjects.GameObject[] = [tablet(this, 164, 111, 75, 48, 0xf6ecd4, 320)];
+    objs.push(...backButton(this, 210, 113.5, 322));
+    const spT = label(this, 170, 115, '', { size: 8, w: 38, depth: 321 }), catT = label(this, 170, 125, '', { size: 7.5, w: 64, depth: 321 }); objs.push(spT, catT);
+    const typeObjs: Phaser.GameObjects.GameObject[] = [];
+    const show = (i: number) => { const m = cr.moves[i]; if (!m) return; const d = C.moves[m.id]; setLabel(spT, `SP ${m.sp}/${d.stamina}`); setLabel(catT, d.category === 'Display' ? 'Display' : `${d.category} ${d.power}`); typeObjs.forEach(o => o.destroy()); typeObjs.length = 0; typeObjs.push(...typeBadge(this, 170, 140, d.type, 322, 40)); };
+    show(0);
+    const v = await runMenu(this, cr.moves.map((m, i) => ({ label: C.moves[m.id].name, value: i, disabled: m.sp <= 0 })), { x: 1, y: 111, w: 163, cols: 2, rowH: 19, depth: 320, onMove: show, size: 8.5 });
+    objs.forEach(o => o.destroy()); typeObjs.forEach(o => o.destroy());
+    if (v == null) return null;
+    return { kind: 'move', index: v };
+  }
+  private menuPage(page: string, extra: Record<string, any>): Promise<any> {
+    return new Promise(res => { this.scene.launch('Menu', { page, ...extra, from: 'Battle', onClose: (r: any) => res(r) }); this.scene.pause(); });
+  }
+  private async choosePartner(cancel: boolean): Promise<number | null> {
+    for (;;) { const r = await this.menuPage('party', { mode: 'battle', active: this.b.pi, cancel }); if (r != null || cancel) return r ?? null; }
+  }
+  private async handleLearns() {
+    while (this.b.pendingLearn.length) {
+      const { creature, move } = this.b.pendingLearn.shift()!; const mn = C.moves[move].name, n = nameOf(C, creature);
+      await this.dlg.say(`${n} wants to learn ${mn}, but already knows four moves. Forget one?`, undefined, true);
+      const slot = await runMenu(this, [...creature.moves.map((m, i) => ({ label: C.moves[m.id].name, value: i })), { label: `Keep old moves`, value: -1 }], { x: 118, y: 36, w: 120, depth: 330 });
+      if (slot != null && slot >= 0) { const old = C.moves[creature.moves[slot].id].name; resolveLearn(C, creature, move, slot); await this.say(`${n} forgot ${old} and learned ${mn}!`); }
+      else await this.say(`${n} did not learn ${mn}.`);
+    }
+  }
+  private async finish() {
+    const r = this.b.result!;
+    if (r === 'caught' && this.b.caught) { const c = this.b.caught; markCaught(c.species); const where = addCreature(c); await this.dlg.say(`${C.creatures[c.species].genus} was added to your Field Journal.`); if (where === 'archive') await this.dlg.say('Your party is full, so it was sent to the Field Station Archive.'); }
+    if (r === 'win') { Audio.play('victory'); await this.wait(300); }
+    this.dlg.hide(); this.cameras.main.fadeOut(300); await this.wait(320); Audio.stop(); this.req.onEnd(r);
+  }
+}
+export const _k = { runMenu, W };
+

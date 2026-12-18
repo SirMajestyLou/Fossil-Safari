@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+<meta name="theme-color" content="#1c1710" />
+<meta name="description" content="Fossil Safari: explore the Strata Isles and befriend real prehistoric creatures." />
+<link rel="manifest" href="manifest.webmanifest" />
+<link rel="icon" href="icons/icon-192.png" />
+<link rel="apple-touch-icon" href="icons/icon-192.png" />
+<title>Fossil Safari</title>
+<meta name="claude:search" content="Fossil Safari is a playable pixel-art creature-collecting RPG about real Late Jurassic animals. Choose a starter dinosaur, explore a town and a fern-filled trail, battle wild creatures and catch them in amber capsules. Retro handheld-style game with touch, keyboard and gamepad controls." />
+<style>
+  @font-face { font-family: 'Nunito'; font-weight: 700; font-display: block; src: url(fonts/nunito-latin-700-normal.woff2) format('woff2'); }
+  @font-face { font-family: 'Nunito'; font-weight: 900; font-display: block; src: url(fonts/nunito-latin-900-normal.woff2) format('woff2'); }
+  html, body { margin: 0; height: 100%; background: #1c1710; overflow: hidden; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+  /* themed letterbox: layered sandstone strata with an amber seam */
+  #app { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
+    background: repeating-linear-gradient(180deg, #2b2116 0 22px, #33281a 22px 30px, #261d13 30px 52px, #3a2c1b 52px 56px, #2b2116 56px 80px); }
+  #app.portrait { flex-direction: column; justify-content: flex-start; padding-top: env(safe-area-inset-top); }
+  #frame { padding: 6px; background: #d98e2b; border-radius: 6px; box-shadow: 0 0 0 3px #2b1d12, 0 10px 40px #000a; line-height: 0; }
+  #game canvas { display: block; }
+  #touch { position: fixed; inset: 0; pointer-events: none; display: none; }
+  #app.touch #touch { display: block; }
+  #app.portrait #touch { position: relative; inset: auto; flex: 1; width: 100%; }
+  .pad { position: absolute; pointer-events: auto; }
+  .dpad { left: max(14px, env(safe-area-inset-left)); bottom: 22px; width: 150px; height: 150px; }
+  .abtn { right: max(14px, env(safe-area-inset-right)); bottom: 22px; width: 170px; height: 150px; }
+  #app.lefty .dpad { left: auto; right: max(14px, env(safe-area-inset-right)); }
+  #app.lefty .abtn { right: auto; left: max(14px, env(safe-area-inset-left)); }
+  #app.portrait .dpad { bottom: auto; top: 30px; } #app.portrait .abtn { bottom: auto; top: 30px; }
+  .pad button { position: absolute; border: 2px solid #f6c66a88; color: #fff3d0; font: bold 16px system-ui, sans-serif; background: #2b1d1288; touch-action: none; padding: 0; }
+  .pad button.on { background: #d98e2bcc; }
+  .d { width: 50px; height: 50px; border-radius: 8px; }
+  .d.up { left: 50px; top: 0; } .d.down { left: 50px; top: 100px; } .d.left { left: 0; top: 50px; } .d.right { left: 100px; top: 50px; }
+  .b { width: 62px; height: 62px; border-radius: 50%; font-size: 20px; }
+  .b.confirm { right: 0; top: 18px; } .b.back { right: 76px; top: 58px; }
+  .s { width: 64px; height: 30px; border-radius: 15px; font-size: 12px; }
+  .s.menu { right: 0; top: 112px; } .s.run { right: 76px; top: 0; }
+  #boot { position: fixed; inset: 0; display: grid; place-items: center; color: #f2a541; font: 600 16px system-ui, sans-serif; }
+</style>
+</head>
+<body>
+<div id="app"><div id="frame"><div id="game"></div></div><div id="touch"></div></div>
+<div id="boot">Loading Fossil Safari…</div>
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>

@@ -1,0 +1,5 @@
+{ "$schema": "http://json-schema.org/draft-07/schema#", "type": "object", "required": ["items"],
+  "properties": { "items": { "type": "array", "items": { "type": "object", "required": ["id", "name", "kind", "price", "description"],
+    "properties": { "id": { "type": "string" }, "name": { "type": "string" }, "kind": { "enum": ["capsule", "heal", "cure"] }, "price": { "type": "integer", "minimum": 0 },
+      "catchMul": { "type": "number", "minimum": 0 }, "neverFails": { "type": "boolean" }, "storyOnly": { "type": "boolean" }, "heal": { "type": "integer", "minimum": 1 },
+      "cures": { "type": "array", "items": { "type": "string" } }, "description": { "type": "string" } } } } } }

@@ -1,0 +1,60 @@
+{
+  "_comment": "Scripts are lists of steps. Step kinds: say, ifFlag, setFlag, starterChoice, battle, heal, shop, give, journal, autosave, end. Text tokens: {player} {rival} {starter} {rivalStarter}.",
+  "scripts": {
+    "calder-intro": [
+      { "say": "Ah, {player}! Welcome to Marrow Creek Field Station.", "speaker": "Prof. Calder" },
+      { "say": "Out past the station, a rift keeps a pocket of the Late Jurassic alive. About 150 million years old, give or take.", "speaker": "Prof. Calder" },
+      { "say": "Three hatchlings came in from the Morrison Basin this week. Each needs a partner who will raise it well.", "speaker": "Prof. Calder" },
+      { "say": "Go on. Choose one.", "speaker": "Prof. Calder" },
+      { "starterChoice": true },
+      { "say": "A fine choice. Here is your Field Journal and five Amber Capsules.", "speaker": "Prof. Calder" },
+      { "give": "amber-capsule", "count": 5 },
+      { "say": "{player} received the Field Journal and 5 Amber Capsules!" },
+      { "say": "Hang on! I'm taking {rivalStarter}. I read the fossil record: it beats {starter}.", "speaker": "Reza" },
+      { "say": "Let's test that, {player}!", "speaker": "Reza" },
+      { "battle": "rival-1" },
+      { "setFlag": "gotStarter" },
+      { "say": "The Morrison Basin Trail is north of town. Heal at the Ranger Camp if your partner gets hurt.", "speaker": "Prof. Calder" }
+    ],
+    "calder-after": [
+      { "say": "Every creature you record in the Field Journal helps us protect the rifts.", "speaker": "Prof. Calder" },
+      { "say": "Remember: we only use names and facts backed by fossils. When the evidence is unclear, the journal says Contested.", "speaker": "Prof. Calder" }
+    ],
+    "rival-battle-intro": [ { "say": "Show me what you've got!", "speaker": "Reza" } ],
+    "rival-battle-lose": [ { "say": "Huh. I guess one fossil wound doesn't decide every fight.", "speaker": "Reza" } ],
+    "rival-battle-win": [ { "say": "Ha! Science wins again.", "speaker": "Reza" } ],
+    "ines-intro": [ { "say": "Quick quiz! Did grass grow in the Jurassic? No! Now battle me!", "speaker": "Student Ines" } ],
+    "ines-lose": [ { "say": "You know your ferns from your grasses.", "speaker": "Student Ines" } ],
+    "ines-win": [ { "say": "Better luck next time. Visit the Ranger Camp!", "speaker": "Student Ines" } ],
+    "ines-after": [ { "say": "Horsetails, ferns, cycads and conifers. That's the Jurassic menu.", "speaker": "Student Ines" } ],
+    "ranger-heal": [
+      { "say": "Welcome to the Ranger Camp. Let me look after your creatures.", "speaker": "Ranger Tove" },
+      { "heal": true },
+      { "say": "All rested. Their Stamina is full again.", "speaker": "Ranger Tove" }
+    ],
+    "outfitter": [
+      { "say": "Outfitter Post. What do you need for the field?", "speaker": "Outfitter Dee" },
+      { "shop": ["amber-capsule", "resin-capsule", "fern-poultice", "cycad-salve", "clay-wrap"] }
+    ],
+    "archive-pc": [
+      { "say": "The Field Station Archive terminal. Creatures beyond your party of six are stored here.", "speaker": "" },
+      { "archive": true }
+    ],
+    "plaque": [
+      { "say": "Plaque: In honour of Mary Anning (1799-1847), whose fossil discoveries on the Dorset coast changed what we know about deep time." }
+    ],
+    "sign-town": [ { "say": "MARROW CREEK. Field Station of the Strata Isles. North: Morrison Basin Trail." } ],
+    "sign-route": [ { "say": "MORRISON BASIN TRAIL. Fern thickets and horsetail marsh. Watch your step." } ],
+    "sign-ferry": [
+      { "say": "RIFT FERRY DOCK. Next crossing: Cambria Shoals, about 500 million years ago." },
+      { "say": "The ferry is still being repaired. (End of the Milestone 1 slice. Thanks for playing!)" }
+    ],
+    "need-starter": [
+      { "say": "Hold on! Wild creatures live in those ferns. Get a partner from Prof. Calder at the Field Station first.", "speaker": "Ranger Tove" }
+    ],
+    "kid-town": [ { "say": "Did you know Stegosaurus was already extinct for 80 million years before Tyrannosaurus lived?", "speaker": "Kid" } ],
+    "elder-town": [ { "say": "Those fern thickets rustle all day. Small runners like Dryosaurus dart about in there.", "speaker": "Fossil Hunter" } ],
+    "assistant-lab": [ { "say": "The Archive terminal stores extra creatures. Your party holds six.", "speaker": "Assistant Ravi" } ],
+    "camp-guest": [ { "say": "The marsh past the creek is full of horsetails. Turtles and lungfish hide in the shallows.", "speaker": "Hiker" } ]
+  }
+}

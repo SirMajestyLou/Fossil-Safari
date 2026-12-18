@@ -1,0 +1,245 @@
+{
+ "$schema": "http://json-schema.org/draft-07/schema#",
+ "title": "Fossil Safari creatures",
+ "type": "object",
+ "required": [
+  "creatures"
+ ],
+ "properties": {
+  "creatures": {
+   "type": "array",
+   "minItems": 1,
+   "items": {
+    "$ref": "#/definitions/creature"
+   }
+  }
+ },
+ "definitions": {
+  "creature": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "id",
+    "number",
+    "genus",
+    "nameMeaning",
+    "clade",
+    "period",
+    "maRange",
+    "formation",
+    "length",
+    "mass",
+    "diet",
+    "types",
+    "baseStats",
+    "trait",
+    "catchRate",
+    "xpYield",
+    "growthRate",
+    "stages",
+    "learnset",
+    "fact",
+    "sourceIds",
+    "starter",
+    "simplifiedLineage",
+    "island"
+   ],
+   "properties": {
+    "id": {
+     "type": "string",
+     "pattern": "^[a-z0-9-]+$"
+    },
+    "number": {
+     "type": "integer",
+     "minimum": 1
+    },
+    "genus": {
+     "type": "string",
+     "minLength": 2
+    },
+    "species": {
+     "type": "string"
+    },
+    "nameMeaning": {
+     "type": "string"
+    },
+    "clade": {
+     "type": "string",
+     "minLength": 3
+    },
+    "period": {
+     "type": "string",
+     "minLength": 3
+    },
+    "maRange": {
+     "type": "array",
+     "items": {
+      "type": "number",
+      "minimum": 0
+     },
+     "minItems": 2,
+     "maxItems": 2
+    },
+    "formation": {
+     "type": "string"
+    },
+    "length": {
+     "type": "string"
+    },
+    "mass": {
+     "type": "string"
+    },
+    "diet": {
+     "type": "string"
+    },
+    "types": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     },
+     "minItems": 1,
+     "maxItems": 2,
+     "uniqueItems": true
+    },
+    "baseStats": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "hp",
+      "atk",
+      "def",
+      "ins",
+      "res",
+      "spd"
+     ],
+     "properties": {
+      "hp": {
+       "$ref": "#/definitions/stat"
+      },
+      "atk": {
+       "$ref": "#/definitions/stat"
+      },
+      "def": {
+       "$ref": "#/definitions/stat"
+      },
+      "ins": {
+       "$ref": "#/definitions/stat"
+      },
+      "res": {
+       "$ref": "#/definitions/stat"
+      },
+      "spd": {
+       "$ref": "#/definitions/stat"
+      }
+     }
+    },
+    "trait": {
+     "type": "string"
+    },
+    "catchRate": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 255
+    },
+    "xpYield": {
+     "type": "integer",
+     "minimum": 1
+    },
+    "growthRate": {
+     "enum": [
+      "quick",
+      "steady",
+      "slow"
+     ]
+    },
+    "stages": {
+     "type": "array",
+     "minItems": 1,
+     "maxItems": 4,
+     "items": {
+      "type": "object",
+      "required": [
+       "name",
+       "minLevel",
+       "sprite"
+      ],
+      "additionalProperties": false,
+      "properties": {
+       "name": {
+        "type": "string"
+       },
+       "minLevel": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 100
+       },
+       "sprite": {
+        "type": "string"
+       }
+      }
+     }
+    },
+    "learnset": {
+     "type": "array",
+     "minItems": 1,
+     "items": {
+      "type": "object",
+      "required": [
+       "level",
+       "move"
+      ],
+      "additionalProperties": false,
+      "properties": {
+       "level": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 100
+       },
+       "move": {
+        "type": "string"
+       }
+      }
+     }
+    },
+    "fact": {
+     "type": "string",
+     "minLength": 10,
+     "maxLength": 200
+    },
+    "sourceIds": {
+     "type": "array",
+     "minItems": 1,
+     "items": {
+      "type": "string"
+     }
+    },
+    "starter": {
+     "type": "boolean"
+    },
+    "simplifiedLineage": {
+     "type": "boolean"
+    },
+    "lineage": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "island": {
+     "type": "string"
+    },
+    "body": {
+     "type": "string"
+    },
+    "contested": {
+     "type": "string"
+    }
+   }
+  },
+  "stat": {
+   "type": "integer",
+   "minimum": 1,
+   "maximum": 255
+  }
+ }
+}

@@ -1,0 +1,15 @@
+{
+  "sources": [
+    { "id": "rayfield-2001", "citation": "Rayfield, E.J. et al. (2001). Cranial design and function in a large theropod dinosaur. Nature 409: 1033-1037." },
+    { "id": "carpenter-2005", "citation": "Carpenter, K., Sanders, F., McWhinney, L.A. & Wood, L. (2005). Evidence for predator-prey relationships: examples for Allosaurus and Stegosaurus. In The Carnivorous Dinosaurs, Indiana University Press." },
+    { "id": "foster-2020", "citation": "Foster, J. (2020). Jurassic West: The Dinosaurs of the Morrison Formation and Their World, 2nd edition. Indiana University Press." },
+    { "id": "horner-2009", "citation": "Horner, J.R., de Ricqles, A., Padian, K. & Scheetz, R.D. (2009). Comparative long bone histology and growth of the 'hypsilophodontid' dinosaurs Orodromeus makelai, Dryosaurus altus, and Tenontosaurus tilletti. Journal of Vertebrate Paleontology 29(3)." },
+    { "id": "osborn-1903", "citation": "Osborn, H.F. (1903). Ornitholestes hermanni, a new compsognathoid dinosaur from the Upper Jurassic. Bulletin of the American Museum of Natural History 19." },
+    { "id": "luo-2005", "citation": "Luo, Z.-X. & Wible, J.R. (2005). A Late Jurassic digging mammal and early mammalian diversification. Science 308: 103-107." },
+    { "id": "carpenter-2003", "citation": "Carpenter, K., Unwin, D.M., Cloward, K., Miles, C.A. & Miles, C. (2003). A new scaphognathine pterosaur from the Upper Jurassic Morrison Formation of Wyoming, USA. Geological Society, London, Special Publications 217: 45-54." },
+    { "id": "joyce-2019", "citation": "Joyce, W.G. & Anquetin, J. (2019). A review of the fossil record of nonbaenid turtles of the clade Paracryptodira. Bulletin of the Peabody Museum of Natural History 60(2)." },
+    { "id": "pardo-2010", "citation": "Pardo, J.D., Huttenlocker, A.K., Small, B.J. & Gorman, M.A. (2010). The cranial morphology of a new genus of lungfish from the Upper Jurassic Morrison Formation of North America. Journal of Vertebrate Paleontology 30(5)." },
+    { "id": "hasiotis-1993", "citation": "Hasiotis, S.T., Mitchell, C.E. & Dubiel, R.F. (1993). Application of morphologic burrow interpretations to discern continental burrow architects: lungfish or crayfish? Ichnos 2." },
+    { "id": "ash-tidwell-1998", "citation": "Ash, S.R. & Tidwell, W.D. (1998). Plant megafossils from the Brushy Basin Member of the Morrison Formation near Montezuma Creek Trading Post, southeastern Utah. Modern Geology 22." }
+  ]
+}

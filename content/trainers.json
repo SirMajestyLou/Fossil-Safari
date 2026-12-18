@@ -1,0 +1,620 @@
+{
+ "trainers": [
+  {
+   "id": "rival-1",
+   "name": "Reza",
+   "title": "Intern",
+   "sprite": "rival",
+   "reward": 300,
+   "party": "counterStarter",
+   "level": 5,
+   "intro": "rival-battle-intro",
+   "defeat": "rival-battle-lose",
+   "victory": "rival-battle-win"
+  },
+  {
+   "id": "student-ines",
+   "name": "Ines",
+   "title": "Student",
+   "sprite": "student",
+   "reward": 180,
+   "party": [
+    {
+     "species": "fruitafossor",
+     "level": 4
+    },
+    {
+     "species": "dryosaurus",
+     "level": 5
+    }
+   ],
+   "intro": "ines-intro",
+   "defeat": "ines-lose",
+   "victory": "ines-win"
+  },
+  {
+   "id": "cambria-diver",
+   "name": "Lin",
+   "title": "Diver",
+   "sprite": "student",
+   "reward": 600,
+   "bg": "battle-cambria",
+   "party": [
+    {
+     "species": "marrella",
+     "level": 6
+    },
+    {
+     "species": "olenoides",
+     "level": 8
+    }
+   ],
+   "intro": "cambria-diver-intro",
+   "defeat": "cambria-diver-lose",
+   "victory": "cambria-diver-win"
+  },
+  {
+   "id": "cambria-hunter",
+   "name": "Ash",
+   "title": "Fossil Hunter",
+   "sprite": "hunter",
+   "reward": 1200,
+   "bg": "battle-cambria",
+   "party": [
+    {
+     "species": "opabinia",
+     "level": 7
+    },
+    {
+     "species": "wiwaxia",
+     "level": 8
+    },
+    {
+     "species": "sidneyia",
+     "level": 9
+    }
+   ],
+   "intro": "cambria-hunter-intro",
+   "defeat": "cambria-hunter-lose",
+   "victory": "cambria-hunter-win"
+  },
+  {
+   "id": "cambria-warden",
+   "name": "Ruth",
+   "title": "Strata Warden",
+   "sprite": "ranger",
+   "reward": 1800,
+   "bg": "battle-cambria",
+   "party": [
+    {
+     "species": "pikaia",
+     "level": 9
+    },
+    {
+     "species": "cambroraster",
+     "level": 10
+    },
+    {
+     "species": "anomalocaris",
+     "level": 12
+    }
+   ],
+   "intro": "cambria-warden-intro",
+   "defeat": "cambria-warden-lose",
+   "victory": "cambria-warden-win"
+  },
+  {
+   "id": "devonia-angler",
+   "name": "Bo",
+   "title": "Angler",
+   "sprite": "hiker",
+   "reward": 840,
+   "bg": "battle-devonia",
+   "party": [
+    {
+     "species": "cephalaspis",
+     "level": 11
+    },
+    {
+     "species": "dipterus",
+     "level": 12
+    },
+    {
+     "species": "bothriolepis",
+     "level": 13
+    }
+   ],
+   "intro": "devonia-angler-intro",
+   "defeat": "devonia-angler-lose",
+   "victory": "devonia-angler-win"
+  },
+  {
+   "id": "devonia-student",
+   "name": "Priya",
+   "title": "Student",
+   "sprite": "student",
+   "reward": 1680,
+   "bg": "battle-devonia",
+   "party": [
+    {
+     "species": "acanthostega",
+     "level": 12
+    },
+    {
+     "species": "tiktaalik",
+     "level": 14
+    }
+   ],
+   "intro": "devonia-student-intro",
+   "defeat": "devonia-student-lose",
+   "victory": "devonia-student-win"
+  },
+  {
+   "id": "devonia-warden",
+   "name": "Hale",
+   "title": "Strata Warden",
+   "sprite": "ranger",
+   "reward": 2520,
+   "bg": "battle-devonia",
+   "party": [
+    {
+     "species": "eusthenopteron",
+     "level": 13
+    },
+    {
+     "species": "jaekelopterus",
+     "level": 15
+    },
+    {
+     "species": "dunkleosteus",
+     "level": 16
+    }
+   ],
+   "intro": "devonia-warden-intro",
+   "defeat": "devonia-warden-lose",
+   "victory": "devonia-warden-win"
+  },
+  {
+   "id": "coalmire-bugger",
+   "name": "Max",
+   "title": "Bug Catcher",
+   "sprite": "kid",
+   "reward": 1080,
+   "bg": "battle-coalmire",
+   "party": [
+    {
+     "species": "pulmonoscorpius",
+     "level": 15
+    },
+    {
+     "species": "meganeura",
+     "level": 17
+    }
+   ],
+   "intro": "coalmire-bugger-intro",
+   "defeat": "coalmire-bugger-lose",
+   "victory": "coalmire-bugger-win"
+  },
+  {
+   "id": "coalmire-miner",
+   "name": "Iggy",
+   "title": "Coal Miner",
+   "sprite": "hiker",
+   "reward": 2160,
+   "bg": "battle-coalmire",
+   "party": [
+    {
+     "species": "calamites",
+     "level": 16
+    },
+    {
+     "species": "proterogyrinus",
+     "level": 17
+    },
+    {
+     "species": "lepidodendron",
+     "level": 18
+    }
+   ],
+   "intro": "coalmire-miner-intro",
+   "defeat": "coalmire-miner-lose",
+   "victory": "coalmire-miner-win"
+  },
+  {
+   "id": "coalmire-warden",
+   "name": "Fenn",
+   "title": "Strata Warden",
+   "sprite": "ranger",
+   "reward": 3240,
+   "bg": "battle-coalmire",
+   "party": [
+    {
+     "species": "tullimonstrum",
+     "level": 18
+    },
+    {
+     "species": "edestus",
+     "level": 19
+    },
+    {
+     "species": "arthropleura",
+     "level": 20
+    }
+   ],
+   "intro": "coalmire-warden-intro",
+   "defeat": "coalmire-warden-lose",
+   "victory": "coalmire-warden-win"
+  },
+  {
+   "id": "redbed-ranger",
+   "name": "Cass",
+   "title": "Trail Ranger",
+   "sprite": "ranger",
+   "reward": 1320,
+   "bg": "battle-redbed",
+   "party": [
+    {
+     "species": "seymouria",
+     "level": 19
+    },
+    {
+     "species": "eryops",
+     "level": 21
+    },
+    {
+     "species": "diplocaulus",
+     "level": 21
+    }
+   ],
+   "intro": "redbed-ranger-intro",
+   "defeat": "redbed-ranger-lose",
+   "victory": "redbed-ranger-win"
+  },
+  {
+   "id": "redbed-prof",
+   "name": "Okafor",
+   "title": "Professor",
+   "sprite": "professor",
+   "reward": 2640,
+   "bg": "battle-redbed",
+   "party": [
+    {
+     "species": "edaphosaurus",
+     "level": 20
+    },
+    {
+     "species": "lystrosaurus",
+     "level": 21
+    },
+    {
+     "species": "dimetrodon",
+     "level": 23
+    }
+   ],
+   "intro": "redbed-prof-intro",
+   "defeat": "redbed-prof-lose",
+   "victory": "redbed-prof-win"
+  },
+  {
+   "id": "redbed-warden",
+   "name": "Vera",
+   "title": "Strata Warden",
+   "sprite": "hunter",
+   "reward": 3960,
+   "bg": "battle-redbed",
+   "party": [
+    {
+     "species": "scutosaurus",
+     "level": 22
+    },
+    {
+     "species": "helicoprion",
+     "level": 23
+    },
+    {
+     "species": "inostrancevia",
+     "level": 25
+    }
+   ],
+   "intro": "redbed-warden-intro",
+   "defeat": "redbed-warden-lose",
+   "victory": "redbed-warden-win"
+  },
+  {
+   "id": "dunewater-runner",
+   "name": "Kai",
+   "title": "Dune Runner",
+   "sprite": "student",
+   "reward": 1560,
+   "bg": "battle-dunewater",
+   "party": [
+    {
+     "species": "eoraptor",
+     "level": 24
+    },
+    {
+     "species": "coelophysis",
+     "level": 26
+    }
+   ],
+   "intro": "dunewater-runner-intro",
+   "defeat": "dunewater-runner-lose",
+   "victory": "dunewater-runner-win"
+  },
+  {
+   "id": "dunewater-diver",
+   "name": "Noor",
+   "title": "Lagoon Diver",
+   "sprite": "hiker",
+   "reward": 3120,
+   "bg": "battle-dunewater",
+   "party": [
+    {
+     "species": "henodus",
+     "level": 25
+    },
+    {
+     "species": "nothosaurus",
+     "level": 26
+    },
+    {
+     "species": "tanystropheus",
+     "level": 27
+    }
+   ],
+   "intro": "dunewater-diver-intro",
+   "defeat": "dunewater-diver-lose",
+   "victory": "dunewater-diver-win"
+  },
+  {
+   "id": "dunewater-warden",
+   "name": "Theo",
+   "title": "Strata Warden",
+   "sprite": "ranger",
+   "reward": 4680,
+   "bg": "battle-dunewater",
+   "party": [
+    {
+     "species": "placerias",
+     "level": 27
+    },
+    {
+     "species": "postosuchus",
+     "level": 28
+    },
+    {
+     "species": "shonisaurus",
+     "level": 30
+    }
+   ],
+   "intro": "dunewater-warden-intro",
+   "defeat": "dunewater-warden-lose",
+   "victory": "dunewater-warden-win"
+  },
+  {
+   "id": "lancebank-birder",
+   "name": "June",
+   "title": "Birdwatcher",
+   "sprite": "student",
+   "reward": 1920,
+   "bg": "battle-lancebank",
+   "party": [
+    {
+     "species": "struthiomimus",
+     "level": 30
+    },
+    {
+     "species": "pteranodon",
+     "level": 31
+    },
+    {
+     "species": "velociraptor",
+     "level": 33
+    }
+   ],
+   "intro": "lancebank-birder-intro",
+   "defeat": "lancebank-birder-lose",
+   "victory": "lancebank-birder-win"
+  },
+  {
+   "id": "lancebank-diver",
+   "name": "Rook",
+   "title": "Sea Captain",
+   "sprite": "hunter",
+   "reward": 3840,
+   "bg": "battle-lancebank",
+   "party": [
+    {
+     "species": "archelon",
+     "level": 31
+    },
+    {
+     "species": "elasmosaurus",
+     "level": 32
+    },
+    {
+     "species": "mosasaurus",
+     "level": 34
+    }
+   ],
+   "intro": "lancebank-diver-intro",
+   "defeat": "lancebank-diver-lose",
+   "victory": "lancebank-diver-win"
+  },
+  {
+   "id": "lancebank-warden",
+   "name": "Rhea",
+   "title": "Strata Warden",
+   "sprite": "ranger",
+   "reward": 5760,
+   "bg": "battle-lancebank",
+   "party": [
+    {
+     "species": "triceratops",
+     "level": 34
+    },
+    {
+     "species": "ankylosaurus",
+     "level": 35
+    },
+    {
+     "species": "tyrannosaurus",
+     "level": 36
+    }
+   ],
+   "intro": "lancebank-warden-intro",
+   "defeat": "lancebank-warden-lose",
+   "victory": "lancebank-warden-win"
+  },
+  {
+   "id": "oilshale-student",
+   "name": "Ida",
+   "title": "Student",
+   "sprite": "student",
+   "reward": 2160,
+   "bg": "battle-oilshale",
+   "party": [
+    {
+     "species": "propalaeotherium",
+     "level": 34
+    },
+    {
+     "species": "ailuravus",
+     "level": 35
+    },
+    {
+     "species": "darwinius",
+     "level": 36
+    }
+   ],
+   "intro": "oilshale-student-intro",
+   "defeat": "oilshale-student-lose",
+   "victory": "oilshale-student-win"
+  },
+  {
+   "id": "oilshale-angler",
+   "name": "Wade",
+   "title": "Angler",
+   "sprite": "hiker",
+   "reward": 4320,
+   "bg": "battle-oilshale",
+   "party": [
+    {
+     "species": "knightia",
+     "level": 34
+    },
+    {
+     "species": "diplomystus",
+     "level": 35
+    },
+    {
+     "species": "basilosaurus",
+     "level": 38
+    }
+   ],
+   "intro": "oilshale-angler-intro",
+   "defeat": "oilshale-angler-lose",
+   "victory": "oilshale-angler-win"
+  },
+  {
+   "id": "oilshale-warden",
+   "name": "Moss",
+   "title": "Strata Warden",
+   "sprite": "ranger",
+   "reward": 6480,
+   "bg": "battle-oilshale",
+   "party": [
+    {
+     "species": "uintatherium",
+     "level": 38
+    },
+    {
+     "species": "gastornis",
+     "level": 39
+    },
+    {
+     "species": "andrewsarchus",
+     "level": 40
+    }
+   ],
+   "intro": "oilshale-warden-intro",
+   "defeat": "oilshale-warden-lose",
+   "victory": "oilshale-warden-win"
+  },
+  {
+   "id": "mammoth-tracker",
+   "name": "Anya",
+   "title": "Tracker",
+   "sprite": "hunter",
+   "reward": 2400,
+   "bg": "battle-mammoth",
+   "party": [
+    {
+     "species": "castoroides",
+     "level": 38
+    },
+    {
+     "species": "megaloceros",
+     "level": 40
+    },
+    {
+     "species": "aenocyon",
+     "level": 41
+    }
+   ],
+   "intro": "mammoth-tracker-intro",
+   "defeat": "mammoth-tracker-lose",
+   "victory": "mammoth-tracker-win"
+  },
+  {
+   "id": "mammoth-explorer",
+   "name": "Ward",
+   "title": "Explorer",
+   "sprite": "hiker",
+   "reward": 4800,
+   "bg": "battle-mammoth",
+   "party": [
+    {
+     "species": "diprotodon",
+     "level": 39
+    },
+    {
+     "species": "varanus",
+     "level": 40
+    },
+    {
+     "species": "thylacoleo",
+     "level": 42
+    }
+   ],
+   "intro": "mammoth-explorer-intro",
+   "defeat": "mammoth-explorer-lose",
+   "victory": "mammoth-explorer-win"
+  },
+  {
+   "id": "mammoth-warden",
+   "name": "Sigrid",
+   "title": "Strata Warden",
+   "sprite": "ranger",
+   "reward": 7200,
+   "bg": "battle-mammoth",
+   "party": [
+    {
+     "species": "coelodonta",
+     "level": 43
+    },
+    {
+     "species": "smilodon",
+     "level": 44
+    },
+    {
+     "species": "mammuthus",
+     "level": 45
+    }
+   ],
+   "intro": "mammoth-warden-intro",
+   "defeat": "mammoth-warden-lose",
+   "victory": "mammoth-warden-win"
+  }
+ ]
+}

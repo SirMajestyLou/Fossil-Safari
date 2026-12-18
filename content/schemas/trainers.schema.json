@@ -1,0 +1,5 @@
+{ "$schema": "http://json-schema.org/draft-07/schema#", "type": "object", "required": ["trainers"],
+  "properties": { "trainers": { "type": "array", "items": { "type": "object", "required": ["id", "name", "title", "sprite", "reward", "party", "intro", "defeat", "victory"],
+    "properties": { "id": { "type": "string" }, "name": { "type": "string" }, "title": { "type": "string" }, "sprite": { "type": "string" }, "reward": { "type": "integer", "minimum": 0 }, "level": { "type": "integer" },
+      "party": { "oneOf": [ { "const": "counterStarter" }, { "type": "array", "minItems": 1, "maxItems": 6, "items": { "type": "object", "required": ["species", "level"], "properties": { "species": { "type": "string" }, "level": { "type": "integer", "minimum": 1, "maximum": 100 } } } } ] },
+      "intro": { "type": "string" }, "defeat": { "type": "string" }, "victory": { "type": "string" } } } } } }

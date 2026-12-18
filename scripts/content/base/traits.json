@@ -1,0 +1,13 @@
+{
+  "traits": [
+    { "id": "hollow-bones", "name": "Hollow Bones", "description": "Air-filled bones keep it light: Speed is 10% higher.", "hook": { "kind": "statMul", "stat": "spd", "mul": 1.1 } },
+    { "id": "osteoderms", "name": "Osteoderms", "description": "Bony skin plates soften blows: takes 10% less Physical damage.", "hook": { "kind": "damageTakenMul", "category": "Physical", "mul": 0.9 } },
+    { "id": "herd-instinct", "name": "Herd Instinct", "description": "Stands firm when hurt: Defense x1.5 below a third of Vitality.", "hook": { "kind": "lowHpStatMul", "stat": "def", "mul": 1.5, "threshold": 0.3334 } },
+    { "id": "fleet-foot", "name": "Fleet Foot", "description": "A born runner: always escapes from wild encounters.", "hook": { "kind": "alwaysFlee" } },
+    { "id": "keen-eyes", "name": "Keen Eyes", "description": "Spots weak points: critical hits happen twice as often.", "hook": { "kind": "critMul", "mul": 2 } },
+    { "id": "burrower", "name": "Burrower", "description": "Ducks underground: takes half damage from Titan moves.", "hook": { "kind": "typeDamageTakenMul", "type": "Titan", "mul": 0.5 } },
+    { "id": "domed-shell", "name": "Domed Shell", "description": "Its shell cannot be caught off guard: immune to critical hits.", "hook": { "kind": "critImmune" } },
+    { "id": "air-gulper", "name": "Air Gulper", "description": "Breathes air in stale water: recovers 1/16 Vitality each turn.", "hook": { "kind": "endTurnHeal", "fraction": 0.0625 } },
+    { "id": "silica-stems", "name": "Silica Stems", "description": "Gritty stems scrape attackers: contact moves cost the attacker 1/16 Vitality.", "hook": { "kind": "contactRecoil", "fraction": 0.0625 } }
+  ]
+}

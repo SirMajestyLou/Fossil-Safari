@@ -1,0 +1,22 @@
+{
+  "_comment": "Rows = attacking move type, columns = defending type, same order as types. Edit freely; validated at build.",
+  "types": ["Primordial","Arthropod","Aquatic","Flora","Fungal","Mire","Volcanic","Frost","Fang","Armor","Titan","Swift","Sky","Venom"],
+  "colors": {"Primordial":"#8a6fb0","Arthropod":"#9a8a2a","Aquatic":"#3a7fc4","Flora":"#4a9a3a","Fungal":"#a0607a","Mire":"#6a5a32","Volcanic":"#d0542a","Frost":"#7ac0d8","Fang":"#b5523b","Armor":"#5e7488","Titan":"#8a6a46","Swift":"#d8a030","Sky":"#6aa0d8","Venom":"#7a3a9a"},
+  "abbr": {"Primordial":"PRI","Arthropod":"ART","Aquatic":"AQU","Flora":"FLO","Fungal":"FUN","Mire":"MIR","Volcanic":"VOL","Frost":"FRO","Fang":"FNG","Armor":"ARM","Titan":"TTN","Swift":"SWF","Sky":"SKY","Venom":"VEN"},
+  "matrix": [
+    [2,1,1,1,1,1,1,1,1,0.5,1,1,1,1],
+    [2,1,1,2,1,1,0.5,1,1,0.5,1,1,0.5,1],
+    [1,1,0.5,0.5,1,2,2,0.5,1,1,1,1,1,1],
+    [2,0.5,2,0.5,0.5,2,0.5,1,1,1,1,1,1,1],
+    [1,2,1,2,0.5,1,0.5,0.5,1,1,2,1,1,1],
+    [1,1,1,0.5,1,0.5,2,1,1,1,2,2,0.5,1],
+    [1,2,0.5,2,2,0.5,0.5,2,1,1,1,1,1,1],
+    [1,1,1,2,1,2,0.5,0.5,1,0.5,1,1,2,1],
+    [1,0.5,1,1,1,1,1,1,1,0.5,2,2,2,1],
+    [1,1,1,1,1,1,0.5,1,2,0.5,0.5,2,1,1],
+    [1,2,1,2,1,0.5,1,1,1,2,0.5,1,0.5,1],
+    [1,1,1,1,1,0.5,1,1,1,0.5,2,1,1,2],
+    [1,2,2,1,1,1,0.5,0.5,1,0.5,1,2,1,1],
+    [1,0.5,1,1,0.5,1,1,1,2,0.5,2,2,1,0.5]
+  ]
+}

@@ -1,0 +1,647 @@
+{
+  "_comment": "category: Physical uses Attack/Defense, Natural uses Instinct/Resilience, Display deals no damage. evidence: Fossil evidence | Strong inference | Contested hypothesis.",
+  "moves": [
+    {
+      "id": "juvenile-nip",
+      "name": "Juvenile Nip",
+      "type": "Fang",
+      "category": "Physical",
+      "power": 35,
+      "accuracy": 100,
+      "stamina": 35,
+      "contact": true,
+      "evidence": "Strong inference",
+      "note": "Young theropods had the same serrated teeth as adults, only smaller.",
+      "sourceIds": [
+        "foster-2020"
+      ]
+    },
+    {
+      "id": "serrated-slash",
+      "name": "Serrated Slash",
+      "type": "Fang",
+      "category": "Physical",
+      "power": 55,
+      "accuracy": 100,
+      "stamina": 25,
+      "contact": true,
+      "effects": [
+        {
+          "kind": "highCrit"
+        }
+      ],
+      "evidence": "Fossil evidence",
+      "note": "Allosaurus teeth were blade-like with fine serrations that sliced flesh.",
+      "sourceIds": [
+        "foster-2020"
+      ]
+    },
+    {
+      "id": "lacrimal-display",
+      "name": "Lacrimal Display",
+      "type": "Fang",
+      "category": "Display",
+      "power": 0,
+      "accuracy": 100,
+      "stamina": 30,
+      "effects": [
+        {
+          "kind": "statStage",
+          "target": "foe",
+          "stats": {
+            "atk": -1
+          }
+        }
+      ],
+      "evidence": "Contested hypothesis",
+      "note": "The horn-like crests over the eyes may have been for display. Their purpose is Contested.",
+      "sourceIds": [
+        "foster-2020"
+      ]
+    },
+    {
+      "id": "ambush-charge",
+      "name": "Ambush Charge",
+      "type": "Fang",
+      "category": "Physical",
+      "power": 40,
+      "accuracy": 100,
+      "stamina": 25,
+      "priority": 1,
+      "contact": true,
+      "evidence": "Strong inference",
+      "note": "Large theropods were probably ambush hunters, as many big predators are today.",
+      "sourceIds": [
+        "foster-2020"
+      ]
+    },
+    {
+      "id": "hatchet-strike",
+      "name": "Hatchet Strike",
+      "type": "Fang",
+      "category": "Physical",
+      "power": 75,
+      "accuracy": 95,
+      "stamina": 15,
+      "contact": true,
+      "evidence": "Strong inference",
+      "note": "Skull models suggest Allosaurus struck with jaws agape, using its upper jaw like a hatchet.",
+      "sourceIds": [
+        "rayfield-2001"
+      ]
+    },
+    {
+      "id": "tail-sweep",
+      "name": "Tail Sweep",
+      "type": "Armor",
+      "category": "Physical",
+      "power": 40,
+      "accuracy": 100,
+      "stamina": 35,
+      "contact": true,
+      "evidence": "Strong inference",
+      "note": "A swinging tail was the main defence of plated dinosaurs.",
+      "sourceIds": [
+        "carpenter-2005"
+      ]
+    },
+    {
+      "id": "low-browse",
+      "name": "Low Browse",
+      "type": "Armor",
+      "category": "Display",
+      "power": 0,
+      "accuracy": 100,
+      "stamina": 10,
+      "effects": [
+        {
+          "kind": "heal",
+          "fraction": 0.5
+        }
+      ],
+      "evidence": "Strong inference",
+      "note": "Its low head and weak bite suggest it fed on ferns and low plants.",
+      "sourceIds": [
+        "foster-2020"
+      ]
+    },
+    {
+      "id": "plate-flush",
+      "name": "Plate Flush",
+      "type": "Armor",
+      "category": "Display",
+      "power": 0,
+      "accuracy": 100,
+      "stamina": 20,
+      "effects": [
+        {
+          "kind": "statStage",
+          "target": "self",
+          "stats": {
+            "def": 1,
+            "res": 1
+          }
+        }
+      ],
+      "evidence": "Contested hypothesis",
+      "note": "The plates were richly supplied with blood vessels. A display role is a hypothesis.",
+      "sourceIds": [
+        "foster-2020"
+      ]
+    },
+    {
+      "id": "thagomizer",
+      "name": "Thagomizer",
+      "type": "Armor",
+      "category": "Physical",
+      "power": 80,
+      "accuracy": 90,
+      "stamina": 15,
+      "contact": true,
+      "evidence": "Fossil evidence",
+      "note": "An Allosaurus tail bone has a puncture wound that matches a Stegosaurus tail spike.",
+      "sourceIds": [
+        "carpenter-2005"
+      ]
+    },
+    {
+      "id": "neck-shove",
+      "name": "Neck Shove",
+      "type": "Titan",
+      "category": "Physical",
+      "power": 35,
+      "accuracy": 100,
+      "stamina": 35,
+      "contact": true,
+      "evidence": "Strong inference",
+      "note": "Even a young sauropod had a strong, heavily muscled neck.",
+      "sourceIds": [
+        "foster-2020"
+      ]
+    },
+    {
+      "id": "herd-wall",
+      "name": "Herd Wall",
+      "type": "Titan",
+      "category": "Display",
+      "power": 0,
+      "accuracy": 100,
+      "stamina": 20,
+      "effects": [
+        {
+          "kind": "statStage",
+          "target": "self",
+          "stats": {
+            "def": 1,
+            "res": 1
+          }
+        }
+      ],
+      "evidence": "Strong inference",
+      "note": "Groups of Camarasaurus of different ages are found buried together.",
+      "sourceIds": [
+        "foster-2020"
+      ]
+    },
+    {
+      "id": "spoon-tooth-strip",
+      "name": "Spoon-Tooth Strip",
+      "type": "Titan",
+      "category": "Physical",
+      "power": 50,
+      "accuracy": 100,
+      "stamina": 25,
+      "contact": true,
+      "effects": [
+        {
+          "kind": "statStage",
+          "target": "foe",
+          "stats": {
+            "def": -1
+          },
+          "chance": 0.3
+        }
+      ],
+      "evidence": "Fossil evidence",
+      "note": "Its broad, spoon-shaped teeth show heavy wear from cropping tough plants.",
+      "sourceIds": [
+        "foster-2020"
+      ]
+    },
+    {
+      "id": "long-neck-reach",
+      "name": "Long-Neck Reach",
+      "type": "Titan",
+      "category": "Physical",
+      "power": 45,
+      "accuracy": 100,
+      "stamina": 25,
+      "contact": true,
+      "effects": [
+        {
+          "kind": "neverMiss"
+        }
+      ],
+      "evidence": "Strong inference",
+      "note": "Camarasaurus held its neck high and could reach far without moving its feet.",
+      "sourceIds": [
+        "foster-2020"
+      ]
+    },
+    {
+      "id": "stomp-quake",
+      "name": "Stomp Quake",
+      "type": "Titan",
+      "category": "Physical",
+      "power": 75,
+      "accuracy": 95,
+      "stamina": 15,
+      "evidence": "Strong inference",
+      "note": "Sauropod trackways show how deeply their feet pressed into soft ground.",
+      "sourceIds": [
+        "foster-2020"
+      ]
+    },
+    {
+      "id": "beak-crop",
+      "name": "Beak Crop",
+      "type": "Swift",
+      "category": "Physical",
+      "power": 40,
+      "accuracy": 100,
+      "stamina": 35,
+      "contact": true,
+      "evidence": "Fossil evidence",
+      "note": "Dryosaurus had a toothless beak at the front of its jaws for nipping plants.",
+      "sourceIds": [
+        "foster-2020"
+      ]
+    },
+    {
+      "id": "quick-turn",
+      "name": "Quick Turn",
+      "type": "Swift",
+      "category": "Display",
+      "power": 0,
+      "accuracy": 100,
+      "stamina": 20,
+      "effects": [
+        {
+          "kind": "statStage",
+          "target": "self",
+          "stats": {
+            "spd": 2
+          }
+        }
+      ],
+      "evidence": "Strong inference",
+      "note": "Long shins and a stiff tail made small ornithopods agile runners.",
+      "sourceIds": [
+        "horner-2009"
+      ]
+    },
+    {
+      "id": "sprint-kick",
+      "name": "Sprint Kick",
+      "type": "Swift",
+      "category": "Physical",
+      "power": 60,
+      "accuracy": 95,
+      "stamina": 20,
+      "contact": true,
+      "evidence": "Strong inference",
+      "note": "Running was its main way to escape predators.",
+      "sourceIds": [
+        "horner-2009"
+      ]
+    },
+    {
+      "id": "grasping-hands",
+      "name": "Grasping Hands",
+      "type": "Fang",
+      "category": "Physical",
+      "power": 45,
+      "accuracy": 100,
+      "stamina": 30,
+      "contact": true,
+      "evidence": "Fossil evidence",
+      "note": "Ornitholestes had long hands with curved claws, palms facing inward.",
+      "sourceIds": [
+        "osborn-1903"
+      ]
+    },
+    {
+      "id": "feint-dash",
+      "name": "Feint Dash",
+      "type": "Swift",
+      "category": "Physical",
+      "power": 40,
+      "accuracy": 100,
+      "stamina": 25,
+      "priority": 1,
+      "contact": true,
+      "evidence": "Strong inference",
+      "note": "A light, long-legged build points to a fast hunter of small animals.",
+      "sourceIds": [
+        "osborn-1903"
+      ]
+    },
+    {
+      "id": "feather-fluff",
+      "name": "Feather Fluff",
+      "type": "Swift",
+      "category": "Display",
+      "power": 0,
+      "accuracy": 100,
+      "stamina": 20,
+      "effects": [
+        {
+          "kind": "statStage",
+          "target": "self",
+          "stats": {
+            "eva": 1
+          }
+        }
+      ],
+      "evidence": "Strong inference",
+      "note": "Its close relatives had feathers, so it very likely did too.",
+      "sourceIds": [
+        "foster-2020"
+      ]
+    },
+    {
+      "id": "dig-claw",
+      "name": "Dig Claw",
+      "type": "Mire",
+      "category": "Physical",
+      "power": 50,
+      "accuracy": 100,
+      "stamina": 25,
+      "contact": true,
+      "evidence": "Fossil evidence",
+      "note": "Its forelimbs were short and powerful, built for digging.",
+      "sourceIds": [
+        "luo-2005"
+      ]
+    },
+    {
+      "id": "termite-raid",
+      "name": "Termite Raid",
+      "type": "Mire",
+      "category": "Physical",
+      "power": 20,
+      "accuracy": 95,
+      "stamina": 20,
+      "contact": true,
+      "effects": [
+        {
+          "kind": "multiHit",
+          "min": 2,
+          "max": 4
+        }
+      ],
+      "evidence": "Strong inference",
+      "note": "Simple peg-like teeth like an aardvark's suggest it ate colonial insects such as termites.",
+      "sourceIds": [
+        "luo-2005"
+      ]
+    },
+    {
+      "id": "burrow-down",
+      "name": "Burrow Down",
+      "type": "Mire",
+      "category": "Display",
+      "power": 0,
+      "accuracy": 100,
+      "stamina": 20,
+      "effects": [
+        {
+          "kind": "statStage",
+          "target": "self",
+          "stats": {
+            "def": 2
+          }
+        }
+      ],
+      "evidence": "Strong inference",
+      "note": "A digger could shelter underground from heat and predators.",
+      "sourceIds": [
+        "luo-2005"
+      ]
+    },
+    {
+      "id": "seizing-jaw",
+      "name": "Seizing Jaw",
+      "type": "Sky",
+      "category": "Physical",
+      "power": 55,
+      "accuracy": 95,
+      "stamina": 25,
+      "contact": true,
+      "evidence": "Fossil evidence",
+      "note": "Its name means seizing jaws. The front of its snout was large and armed with long teeth.",
+      "sourceIds": [
+        "carpenter-2003"
+      ]
+    },
+    {
+      "id": "soaring-pass",
+      "name": "Soaring Pass",
+      "type": "Sky",
+      "category": "Physical",
+      "power": 40,
+      "accuracy": 100,
+      "stamina": 35,
+      "contact": true,
+      "evidence": "Strong inference",
+      "note": "Pterosaurs flew on a skin membrane stretched from a long fourth finger.",
+      "sourceIds": [
+        "carpenter-2003"
+      ]
+    },
+    {
+      "id": "crest-flash",
+      "name": "Crest Flash",
+      "type": "Sky",
+      "category": "Display",
+      "power": 0,
+      "accuracy": 100,
+      "stamina": 20,
+      "effects": [
+        {
+          "kind": "statStage",
+          "target": "foe",
+          "stats": {
+            "acc": -1
+          }
+        }
+      ],
+      "evidence": "Contested hypothesis",
+      "note": "A thin crest ran along its snout. Use in display is a hypothesis.",
+      "sourceIds": [
+        "carpenter-2003"
+      ]
+    },
+    {
+      "id": "snapping-bite",
+      "name": "Snapping Bite",
+      "type": "Aquatic",
+      "category": "Physical",
+      "power": 40,
+      "accuracy": 100,
+      "stamina": 35,
+      "contact": true,
+      "evidence": "Strong inference",
+      "note": "Freshwater turtles snap at prey with a sharp, toothless beak.",
+      "sourceIds": [
+        "joyce-2019"
+      ]
+    },
+    {
+      "id": "suction-gulp",
+      "name": "Suction Gulp",
+      "type": "Aquatic",
+      "category": "Natural",
+      "power": 55,
+      "accuracy": 95,
+      "stamina": 20,
+      "evidence": "Strong inference",
+      "note": "Its skull shows features linked to suction feeding: sucking prey in with a rush of water.",
+      "sourceIds": [
+        "joyce-2019"
+      ]
+    },
+    {
+      "id": "shell-brace",
+      "name": "Shell Brace",
+      "type": "Armor",
+      "category": "Display",
+      "power": 0,
+      "accuracy": 100,
+      "stamina": 20,
+      "effects": [
+        {
+          "kind": "statStage",
+          "target": "self",
+          "stats": {
+            "def": 2
+          }
+        }
+      ],
+      "evidence": "Fossil evidence",
+      "note": "Its shell was covered in a carved, wrinkled texture, which gave the genus its name.",
+      "sourceIds": [
+        "joyce-2019"
+      ]
+    },
+    {
+      "id": "tooth-plate-crush",
+      "name": "Tooth-Plate Crush",
+      "type": "Aquatic",
+      "category": "Physical",
+      "power": 55,
+      "accuracy": 100,
+      "stamina": 25,
+      "contact": true,
+      "evidence": "Fossil evidence",
+      "note": "Lungfish crush food with ridged tooth plates, which are the most common lungfish fossils.",
+      "sourceIds": [
+        "pardo-2010"
+      ]
+    },
+    {
+      "id": "mud-gulp",
+      "name": "Mud Gulp",
+      "type": "Mire",
+      "category": "Natural",
+      "power": 40,
+      "accuracy": 100,
+      "stamina": 30,
+      "effects": [
+        {
+          "kind": "status",
+          "status": "mired",
+          "chance": 0.2
+        }
+      ],
+      "evidence": "Strong inference",
+      "note": "Lungfish gulp air at the surface of warm, muddy, low-oxygen water.",
+      "sourceIds": [
+        "pardo-2010"
+      ]
+    },
+    {
+      "id": "aestivate",
+      "name": "Aestivate",
+      "type": "Mire",
+      "category": "Display",
+      "power": 0,
+      "accuracy": 100,
+      "stamina": 10,
+      "effects": [
+        {
+          "kind": "rest"
+        }
+      ],
+      "evidence": "Contested hypothesis",
+      "note": "Some living lungfish sleep out droughts in mud. Whether this Jurassic lungfish did is not known from its fossils: Contested.",
+      "sourceIds": [
+        "pardo-2010",
+        "hasiotis-1993"
+      ]
+    },
+    {
+      "id": "silica-scour",
+      "name": "Silica Scour",
+      "type": "Flora",
+      "category": "Natural",
+      "power": 50,
+      "accuracy": 100,
+      "stamina": 25,
+      "evidence": "Strong inference",
+      "note": "Living horsetails pack their stems with gritty silica. Fossil relatives likely did too.",
+      "sourceIds": [
+        "ash-tidwell-1998"
+      ]
+    },
+    {
+      "id": "rhizome-spread",
+      "name": "Rhizome Spread",
+      "type": "Flora",
+      "category": "Display",
+      "power": 0,
+      "accuracy": 100,
+      "stamina": 15,
+      "effects": [
+        {
+          "kind": "rooted"
+        }
+      ],
+      "evidence": "Fossil evidence",
+      "note": "Fossil horsetail stands grew from underground stems, like their living relatives.",
+      "sourceIds": [
+        "ash-tidwell-1998"
+      ]
+    },
+    {
+      "id": "marsh-tangle",
+      "name": "Marsh Tangle",
+      "type": "Mire",
+      "category": "Display",
+      "power": 0,
+      "accuracy": 90,
+      "stamina": 20,
+      "effects": [
+        {
+          "kind": "status",
+          "status": "mired"
+        }
+      ],
+      "evidence": "Strong inference",
+      "note": "Dense horsetail stands in wet ground are hard to push through.",
+      "sourceIds": [
+        "ash-tidwell-1998"
+      ]
+    }
+  ]
+}

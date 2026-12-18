@@ -1,0 +1,91 @@
+// Content validator: JSON Schema (Ajv) plus cross-reference checks. Run by `npm run validate` before every build.
+import Ajv from 'ajv';
+import fs from 'fs';
+import path from 'path';
+
+export interface Problem { file: string; message: string }
+export function validateContent(dir: string): Problem[] {
+  const ajv = new Ajv({ allErrors: true, strict: false });
+  const problems: Problem[] = [];
+  const read = (f: string) => JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8'));
+  const data: Record<string, any> = {};
+  for (const name of ['creatures', 'moves', 'types', 'traits', 'items', 'encounters', 'trainers', 'dialogue', 'rules', 'sources']) {
+    data[name] = read(name + '.json');
+    const schemaFile = path.join(dir, 'schemas', name + '.schema.json');
+    if (!fs.existsSync(schemaFile)) { problems.push({ file: name, message: 'missing schema' }); continue; }
+    const validate = ajv.compile(JSON.parse(fs.readFileSync(schemaFile, 'utf8')));
+    if (!validate(data[name])) for (const e of validate.errors ?? []) problems.push({ file: name + '.json', message: `${e.instancePath || '/'} ${e.message}` });
+  }
+  if (problems.length) return problems;
+  const types: string[] = data.types.types; const moves = new Set(data.moves.moves.map((m: any) => m.id));
+  const traits = new Set(data.traits.traits.map((t: any) => t.id)); const sources = new Set(data.sources.sources.map((s: any) => s.id));
+  const species = new Set(data.creatures.creatures.map((c: any) => c.id));
+  const p = (file: string, message: string) => problems.push({ file, message });
+  if (data.types.matrix.length !== types.length || data.types.matrix.some((r: number[]) => r.length !== types.length)) p('types.json', 'matrix must be square and match the type list');
+  for (const t of types) { if (!data.types.colors[t]) p('types.json', `no colour for ${t}`); if (!data.types.abbr[t]) p('types.json', `no abbreviation for ${t}`); }
+  const nums = new Set<number>();
+  for (const c of data.creatures.creatures) {
+    const f = `creatures.json:${c.id}`;
+    if (nums.has(c.number)) p(f, `duplicate journal number ${c.number}`); nums.add(c.number);
+    for (const t of c.types) if (!types.includes(t)) p(f, `unknown type ${t}`);
+    if (!traits.has(c.trait)) p(f, `unknown trait ${c.trait}`);
+    if (!c.period) p(f, 'missing period');
+    for (const s of c.sourceIds) if (!sources.has(s)) p(f, `unknown source ${s}`);
+    if (!c.learnset.some((l: any) => l.level === 1)) p(f, 'learnset needs at least one level-1 move');
+    for (const l of c.learnset) if (!moves.has(l.move)) p(f, `learnset move ${l.move} does not exist`);
+    for (let i = 1; i < c.stages.length; i++) if (c.stages[i].minLevel <= c.stages[i - 1].minLevel) p(f, 'growth stage levels must increase');
+    if (c.stages[0].minLevel !== 1) p(f, 'first growth stage must start at level 1');
+    if (!/^about /.test(c.length) || !/^about /.test(c.mass)) p(f, 'length and mass must start with "about"');
+    if (c.maRange[0] < c.maRange[1]) p(f, 'maRange must be [older, younger]');
+  }
+  for (const m of data.moves.moves) {
+    const f = `moves.json:${m.id}`;
+    if (!types.includes(m.type)) p(f, `unknown type ${m.type}`);
+    if (!m.evidence) p(f, 'missing evidence tag');
+    if (m.evidence === 'Contested hypothesis' && !/Contested|hypothesis/i.test(m.note)) p(f, 'contested moves must say so in their note');
+    if (m.category !== 'Display' && m.power <= 0) p(f, 'damaging move needs power');
+    for (const s of m.sourceIds) if (!sources.has(s)) p(f, `unknown source ${s}`);
+  }
+  for (const [z, zone] of Object.entries<any>(data.encounters.zones)) for (const e of zone.entries) { if (!species.has(e.species)) p(`encounters.json:${z}`, `unknown species ${e.species}`); if (e.minLevel > e.maxLevel) p(`encounters.json:${z}`, 'minLevel > maxLevel'); }
+  for (const t of data.trainers.trainers) { for (const k of ['intro', 'defeat', 'victory']) if (!data.dialogue.scripts[t[k]]) p(`trainers.json:${t.id}`, `missing script ${t[k]}`); if (Array.isArray(t.party)) for (const e of t.party) if (!species.has(e.species)) p(`trainers.json:${t.id}`, `unknown species ${e.species}`); }
+  for (const [k, steps] of Object.entries<any[]>(data.dialogue.scripts)) for (const s of steps) { if (s.battle && !data.trainers.trainers.some((t: any) => t.id === s.battle)) p(`dialogue.json:${k}`, `unknown trainer ${s.battle}`); if (s.give && !data.items.items.some((i: any) => i.id === s.give)) p(`dialogue.json:${k}`, `unknown item ${s.give}`); for (const it of s.shop ?? []) if (!data.items.items.some((i: any) => i.id === it)) p(`dialogue.json:${k}`, `unknown item ${it}`); }
+  for (const c of Object.values<any>(data.rules.climate)) for (const t of [...c.boost, ...c.weaken]) if (!types.includes(t)) p('rules.json', `climate uses unknown type ${t}`);
+  return problems;
+}
+/** Maps: every warp target, script and encounter zone they reference must exist. */
+import { ISLANDS } from '../world/islands';
+export function validateMaps(mapDir: string, contentDir: string): Problem[] {
+  const problems: Problem[] = [];
+  const scripts = JSON.parse(fs.readFileSync(path.join(contentDir, 'dialogue.json'), 'utf8')).scripts;
+  const zones = JSON.parse(fs.readFileSync(path.join(contentDir, 'encounters.json'), 'utf8')).zones;
+  const trainers = JSON.parse(fs.readFileSync(path.join(contentDir, 'trainers.json'), 'utf8')).trainers.map((t: any) => t.id);
+  const files = fs.readdirSync(mapDir).filter(f => f.endsWith('.tmj')); const names = files.map(f => f.replace('.tmj', ''));
+  const placed = new Set<string>(), usedZones = new Set<string>(), walk: Record<string, (x: number, y: number) => boolean> = {};
+  for (const i of ISLANDS) if (!names.includes(i.dock.map)) problems.push({ file: 'islands.ts', message: `${i.id} docks at unknown map ${i.dock.map}` });
+  const docks = ISLANDS.map(i => i.dock);
+  for (const f of files) {
+    const m = JSON.parse(fs.readFileSync(path.join(mapDir, f), 'utf8'));
+    for (const need of ['ground', 'decor', 'collision', 'encounters', 'warps', 'npcs', 'triggers']) if (!m.layers.some((l: any) => l.name === need)) problems.push({ file: f, message: `missing layer ${need}` });
+    const prop = (o: any, k: string) => o.properties?.find((p: any) => p.name === k)?.value;
+    for (const L of m.layers) if (L.type === 'objectgroup') for (const o of L.objects) {
+      if (L.name === 'warps' && !names.includes(prop(o, 'map'))) problems.push({ file: f, message: `warp to unknown map ${prop(o, 'map')}` });
+      if ((L.name === 'npcs' || L.name === 'triggers') && prop(o, 'script') && !scripts[prop(o, 'script')]) problems.push({ file: f, message: `unknown script ${prop(o, 'script')}` });
+      if (L.name === 'npcs' && !prop(o, 'script')) problems.push({ file: f, message: `${o.name} has nothing to say (every NPC must be talkable)` });
+      if (L.name === 'npcs' && prop(o, 'trainer') && !trainers.includes(prop(o, 'trainer'))) problems.push({ file: f, message: `unknown trainer ${prop(o, 'trainer')}` });
+      if (L.name === 'encounters' && !zones[prop(o, 'zone')]) problems.push({ file: f, message: `unknown encounter zone ${prop(o, 'zone')}` });
+    }
+    const onEnter = m.properties?.find((p: any) => p.name === 'onEnter')?.value; if (onEnter && !scripts[onEnter]) problems.push({ file: f, message: `unknown onEnter script ${onEnter}` });
+    // nothing may stand on a solid tile, and no two people may share a tile
+    const coll = m.layers.find((l: any) => l.name === 'collision')?.data ?? []; const seen = new Map<string, string>();
+    for (const o of m.layers.find((l: any) => l.name === 'npcs')?.objects ?? []) { const tx = o.x / 16, ty = o.y / 16, k = `${tx},${ty}`;
+      if (prop(o, 'sprite') && coll[ty * m.width + tx]) problems.push({ file: f, message: `${o.name} stands on a solid tile at ${k}` });
+      const key = k + ' s:' + (prop(o, 'showIfFlag') ?? '') + ' h:' + (prop(o, 'hideIfFlag') ?? ''); if (seen.has(key)) problems.push({ file: f, message: `${o.name} and ${seen.get(key)} share ${k}` }); seen.set(key, o.name); }
+    for (const L of m.layers) if (L.name === 'npcs') for (const o of L.objects) placed.add(prop(o, 'trainer'));
+    for (const L of m.layers) if (L.name === 'encounters') for (const o of L.objects) usedZones.add(prop(o, 'zone'));
+    walk[f.replace('.tmj', '')] = (x: number, y: number) => !coll[y * m.width + x];
+  }
+  for (const t of trainers) if (!placed.has(t) && !t.startsWith('rival')) problems.push({ file: 'trainers.json', message: `trainer ${t} is not on any map` });
+  for (const z of Object.keys(zones)) if (!usedZones.has(z)) problems.push({ file: 'encounters.json', message: `zone ${z} is not on any map` });
+  for (const d of docks) if (walk[d.map] && !walk[d.map](d.x, d.y)) problems.push({ file: d.map + '.tmj', message: `ferry dock ${d.x},${d.y} is solid` });
+  return problems;
+}

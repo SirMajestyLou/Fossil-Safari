@@ -1,0 +1,368 @@
+import Phaser from 'phaser';
+import { Input } from '../input';
+import { Audio } from '../audio/tracker';
+import { C } from '../core/content';
+import { G, saveGame, healParty, giveItem, markSeen, spawn, addCreature } from '../state';
+import { weighted, randInt } from '../core/rng';
+import { DialogBox, pump, runMenu, label, setLabel, tablet, W, H, applyCamera, View, INK, AMBER, primary } from '../ui/ui';
+import { DV, OPP, DIR_ROW, crTex, type Dir } from '../world/sprites';
+import { ISLANDS } from '../world/islands';
+import type { Creature } from '../core/types';
+
+type Props = Record<string, any>;
+interface Npc { name: string; x: number; y: number; dir: Dir; sprite?: Phaser.GameObjects.Sprite; props: Props; kind: string; home?: { x: number; y: number }; nextWander?: number; walking?: boolean }
+const propsOf = (o: { properties?: { name: string; value: any }[] }): Props => Object.fromEntries((o.properties ?? []).map(p => [p.name, p.value]));
+const STARTER_COUNTER: Record<string, string> = { allosaurus: 'stegosaurus', stegosaurus: 'camarasaurus', camarasaurus: 'allosaurus' };
+export interface BattleRequest { wild: boolean; foe: Creature[]; trainerId?: string; trainerName?: string; bg: string; canLose?: boolean }
+const WALK_MS = 200, RUN_MS = 115;
+
+export class OverworldScene extends Phaser.Scene {
+  constructor() { super('Overworld'); }
+  map!: Phaser.Tilemaps.Tilemap; mapName = ''; mapProps: Props = {}; coll: number[][] = []; zones: { zone: string; x: number; y: number; w: number; h: number }[] = [];
+  warps: { x: number; y: number; w: number; props: Props }[] = []; triggers: { x: number; y: number; w: number; h: number; props: Props }[] = []; npcs: Npc[] = [];
+  player!: Phaser.GameObjects.Sprite; shadow!: Phaser.GameObjects.Ellipse; px = 0; py = 0; dir: Dir = 'down'; busy = false; dlg!: DialogBox; layers: Phaser.GameObjects.GameObject[] = [];
+  private stepsSinceBattle = 0; private turnHold = 0;
+  /** The step in progress: from (fx,fy) to (px,py), t ms into `dur`. */
+  private mv: { fx: number; fy: number; t: number; dur: number } | null = null;
+  private path: { x: number; y: number }[] = []; private pathTarget: Npc | null = null; private menuBtn!: Phaser.GameObjects.Container;
+
+  create(data: { fromSave?: boolean }) {
+    applyCamera(this);
+    this.dlg = new DialogBox(this, 300); pump(this, this.dlg);
+    const s = G.s; this.dir = s.dir; this.busy = false; this.mv = null; this.path = [];
+    this.loadMap(s.map, s.x, s.y, false);
+    this.events.on(Phaser.Scenes.Events.RESUME, () => { Audio.play(this.mapProps.music ?? 'town'); this.mv = null; });
+    this.input.on(Phaser.Input.Events.POINTER_UP, (p: Phaser.Input.Pointer, over: Phaser.GameObjects.GameObject[]) => this.onTap(p, over));
+    this.buildMenuButton();
+    if (data.fromSave) this.cameras.main.fadeIn(300);
+    
+  }
+  /** A small always-visible button so the pause menu is easy to find with a mouse or finger. */
+  private buildMenuButton() {
+    const g = this.add.graphics(); g.fillStyle(0x000000, 0.25).fillRoundedRect(W - 37.5, 3.75, 34, 13, 4); g.fillStyle(INK, 0.85).fillRoundedRect(W - 38, 3, 34, 13, 4); g.lineStyle(0.75, AMBER, 1).strokeRoundedRect(W - 37.6, 3.4, 33.2, 12.2, 3.6);
+    for (let i = 0; i < 3; i++) g.fillStyle(0xfff7e6, 1).fillRoundedRect(W - 34, 6.5 + i * 2.5, 6, 1.1, 0.5);
+    const t = label(this, W - 26, 4.6, 'MENU', { light: true, size: 7.5, weight: 900 });
+    const z = this.add.zone(W - 38, 3, 34, 13).setOrigin(0).setScrollFactor(0).setInteractive({ useHandCursor: true });
+    z.on(Phaser.Input.Events.GAMEOBJECT_POINTER_UP, (p: Phaser.Input.Pointer, _x: any, _y: any, ev: Phaser.Types.Input.EventData) => { ev.stopPropagation(); if (!primary(p)) return; if (this.dlg.busy) { Input.tap('confirm'); return; } if (!this.busy) { this.path = []; this.openMenu(); } });
+    this.menuBtn = this.add.container(0, 0, [g, t, z]).setDepth(450).setScrollFactor(0, 0, true);
+  }
+  // ---------------- map loading ----------------
+  loadMap(name: string, tx: number, ty: number, announce = true) {
+    this.layers.forEach(l => l.destroy()); this.layers = []; this.npcs.forEach(n => n.sprite?.destroy()); this.npcs = []; this.player?.destroy(); this.shadow?.destroy();
+    this.covers.forEach(c => c.destroy()); this.covers = [];
+    this.mapName = name; const map = this.make.tilemap({ key: 'map-' + name }); this.map = map;
+    const ts = map.addTilesetImage('strata-tiles', 'tiles')!;
+    this.mapProps = Object.fromEntries(((map.properties as any[]) ?? []).map(p => [p.name, p.value]));
+    const ground = map.createLayer('ground', ts, 0, 0)!.setDepth(0), decor = map.createLayer('decor', ts, 0, 0)!.setDepth(1), above = map.createLayer('above', ts, 0, 0)!.setDepth(90);
+    this.layers.push(ground, decor, above);
+    const cl = map.getLayer('collision')!; this.coll = cl.data.map(row => row.map(t => (t.index > 0 ? 1 : 0)));
+    const obj = (n: string) => map.getObjectLayer(n)?.objects ?? [];
+    this.zones = obj('encounters').map(o => ({ zone: propsOf(o).zone, x: o.x! / 16, y: o.y! / 16, w: o.width! / 16, h: o.height! / 16 }));
+    this.warps = obj('warps').map(o => ({ x: o.x! / 16, y: o.y! / 16, w: o.width! / 16, props: propsOf(o) }));
+    this.triggers = obj('triggers').map(o => ({ x: o.x! / 16, y: o.y! / 16, w: o.width! / 16, h: o.height! / 16, props: propsOf(o) }));
+    for (const o of obj('npcs')) {
+      const p = propsOf(o); if (p.hideIfFlag && G.s.flags[p.hideIfFlag]) continue; if (p.showIfFlag && !G.s.flags[p.showIfFlag]) continue;
+      const n: Npc = { name: o.name, x: o.x! / 16, y: o.y! / 16, dir: (p.dir ?? 'down') as Dir, props: p, kind: o.type ?? 'npc' };
+      if (p.sprite) { n.sprite = this.add.sprite(n.x * 16 + 8, n.y * 16 + 8, 'char-' + p.sprite, DIR_ROW[n.dir] * 3).setDepth(10 + n.y + 0.5); n.home = { x: n.x, y: n.y }; n.nextWander = this.time.now + 1500 + Math.random() * 3000; }
+      this.npcs.push(n);
+    }
+    this.px = tx; this.py = ty; G.s.map = name; G.s.x = tx; G.s.y = ty; this.mv = null; this.path = [];
+    this.shadow = this.add.ellipse(tx * 16 + 8, ty * 16 + 14, 10, 3.5, 0x000000, 0.25).setDepth(9);
+    this.player = this.add.sprite(tx * 16 + 8, ty * 16 + 8, 'char-player-' + G.s.player.look, DIR_ROW[this.dir] * 3).setDepth(10 + ty + 0.5);
+    const gids = (k: string) => new Set(String(this.mapProps[k] ?? '').split(',').filter(Boolean).map(Number)); this.wetGids = gids('wetGids'); this.tallGids = gids('tallGids'); this.setCovers([[tx, ty]]);
+    this.updateCamera();
+    Audio.play(this.mapProps.music ?? 'town');
+    if (announce) this.banner(this.mapProps.title ?? name);
+    if (name !== 'field-station' || G.s.flags.gotStarter) { const isle = ISLANDS.find(i => i.map === name); if (isle && !G.s.flags['visited:' + isle.id]) G.s.flags['visited:' + isle.id] = true; }
+    if (this.mapProps.onEnter && !G.s.flags[this.mapProps.onEnterIfNotFlag]) { this.busy = true; this.time.delayedCall(350, () => this.runScript(this.mapProps.onEnter)); }
+  }
+  /** Keep the player centred; small rooms sit in the middle of the screen. Scroll snaps to whole device pixels so nothing shimmers. */
+  private updateCamera() {
+    const cam = this.cameras.main, mw = this.map.widthInPixels, mh = this.map.heightInPixels, R = View.R;
+    const sx = mw <= W ? (mw - W) / 2 : Phaser.Math.Clamp(this.player.x - W / 2, 0, mw - W);
+    const sy = mh <= H ? (mh - H) / 2 : Phaser.Math.Clamp(this.player.y - H / 2 - 4, 0, mh - H);
+    cam.setScroll(Math.round(sx * R) / R, Math.round(sy * R) / R);
+  }
+  private bannerObjs: Phaser.GameObjects.GameObject[] = [];
+  banner(title: string) {
+    this.bannerObjs.forEach(o => { this.tweens.killTweensOf(o); o.destroy(); });
+    const t = label(this, 12, -19, title, { depth: 401, size: 9, weight: 900, w: 180 }); const w = t.width + 16; const box = tablet(this, 4, -22, w, 18, 0xf6ecd4, 400);
+    this.bannerObjs = [box, t];
+    this.tweens.add({ targets: [box, t], y: '+=26', duration: 260, ease: 'Back.easeOut', hold: 1700, yoyo: true, onComplete: () => { box.destroy(); t.destroy(); } });
+  }
+  toast(s: string, ms = 1100) {
+    const t = label(this, W / 2, 27, s, { light: true, depth: 402, size: 8, align: 'center', w: 220, lines: 2, h: 22, shadow: true });
+    const bg = this.add.graphics().setScrollFactor(0).setDepth(401).fillStyle(INK, 0.8).fillRoundedRect(W / 2 - t.width / 2 - 6, 26, t.width + 12, t.height + 1, 4);
+    this.tweens.add({ targets: [t, bg], alpha: 0, delay: ms, duration: 400, onComplete: () => { t.destroy(); bg.destroy(); } });
+  }
+  // ---------------- movement ----------------
+  blocked(x: number, y: number) {
+    if (x < 0 || y < 0 || x >= this.map.width || y >= this.map.height) return true;
+    if (this.coll[y]?.[x]) return true;
+    return this.npcs.some(n => n.x === x && n.y === y && (n.sprite || n.kind === 'sign'));
+  }
+  setFacing(d: Dir) { this.dir = d; G.s.dir = d; this.player.anims.stop(); this.player.setFrame(DIR_ROW[d] * 3); }
+  override update(time: number, dt: number) {
+    this.updateNpcs(time);
+    const free = !this.busy && !this.dlg.busy; this.menuBtn.setVisible(free || !!this.mv);
+    if (free && !this.mv && G.s.flags.gotStarter && !G.s.flags.menuHintShown) { G.s.flags.menuHintShown = true; this.toast('Tip: click MENU or press Esc for the menu. Click the ground to walk, or a person to talk.', 4200); }
+    if (this.mv) { this.advance(dt); this.updateCamera(); return; }
+    this.updateCamera();
+    if (this.busy || this.dlg.busy) return;
+    if (Input.consume('menu') || Input.consume('back')) { this.path = []; this.openMenu(); return; }
+    if (Input.consume('confirm')) { this.path = []; this.interact(); return; }
+    this.tryStep(dt, 0);
+  }
+  /** Read input (or the tap path) and start the next step. Returns true if a step started. */
+  private tryStep(dt: number, carry: number): boolean {
+    let d = (['up', 'down', 'left', 'right'] as Dir[]).find(k => Input.isHeld(k) || Input.pressed(k));
+    if (d) this.path = [];
+    if (!d && this.path.length) {
+      const n = this.path[0]; d = n.x > this.px ? 'right' : n.x < this.px ? 'left' : n.y > this.py ? 'down' : 'up';
+      if (this.blocked(n.x, n.y)) { this.path = []; d = undefined; }
+    }
+    if (!d) {
+      this.turnHold = 0; if (this.player.anims.isPlaying) this.setFacing(this.dir);
+      if (this.pathTarget) { const t = this.pathTarget; this.pathTarget = null; const dd: Dir = t.x > this.px ? 'right' : t.x < this.px ? 'left' : t.y > this.py ? 'down' : 'up'; this.setFacing(dd); this.interact(); }
+      return false;
+    }
+    const fromPath = !!this.path.length && !Input.isHeld(d);
+    if (!fromPath && d !== this.dir && !this.player.anims.isPlaying && carry === 0) { this.setFacing(d); this.turnHold = 80; return false; }
+    if (!fromPath && this.turnHold > 0) { this.turnHold -= dt; if (!Input.isHeld(d)) return false; }
+    this.dir = d; G.s.dir = d;
+    const [dx, dy] = DV[d], nx = this.px + dx, ny = this.py + dy;
+    if (this.blocked(nx, ny)) { this.setFacing(d); if (Input.pressed(d)) Audio.sfxPlay('bump'); this.path = []; return false; }
+    if (fromPath) this.path.shift();
+    const run = Input.isHeld('run') || (fromPath && this.path.length > 3);
+    const key = `player-${G.s.player.look}-walk-${d}`;
+    if (this.player.anims.currentAnim?.key !== key || !this.player.anims.isPlaying) this.player.anims.play({ key, frameRate: run ? 13 : 8 }, true);
+    else this.player.anims.msPerFrame = 1000 / (run ? 13 : 8);
+    this.mv = { fx: this.px, fy: this.py, t: carry, dur: run ? RUN_MS : WALK_MS };
+    this.px = nx; this.py = ny; G.s.x = nx; G.s.y = ny;
+    this.setCovers([[this.mv.fx, this.mv.fy], [nx, ny]]); this.rustle(nx, ny);
+    return true;
+  }
+  // ---------------- tall grass and shallows ----------------
+  private covers: Phaser.GameObjects.Image[] = []; private wetGids = new Set<number>(); private tallGids = new Set<number>(); private bladeCol = new Map<number, number>();
+  private groundTile(x: number, y: number) { const t = (this.layers[0] as Phaser.Tilemaps.TilemapLayer).getTileAt(x, y); return t && (this.tallGids.has(t.index) || this.wetGids.has(t.index)) ? t : null; }
+  /** In encounter tiles the bottom strip of the tile is redrawn over the walker, so feet sink into the grass or water. */
+  private setCovers(tiles: [number, number][]) {
+    this.covers.forEach(c => c.setVisible(false));
+    tiles.forEach(([x, y], i) => { const t = this.groundTile(x, y); if (!t) return; const c = (this.covers[i] ??= this.add.image(0, 0, 'tilef', 0).setOrigin(0)); c.setFrame(t.index - 1).setCrop(0, 12, 16, 4).setPosition(x * 16, y * 16).setDepth(10 + y + 0.9).setVisible(true); });
+  }
+  /** Grass shakes and throws up a few blades when stepped into; water makes a ripple. */
+  private rustle(x: number, y: number) {
+    const t = this.groundTile(x, y); if (!t) return; const cx = x * 16 + 8, by = y * 16;
+    if (this.wetGids.has(t.index)) {
+      Audio.sfxPlay('splash');
+      for (let k = 0; k < 2; k++) { const e = this.add.ellipse(cx, by + 13, 7, 2.5).setStrokeStyle(0.75, 0xffffff, 0.75).setDepth(2).setAlpha(0); this.tweens.add({ targets: e, scaleX: 2.3, scaleY: 2.1, alpha: { from: 0.9, to: 0 }, delay: 60 + k * 130, duration: 420, ease: 'Quad.easeOut', onComplete: () => e.destroy() }); }
+      return;
+    }
+    Audio.sfxPlay('rustle');
+    const sway = this.add.image(x * 16, by, 'tilef', t.index - 1).setOrigin(0).setDepth(2);
+    this.tweens.add({ targets: sway, x: { from: x * 16 - 0.67, to: x * 16 + 0.67 }, duration: 60, yoyo: true, repeat: 2, delay: 40, onComplete: () => sway.destroy() });
+    let col = this.bladeCol.get(t.index);
+    if (col === undefined) { const cols = this.textures.get('tiles').getSourceImage().width / 16, fx = ((t.index - 1) % cols) * 16, fy = Math.floor((t.index - 1) / cols) * 16; let best = 0xffffff, lum = 999;
+      for (const [px, py] of [[3, 4], [8, 6], [12, 9], [5, 11], [10, 3], [8, 12]]) { const p = this.textures.getPixel(fx + px, fy + py, 'tiles'); if (p) { const l = p.red * 0.3 + p.green * 0.6 + p.blue * 0.1; if (l < lum) { lum = l; best = p.color; } } }
+      col = best; this.bladeCol.set(t.index, col); }
+    for (let k = 0; k < 4; k++) { const dir = k % 2 ? 1 : -1, b = this.add.rectangle(cx + dir * (2 + k), by + 12, 1.4, 2.6, col).setDepth(10 + y + 0.95).setAngle(dir * 20);
+      this.tweens.add({ targets: b, x: b.x + dir * (4 + k * 1.2), y: by + 5 - k, angle: dir * 80, alpha: { from: 1, to: 0 }, delay: 50, duration: 300 + k * 30, ease: 'Quad.easeOut', onComplete: () => b.destroy() }); }
+  }
+  private advance(dt: number) {
+    const m = this.mv!; m.t += dt; const k = Math.min(1, m.t / m.dur);
+    const R = View.R, x = Math.round(((m.fx + (this.px - m.fx) * k) * 16 + 8) * R) / R, y = Math.round(((m.fy + (this.py - m.fy) * k) * 16 + 8) * R) / R; // whole device pixels: no shimmer
+    this.player.setPosition(x, y).setDepth(10 + y / 16); this.shadow.setPosition(x, y + 6);
+    if (k < 1) return;
+    const carry = m.t - m.dur; this.mv = null; this.setCovers([[this.px, this.py]]);
+    const event = this.arriveEvent();
+    if (event) { this.player.anims.stop(); this.setFacing(this.dir); this.busy = true; event().finally(() => { if (!this.scene.isPaused() && !this.dlg.busy) { /* script decides */ } }); return; }
+    // nothing happened here: keep walking without a pause if a direction is still held
+    if (!(this.busy || this.dlg.busy) && this.tryStep(0, Math.min(carry, 40))) this.advance(0);
+    else if (!this.mv) this.setFacing(this.dir);
+  }
+  private at<T extends { x: number; y: number; w: number; h?: number }>(list: T[], x: number, y: number) { return list.find(o => x >= o.x && x < o.x + o.w && y >= o.y && y < o.y + (o.h ?? 1)); }
+  /** Decide synchronously whether stepping here starts something; returns the action, or null to keep walking. */
+  private arriveEvent(): (() => Promise<void>) | null {
+    const w = this.at(this.warps, this.px, this.py); if (w) return async () => { this.path = []; this.doWarp(w.props); };
+    const tr = this.at(this.triggers, this.px, this.py);
+    if (tr && !(tr.props.ifNotFlag && G.s.flags[tr.props.ifNotFlag])) return async () => { this.path = []; await this.runScript(tr.props.script); if (tr.props.pushBack) await this.step(OPP[this.dir]); this.busy = false; };
+    const seen = this.trainerSeeing(); if (seen) return async () => { this.path = []; await this.trainerApproach(seen.n, seen.k); this.busy = false; };
+    const z = this.at(this.zones, this.px, this.py); this.stepsSinceBattle++;
+    if (z && G.s.party.some(c => c.hp > 0)) { const zone = C.zones[z.zone]; if (this.stepsSinceBattle > 2 && G.rng() < zone.rate) { this.stepsSinceBattle = 0; return async () => { this.path = []; await this.wildEncounter(z.zone); }; } }
+    return null;
+  }
+  private step(d: Dir) { return new Promise<void>(res => { const [dx, dy] = DV[d]; this.px += dx; this.py += dy; G.s.x = this.px; G.s.y = this.py; this.player.anims.play(`player-${G.s.player.look}-walk-${this.dir}`, true); this.tweens.add({ targets: [this.player], x: this.px * 16 + 8, y: this.py * 16 + 8, duration: WALK_MS, onUpdate: () => this.shadow.setPosition(this.player.x, this.player.y + 6), onComplete: () => { this.setFacing(this.dir); res(); } }); }); }
+  private doWarp(p: Props) {
+    this.busy = true; Audio.sfxPlay('door'); this.player.anims.stop();
+    this.cameras.main.fadeOut(160, 0, 0, 0);
+    this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, async () => {
+      this.dir = p.dir ?? this.dir; this.loadMap(p.map, p.tx, p.ty); this.setFacing(this.dir);
+      this.cameras.main.fadeIn(200);
+      if (this.mapProps.camp) G.s.lastCamp = { map: this.mapName, x: p.tx, y: p.ty - 1 };
+      if (this.mapProps.indoor && G.s.party.length) { await saveGame(); this.toast('Autosaved'); }
+      if (!this.mapProps.onEnter || G.s.flags[this.mapProps.onEnterIfNotFlag]) this.busy = false;
+    });
+  }
+  // ---------------- NPC life ----------------
+  private updateNpcs(time: number) {
+    for (const n of this.npcs) {
+      if (!n.sprite || !n.props.wander || n.walking || this.busy || this.dlg.busy || time < (n.nextWander ?? 0)) continue;
+      n.nextWander = time + 1800 + Math.random() * 3500;
+      const d = (['up', 'down', 'left', 'right'] as Dir[])[Math.floor(Math.random() * 4)]; const [dx, dy] = DV[d]; const nx = n.x + dx, ny = n.y + dy;
+      n.dir = d; n.sprite.setFrame(DIR_ROW[d] * 3);
+      if (Math.abs(nx - n.home!.x) > 2 || Math.abs(ny - n.home!.y) > 2 || this.blocked(nx, ny) || (nx === this.px && ny === this.py) || this.at(this.warps, nx, ny) || (this.mv && nx === this.px && ny === this.py)) continue;
+      n.walking = true; n.x = nx; n.y = ny; n.sprite.anims.play(`${n.props.sprite}-walk-${d}`, true);
+      this.tweens.add({ targets: n.sprite, x: nx * 16 + 8, y: ny * 16 + 8, duration: 300, onUpdate: () => n.sprite!.setDepth(10 + n.sprite!.y / 16), onComplete: () => { n.walking = false; n.sprite?.anims.stop(); n.sprite?.setFrame(DIR_ROW[n.dir] * 3); } });
+    }
+  }
+  // ---------------- tap / click to walk ----------------
+  private onTap(p: Phaser.Input.Pointer, over: Phaser.GameObjects.GameObject[]) {
+    if (over.length || this.busy || this.dlg.busy || this.scene.isPaused() || !primary(p)) return;
+    const wx = p.worldX, wy = p.worldY; const tx = Math.floor(wx / 16), ty = Math.floor(wy / 16);
+    if (tx < 0 || ty < 0 || tx >= this.map.width || ty >= this.map.height) return;
+    const npc = this.npcs.find(n => n.x === tx && n.y === ty) ?? this.counterNpc(tx, ty);
+    if (npc) { // walk next to them and talk
+      const goal = this.bfs(this.px, this.py, (x, y) => Math.abs(x - npc.x) + Math.abs(y - npc.y) === 1 || (this.isCounter(x, y, npc)));
+      if (goal) { this.path = goal; this.pathTarget = npc; if (!goal.length) { this.tryStep(0, 0); } }
+      return;
+    }
+    if (this.blocked(tx, ty)) return;
+    const route = this.bfs(this.px, this.py, (x, y) => x === tx && y === ty); if (route) { this.path = route; this.pathTarget = null; }
+  }
+  private counterNpc(tx: number, ty: number) { const t = this.map.getTileAt(tx, ty, true, 'ground'); if (!t || t.index - 1 !== 34) return undefined; return this.npcs.find(n => n.x === tx && (n.y === ty - 1 || n.y === ty + 1)); }
+  private isCounter(x: number, y: number, n: Npc) { const t = this.map.getTileAt(x, (y + n.y) / 2, true, 'ground'); return x === n.x && Math.abs(y - n.y) === 2 && !!t && t.index - 1 === 34; }
+  private bfs(sx: number, sy: number, goal: (x: number, y: number) => boolean): { x: number; y: number }[] | null {
+    if (goal(sx, sy)) return [];
+    const W2 = this.map.width, prev = new Map<number, number>(); const q = [sy * W2 + sx]; prev.set(q[0], -1);
+    while (q.length) {
+      const k = q.shift()!; const x = k % W2, y = Math.floor(k / W2);
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const nx = x + dx, ny = y + dy, nk = ny * W2 + nx; if (prev.has(nk) || this.blocked(nx, ny)) continue; prev.set(nk, k);
+        if (goal(nx, ny)) { const out: { x: number; y: number }[] = []; let c = nk; while (c !== q[0] && prev.get(c) !== -1) { out.unshift({ x: c % W2, y: Math.floor(c / W2) }); c = prev.get(c)!; } return out; }
+        if (q.length < 4000) q.push(nk);
+      }
+    }
+    return null;
+  }
+  // ---------------- interaction ----------------
+  private npcAt(x: number, y: number) { return this.npcs.find(n => n.x === x && n.y === y); }
+  private async interact() {
+    const [dx, dy] = DV[this.dir]; let n = this.npcAt(this.px + dx, this.py + dy);
+    const tile = this.map.getTileAt(this.px + dx, this.py + dy, true, 'ground');
+    if (!n && tile && tile.index - 1 === 34 /* counter */) n = this.npcAt(this.px + dx * 2, this.py + dy * 2);
+    if (!n) return;
+    this.busy = true; this.player.anims.stop();
+    if (n.sprite) { n.dir = OPP[this.dir]; n.sprite.setFrame(DIR_ROW[n.dir] * 3); n.nextWander = this.time.now + 4000; }
+    if (n.props.trainer && !G.s.flags['beat:' + n.props.trainer]) await this.trainerBattle(n);
+    else if (n.props.script && C.scripts[n.props.script]) await this.runScript(n.props.script, n);
+    else await this.dlg.say(n.props.line ?? 'Lovely day for fieldwork, isn\'t it?', n.props.speaker);
+    this.dlg.hide(); this.busy = false;
+  }
+  private trainerSeeing(): { n: Npc; k: number } | null {
+    for (const n of this.npcs) {
+      const id = n.props.trainer; if (!id || G.s.flags['beat:' + id] || !n.sprite) continue;
+      const [dx, dy] = DV[n.dir]; const sight = n.props.sight ?? 3;
+      for (let k = 1; k <= sight; k++) { const x = n.x + dx * k, y = n.y + dy * k; if (x === this.px && y === this.py) return { n, k }; if (this.blocked(x, y)) break; }
+    }
+    return null;
+  }
+  private async trainerApproach(n: Npc, k: number) {
+    this.player.anims.stop(); this.setFacing(OPP[n.dir]); const [dx, dy] = DV[n.dir];
+    const ex = label(this, n.sprite!.x, n.sprite!.y - 24, '!', { size: 14, weight: 900, color: 0xc2392b, align: 'center', depth: 200 }).setScrollFactor(1);
+    Audio.sfxPlay('encounter'); this.tweens.add({ targets: ex, y: ex.y - 3, duration: 120, yoyo: true }); await this.wait(650); ex.destroy();
+    for (let s = 1; s < k; s++) { n.x += dx; n.y += dy; await new Promise<void>(r => { n.sprite!.anims.play(`${n.props.sprite}-walk-${n.dir}`, true); this.tweens.add({ targets: n.sprite, x: n.x * 16 + 8, y: n.y * 16 + 8, duration: WALK_MS, onComplete: () => r() }); }); }
+    n.sprite!.anims.stop(); n.sprite!.setFrame(DIR_ROW[n.dir] * 3);
+    await this.trainerBattle(n);
+  }
+  wait(ms: number) { return new Promise<void>(r => this.time.delayedCall(ms, () => r())); }
+  private fill(s: string) { return s.replace(/\{player\}/g, G.s.player.name).replace(/\{rival\}/g, 'Reza').replace(/\{starter\}/g, G.s.starter ? C.creatures[G.s.starter].genus : 'your partner').replace(/\{rivalStarter\}/g, G.s.rivalStarter ? C.creatures[G.s.rivalStarter].genus : 'one').replace(/\{caught\}/g, String(G.s.journal.caught.length)); }
+  async runScript(id: string, npc?: Npc) {
+    const steps = C.scripts[id]; if (!steps) return; this.busy = true;
+    for (const st of steps) {
+      if (st.ifFlag && !G.s.flags[st.ifFlag]) continue; if (st.ifNotFlag && G.s.flags[st.ifNotFlag]) continue;
+      if (st.say) await this.dlg.say(this.fill(st.say), st.speaker || undefined);
+      if (st.starterChoice) await this.starterChoice();
+      if (st.give) { giveItem(st.give, st.count ?? 1); Audio.sfxPlay('confirm'); await this.dlg.say(`${G.s.player.name} received ${st.count ?? 1} ${C.items[st.give].name}${(st.count ?? 1) > 1 ? 's' : ''}.`); }
+      if (st.setFlag) G.s.flags[st.setFlag] = true;
+      if (st.heal) { if (this.mapName.startsWith('isle-')) G.s.lastCamp = { map: this.mapName, x: this.px, y: this.py }; Audio.duck(1500); Audio.sfxPlay('heal'); healParty(); this.cameras.main.flash(G.options.reducedFlashing ? 0 : 400, 255, 240, 200); await this.wait(1300); }
+      if (st.shop) { this.dlg.hide(); await this.openMenu('shop', { stock: st.shop }); }
+      if (st.archive) { this.dlg.hide(); await this.openMenu('archive'); }
+      if (st.ferry) { this.dlg.hide(); if (await this.ferry()) return; }
+      if (st.battle) { this.dlg.hide(); const tr = C.trainers[st.battle]; const npcR = this.npcs.find(n => n.props.sprite === tr.sprite) ?? npc; await this.trainerBattle(npcR ?? { name: tr.id, x: 0, y: 0, dir: 'down', props: {}, kind: 'npc' }, true, tr.id); }
+    }
+    this.dlg.hide();
+    if (id === 'calder-intro') { const r = this.npcs.find(n => n.name === 'rival'); if (r?.sprite) { r.sprite.anims.play('rival-walk-down', true); this.tweens.add({ targets: r.sprite, y: r.sprite.y + 80, duration: 900, onComplete: () => { r.sprite?.destroy(); this.npcs = this.npcs.filter(n => n !== r); } }); } }
+    if (!npc) this.busy = false;
+  }
+  /** The rift ferry: pick an island to sail to. Returns true if we travelled. */
+  private async ferry(): Promise<boolean> {
+    const here = ISLANDS.find(i => i.map === this.mapName || i.dock?.map === this.mapName);
+    const items = ISLANDS.map(i => ({ label: i.name, right: `${i.era}, Lv ${i.levels}`, value: i.id, disabled: i.id === here?.id }));
+    items.push({ label: 'Stay here', right: '', value: '', disabled: false });
+    const head = tablet(this, 2, 2, W - 4, 16, 0xf6ecd4, 340); const ht = label(this, 9, 5, 'Where to? The ferry sails to every era island.', { size: 8, w: W - 20, depth: 341 });
+    const v = await runMenu(this, items, { x: 2, y: 19, w: W - 4, maxRows: 7, rowH: 12, depth: 350 });
+    head.destroy(); ht.destroy();
+    if (!v) return false;
+    const isle = ISLANDS.find(i => i.id === v)!; const dest = isle.dock;
+    Audio.sfxPlay('door'); this.cameras.main.fadeOut(500, 10, 30, 50); await this.wait(520);
+    this.loadMap(dest.map, dest.x, dest.y); this.setFacing('down'); this.cameras.main.fadeIn(500);
+    await this.dlg.say(`The ferry crosses the rift and docks at ${isle.name}. ${isle.blurb}`); this.dlg.hide(); this.busy = false;
+    return true;
+  }
+  private async starterChoice() {
+    const ids = C.creatureList.filter(c => c.starter).map(c => c.id);
+    const bg = tablet(this, 6, 4, 228, 82, 0xdfe9c9, 350); const objs: Phaser.GameObjects.GameObject[] = [bg];
+    objs.push(label(this, W / 2, 8, 'Choose your partner', { size: 10, weight: 900, align: 'center', depth: 352 }));
+    const imgs = ids.map((id, i) => { const im = this.add.image(44 + i * 76, 66, ...crTex(id, 0)).setScrollFactor(0).setDepth(351).setOrigin(0.5, 1).setScale(0.45); objs.push(im); return im; });
+    const info = label(this, W / 2, 69, '', { size: 8, align: 'center', w: 216, lines: 1, depth: 352 }); objs.push(info);
+    const desc = (i: number) => { const d = C.creatures[ids[i]]; setLabel(info, `${d.genus}: ${d.types.join(' / ')} type. ${d.diet}.`); imgs.forEach((im, j) => { im.setAlpha(j === i ? 1 : 0.5); im.setScale(j === i ? 1 : 0.85); }); };
+    desc(0); this.dlg.hide();
+    let pick: string | null = null;
+    while (!pick) {
+      const v = await runMenu(this, ids.map(id => ({ label: C.creatures[id].genus, value: id })), { x: 6, y: 87, w: 228, cols: 3, cancel: false, depth: 360, onMove: desc, grid: true });
+      if (!v) continue;
+      await this.dlg.say(`${C.creatures[v].fact}`, C.creatures[v].genus, true);
+      info.setVisible(false); const ok = await runMenu(this, [{ label: `Take ${C.creatures[v].genus}`, value: true }, { label: 'Look again', value: false }], { x: 120, y: 72, w: 116, depth: 370 }); info.setVisible(true); this.dlg.hide();
+      if (ok) pick = v;
+    }
+    objs.forEach(o => o.destroy());
+    const c = spawn(pick, 5, 'field-station'); addCreature(c); G.s.starter = pick; G.s.rivalStarter = STARTER_COUNTER[pick];
+    Audio.sfxPlay('caught'); await this.dlg.say(`${G.s.player.name} received the ${C.creatures[pick].genus} hatchling!`);
+  }
+  // ---------------- battles ----------------
+  startBattle(req: BattleRequest): Promise<'win' | 'lose' | 'run' | 'caught'> {
+    return new Promise(res => {
+      this.busy = true; this.player.anims.stop(); Audio.sfxPlay('encounter'); this.dlg.hide(); this.menuBtn.setVisible(false);
+      for (const f of req.foe) markSeen(f.species);
+      this.scene.launch('Battle', { ...req, onEnd: (r: 'win' | 'lose' | 'run' | 'caught') => { this.scene.stop('Battle'); this.scene.resume(); this.menuBtn.setVisible(true); this.cameras.main.fadeIn(250); res(r); } });
+      this.scene.pause();
+    });
+  }
+  private async wildEncounter(zoneId: string) {
+    const zone = C.zones[zoneId]; const e = weighted(G.rng, zone.entries); const foe = spawn(e.species, randInt(G.rng, e.minLevel, e.maxLevel));
+    const r = await this.startBattle({ wild: true, foe: [foe], bg: zone.bg ?? (zoneId.includes('marsh') ? 'battle-marsh' : (this.mapProps.battleBg ? 'battle-' + this.mapProps.battleBg : 'battle-ferns')) });
+    if (r === 'lose') await this.blackout(); else this.busy = false;
+  }
+  private async trainerBattle(n: Npc, fromScript = false, trainerId?: string) {
+    const tr = C.trainers[trainerId ?? n.props.trainer]; if (!tr) return;
+    await this.runScriptLines(tr.intro);
+    const foe = tr.party === 'counterStarter' ? [spawn(G.s.rivalStarter ?? 'stegosaurus', tr.level ?? 5)] : tr.party.map(p => spawn(p.species, p.level));
+    const canLose = tr.id === 'rival-1';
+    const r = await this.startBattle({ wild: false, foe, trainerId: tr.id, trainerName: `${tr.title} ${tr.name}`, bg: tr.bg ?? (this.mapProps.battleBg ? 'battle-' + this.mapProps.battleBg : 'battle-ferns'), canLose });
+    this.busy = true;
+    if (r === 'win') { G.s.flags['beat:' + tr.id] = true; await this.runScriptLines(tr.defeat); G.s.money += tr.reward; await this.dlg.say(`You received ${tr.reward} research funds for the win.`); }
+    else { await this.runScriptLines(tr.victory); if (canLose) { G.s.flags['beat:' + tr.id] = true; healParty(); await this.dlg.say('Prof. Calder patched up your hatchling. No harm done.'); } else await this.blackout(); }
+    this.dlg.hide(); if (!fromScript) this.busy = false;
+  }
+  private async runScriptLines(id: string) { for (const st of C.scripts[id] ?? []) if (st.say) await this.dlg.say(this.fill(st.say), st.speaker); }
+  private async blackout() {
+    this.busy = true; await this.dlg.say('Your creatures are worn out. You hurry back to the last camp to rest...');
+    healParty(); const c = G.s.lastCamp; this.cameras.main.fadeOut(400);
+    await this.wait(450); this.loadMap(c.map, c.x, c.y); this.setFacing('down'); this.cameras.main.fadeIn(400);
+    await this.dlg.say('Everyone is rested and ready again.'); this.dlg.hide(); this.busy = false;
+  }
+  // ---------------- menus ----------------
+  openMenu(page = 'start', extra: Record<string, any> = {}): Promise<void> {
+    return new Promise(res => { this.busy = true; this.player.anims.stop(); this.setFacing(this.dir); this.scene.launch('Menu', { page, ...extra, from: 'Overworld', onClose: () => res() }); this.scene.pause(); this.events.once(Phaser.Scenes.Events.RESUME, () => { if (page === 'start') this.busy = false; res(); }); });
+  }
+}

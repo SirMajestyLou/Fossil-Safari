@@ -1,0 +1,72 @@
+export type StatKey = 'hp' | 'atk' | 'def' | 'ins' | 'res' | 'spd';
+export type StageKey = 'atk' | 'def' | 'ins' | 'res' | 'spd' | 'acc' | 'eva';
+export type Category = 'Physical' | 'Natural' | 'Display';
+export type Evidence = 'Fossil evidence' | 'Strong inference' | 'Contested hypothesis';
+export type MajorStatus = 'envenomed' | 'spore-sick' | 'chilled' | 'drowsy' | 'asleep';
+export type StatusId = MajorStatus | 'mired' | 'stunned';
+
+export type MoveEffect =
+  | { kind: 'statStage'; target: 'self' | 'foe'; stats: Partial<Record<StageKey, number>>; chance?: number }
+  | { kind: 'status'; status: StatusId; chance?: number }
+  | { kind: 'heal'; fraction: number }
+  | { kind: 'rest' }
+  | { kind: 'rooted' }
+  | { kind: 'multiHit'; min: number; max: number }
+  | { kind: 'highCrit' }
+  | { kind: 'neverMiss' };
+
+export interface MoveDef {
+  id: string; name: string; type: string; category: Category; power: number; accuracy: number; stamina: number;
+  priority?: number; contact?: boolean; effects?: MoveEffect[]; evidence: Evidence; note: string; sourceIds: string[];
+}
+export interface StageDef { name: string; minLevel: number; sprite: string }
+export interface CreatureDef {
+  id: string; number: number; genus: string; species?: string; nameMeaning: string; clade: string; period: string; maRange: [number, number];
+  formation: string; length: string; mass: string; diet: string; types: string[]; baseStats: Record<StatKey, number>; trait: string;
+  catchRate: number; xpYield: number; growthRate: 'quick' | 'steady' | 'slow'; stages: StageDef[]; learnset: { level: number; move: string }[];
+  fact: string; sourceIds: string[]; starter: boolean; simplifiedLineage: boolean; island: string; body?: string; contested?: string;
+}
+export type TraitHook =
+  | { kind: 'statMul'; stat: StatKey; mul: number }
+  | { kind: 'damageTakenMul'; category: Category; mul: number }
+  | { kind: 'lowHpStatMul'; stat: StatKey; mul: number; threshold: number }
+  | { kind: 'alwaysFlee' }
+  | { kind: 'critMul'; mul: number }
+  | { kind: 'typeDamageTakenMul'; type: string; mul: number }
+  | { kind: 'critImmune' }
+  | { kind: 'endTurnHeal'; fraction: number }
+  | { kind: 'contactRecoil'; fraction: number }
+  | { kind: 'typePowerMul'; type: string; mul: number }
+  | { kind: 'lowHpTypePowerMul'; type: string; mul: number; threshold: number }
+  | { kind: 'categoryPowerMul'; category: Category; mul: number }
+  | { kind: 'statusImmune'; status: StatusId }
+  | { kind: 'contactStatus'; status: StatusId; chance: number }
+  | { kind: 'onEntryStage'; target: 'self' | 'foe'; stat: StageKey; delta: number }
+  | { kind: 'drainOnHit'; fraction: number }
+  | { kind: 'survivor' }
+  | { kind: 'superEffectiveTakenMul'; mul: number }
+  | { kind: 'accuracyMul'; mul: number }
+  | { kind: 'firstStrikeMul'; mul: number }
+  | { kind: 'statusPowerMul'; mul: number }
+  | { kind: 'finisherMul'; mul: number; threshold: number }
+  | { kind: 'secondaryChanceMul'; mul: number }
+  | { kind: 'hitStage'; stat: StageKey; delta: number; chance: number }
+  | { kind: 'multiHitMax' };
+export interface TraitDef { id: string; name: string; description: string; hook: TraitHook }
+export interface ItemDef { id: string; name: string; kind: 'capsule' | 'heal' | 'cure'; price: number; catchMul?: number; neverFails?: boolean; storyOnly?: boolean; heal?: number; cures?: string[]; description: string }
+export interface EncounterZone { name: string; rate: number; bg?: string; entries: { species: string; minLevel: number; maxLevel: number; weight: number }[] }
+export interface TrainerDef { id: string; name: string; title: string; sprite: string; reward: number; bg?: string; party: 'counterStarter' | { species: string; level: number }[]; level?: number; intro: string; defeat: string; victory: string }
+export interface Rules {
+  damage: { levelMul: number; levelDiv: number; levelAdd: number; div: number; add: number; stab: number; randomMin: number; randomMax: number; critMul: number; critChance: number; highCritChance: number };
+  statStageMultipliers: number[]; accuracyStageMultipliers: number[]; stageStatMultiplier: Record<string, number>;
+  status: { envenomedFraction: number; sporeSickFraction: number; chilledSkipChance: number; miredMinTurns: number; miredMaxTurns: number; sleepMinTurns: number; sleepMaxTurns: number; rootedFraction: number };
+  climateTurns: number; climate: Record<string, { name: string; boost: string[]; weaken: string[]; periods?: string[] }>; climateBoost: number; climateWeaken: number;
+  catch: { hpWeight: number; statusBonus: Record<string, number> }; xp: { divisor: number; trainerMul: number }; fleeBase: number;
+}
+export interface TypeChart { types: string[]; colors: Record<string, string>; abbr: Record<string, string>; matrix: number[][] }
+
+/** A creature as stored in a save file. */
+export interface Creature {
+  uid: string; species: string; nickname?: string; level: number; xp: number; hp: number;
+  moves: { id: string; sp: number }[]; status: MajorStatus | null; sleepTurns?: number; metLevel: number; metMap: string;
+}

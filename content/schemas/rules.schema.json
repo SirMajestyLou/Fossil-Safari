@@ -1,0 +1,3 @@
+{ "$schema": "http://json-schema.org/draft-07/schema#", "type": "object", "required": ["damage", "statStageMultipliers", "accuracyStageMultipliers", "stageStatMultiplier", "status", "climate", "catch", "xp"],
+  "properties": { "statStageMultipliers": { "type": "array", "minItems": 13, "maxItems": 13 }, "accuracyStageMultipliers": { "type": "array", "minItems": 13, "maxItems": 13 },
+    "damage": { "type": "object", "required": ["stab", "randomMin", "randomMax", "critMul", "critChance"] } } }

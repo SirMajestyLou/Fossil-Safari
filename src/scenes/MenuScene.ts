@@ -1,0 +1,341 @@
+import Phaser from 'phaser';
+import { Input } from '../input';
+import { Audio } from '../audio/tracker';
+import { C } from '../core/content';
+import { G, saveGame, saveOptions, giveItem, listSlots, loadSlot } from '../state';
+import { maxHp, nameOf, stageIndex, calcStat, xpForLevel } from '../core/creature';
+import { effectiveness } from '../core/typeChart';
+import { exportSave, importSave } from '../core/save';
+import { downloadText, pickTextFile } from '../platform/storage';
+import { tablet, label, setLabel, runMenu, DialogBox, pump, typeBadge, hpBar, W, H, INK, AMBER, fmtTime, applyCamera, chip, popIn, DEEP, backButton, primary } from '../ui/ui';
+import { crTex } from '../world/sprites';
+import { ISLANDS, islandOf } from '../world/islands';
+import type { Creature } from '../core/types';
+
+type Obj = Phaser.GameObjects.GameObject;
+const EVIDENCE: Record<string, [string, number]> = { 'Fossil evidence': ['FOSSIL', 0x2f6d3a], 'Strong inference': ['INFERRED', 0x7a4a2a], 'Contested hypothesis': ['CONTESTED', 0xc2392b] };
+
+export class MenuScene extends Phaser.Scene {
+  constructor() { super('Menu'); }
+  dlg!: DialogBox; data0: any; layer: Obj[] = [];
+  create(data: any) {
+    applyCamera(this);
+    this.data0 = data; this.layer = []; this.dlg = new DialogBox(this, 500); pump(this, this.dlg);
+    this.run().then(r => {
+      const cb = data.onClose;
+      if (r === '__title') { this.scene.stop(data.from); this.scene.stop(); this.scene.start('Title'); return; }
+      if (r === '__loaded') { this.scene.stop(data.from); this.scene.stop(); this.scene.start('Overworld', { fromSave: true }); return; }
+      this.scene.stop(); if (data.from) this.scene.resume(data.from); cb?.(r);
+    });
+  }
+  private clear() { this.layer.forEach(o => o.destroy()); this.layer = []; }
+  private keep<T extends Obj | Obj[]>(o: T): T { if (Array.isArray(o)) this.layer.push(...o); else this.layer.push(o); return o; }
+  /** Full-screen page with a title bar. `sub` is a short note shown on the right of the bar. */
+  private backdrop(title: string, sub = '', titleW?: number, back = true) {
+    this.clear();
+    const bg = this.keep(this.add.graphics().setDepth(90)); bg.fillStyle(DEEP, 1).fillRect(0, 0, W, H);
+    for (let y = 22; y < H; y += 8) bg.fillStyle(0x264a32, 1).fillRect(0, y, W, 4);
+    this.keep(tablet(this, 0, 0, W, 19, 0x5a3a22));
+    const subW = sub ? Math.min(100, 8 + measureSub(sub)) : 0;
+    const tx = back ? 33 : 8; if (back) this.keep(backButton(this, 4, 4, 230));
+    this.keep(label(this, tx, 3.5, title, { light: true, size: 9.5, weight: 900, w: (titleW ?? W - 8 - subW) - tx, shadow: true }));
+    if (sub) this.keep(label(this, W - 8, 4.5, sub, { light: true, size: 8, align: 'right', w: subW }));
+  }
+  private async say(s: string) { await this.dlg.say(s); this.dlg.hide(); }
+  private async ask(q: string, yes = 'Yes', no = 'No') { await this.dlg.say(q, undefined, true); const v = await runMenu(this, [{ label: yes, value: true }, { label: no, value: false }], { x: 150, y: 70, w: 86, depth: 520 }); this.dlg.hide(); return !!v; }
+  private waitBack() { return new Promise<void>(res => { const z = this.keep(this.add.zone(0, 0, W, H).setOrigin(0).setInteractive().setDepth(95)); let done = false; const f = () => { if (done) return; if (Input.consume('back') || Input.consume('confirm') || Input.consume('menu')) fin(); }; const fin = () => { done = true; this.events.off('update', f); res(); }; z.on(Phaser.Input.Events.GAMEOBJECT_POINTER_UP, (p: Phaser.Input.Pointer) => { if (primary(p)) fin(); }); this.events.on('update', f); }); }
+  private backHint(s = 'Click Back, right-click or press Esc to go back') { this.keep(label(this, W / 2, H - 9, s, { light: true, size: 7, align: 'center', shadow: true, depth: 120 }).setAlpha(0.8)); }
+
+  async run(): Promise<any> {
+    switch (this.data0.page) {
+      case 'start': return this.startMenu();
+      case 'party': return this.party(this.data0.mode ?? 'field');
+      case 'bag': return this.bag(this.data0.mode ?? 'field');
+      case 'options': return this.options();
+      case 'shop': return this.shop(this.data0.stock);
+      case 'archive': return this.archive();
+      case 'pause': return this.battlePause();
+    }
+  }
+  // ---------------- pause menu ----------------
+  async startMenu() {
+    let last = 0;
+    for (;;) {
+      this.clear();
+      const dim = this.keep(this.add.rectangle(0, 0, W, H, 0x000000, 0.35).setOrigin(0).setDepth(90)); popIn(this, [dim], 0, 120);
+      const card = this.keep(tablet(this, 4, 4, 112, 44));
+      const isle = islandOf(G.s.map);
+      const t1 = this.keep(label(this, 11, 7, G.s.player.name, { size: 10, weight: 900, w: 98 }));
+      const t2 = this.keep(label(this, 11, 19, `${G.s.money}g funds   ${fmtTime(G.s.playSeconds + Math.floor((Date.now() - G.sessionStart) / 1000))} played`, { size: 7.5, w: 98 }));
+      const t3 = this.keep(label(this, 11, 29, `${isle ? isle.name : 'Strata Isles'}  ·  ${G.s.journal.caught.length}/${C.creatureList.length} caught`, { size: 7.5, w: 98 }));
+      popIn(this, [card, t1, t2, t3], 3, 140);
+      const items = [{ label: 'Field Journal', value: 'journal' }, { label: 'Party', value: 'party', disabled: !G.s.party.length }, { label: 'Bag', value: 'bag' }, { label: 'Island Map', value: 'map' },
+        { label: 'Save Game', value: 'save' }, { label: 'Load Game', value: 'load' }, { label: 'Options', value: 'options' }, { label: 'Quit to Title', value: 'quit' }, { label: 'Resume', value: 'close' }];
+      const v = await runMenu(this, items, { x: 150, y: 4, w: 86, start: last, depth: 200, rowH: 12.5 }); last = Math.max(0, items.findIndex(i => i.value === v));
+      if (v == null || v === 'close') return;
+      if (v === 'journal') await this.journal(); if (v === 'party') await this.party('field'); if (v === 'bag') await this.bag('field');
+      if (v === 'map') await this.islandMap(); if (v === 'save') await this.saveMenu(); if (v === 'options') await this.options();
+      if (v === 'load') { const r = await this.loadMenu(); if (r) return '__loaded'; }
+      if (v === 'quit') { if (await this.ask('Quit to the title screen? Anything since your last save will be lost.', 'Save and quit', 'Cancel')) { if (G.s.party.length) await saveGame(); return '__title'; } }
+    }
+  }
+  /** In battle the pause menu only offers settings, since saving mid-battle could lose the fight state. */
+  async battlePause() {
+    for (;;) {
+      this.clear(); this.keep(this.add.rectangle(0, 0, W, H, 0x000000, 0.45).setOrigin(0).setDepth(90));
+      this.keep(label(this, W / 2, 30, 'Paused', { light: true, size: 14, weight: 900, align: 'center', shadow: true }));
+      const v = await runMenu(this, [{ label: 'Resume battle', value: 'close' }, { label: 'Options', value: 'options' }], { x: 70, y: 56, w: 100, depth: 200 });
+      if (v == null || v === 'close') return; await this.options();
+    }
+  }
+  // ---------------- party ----------------
+  async party(mode: 'field' | 'battle'): Promise<number | null> {
+    let cur = 0;
+    for (;;) {
+      const canBack = mode === 'field' || this.data0.cancel !== false;
+      this.backdrop(mode === 'battle' ? 'Choose a creature' : 'Party', `${G.s.party.length}/6`, undefined, canBack);
+      const P = G.s.party;
+      P.forEach((c, i) => {
+        const y = 21 + i * 22.5, def = C.creatures[c.species], mx = maxHp(C, c);
+        this.keep(tablet(this, 2, y, 236, 22, c.hp <= 0 ? 0xd8c8b0 : 0xf6ecd4, 100));
+        this.keep(chip(this, 22, y + 3, 26, 16, 0xcfe3e8, 1, 101));
+        const im = this.keep(this.add.image(35, y + 19, ...crTex(c.species, stageIndex(def, c.level))).setOrigin(0.5, 1).setDepth(102)); im.setScale(Math.min(0.32, 16 / im.height, 26 / im.width) * 1.0);
+        this.keep(label(this, 52, y + 3, nameOf(C, c), { size: 8.5, weight: 900, w: 68 }));
+        this.keep(label(this, 52, y + 12, `Lv ${c.level}  ${def.stages[stageIndex(def, c.level)].name}`, { size: 7, w: 68 })).setAlpha(0.75);
+        const g = this.keep(this.add.graphics().setDepth(102)); hpBar(g, 140, y + 6, 72, c.hp / mx);
+        this.keep(label(this, 126, y + 3.6, 'HP', { size: 6.5, weight: 900, color: 0xc2392b }));
+        this.keep(label(this, 232, y + 11.5, `${c.hp}/${mx}`, { size: 7.5, align: 'right', w: 48 }));
+        if (c.status) this.keep(label(this, 126, y + 11.5, c.status, { size: 7, color: 0xa03a2a, w: 50 }));
+        else if (mode === 'battle' && i === this.data0.active) this.keep(label(this, 126, y + 11.5, 'in battle', { size: 7, w: 50 })).setAlpha(0.6);
+      });
+      const v = await runMenu(this, P.map((_c, i) => ({ label: '', value: i })), { x: 0, y: 21, w: 22, hitW: W, rowH: 22.5, start: cur, depth: 200, frame: false, cancel: canBack });
+      if (v == null) return null; cur = v;
+      const c = P[v];
+      const opts = mode === 'battle' ? [{ label: 'Send out', value: 'send', disabled: c.hp <= 0 || v === this.data0.active }, { label: 'Summary', value: 'sum' }, { label: 'Cancel', value: 'x' }]
+        : [{ label: 'Summary', value: 'sum' }, { label: 'Move up', value: 'up', disabled: v === 0 }, { label: 'Make leader', value: 'lead', disabled: v === 0 }, { label: 'Cancel', value: 'x' }];
+      const a = await runMenu(this, opts, { x: 146, y: 88, w: 90, depth: 220 });
+      if (a === 'send') return v;
+      if (a === 'sum') await this.summary(c);
+      if (a === 'up') { [P[v - 1], P[v]] = [P[v], P[v - 1]]; cur = v - 1; }
+      if (a === 'lead') { P.unshift(P.splice(v, 1)[0]); cur = 0; }
+    }
+  }
+  async summary(c: Creature) {
+    let tab = 0;
+    for (;;) {
+      const def = C.creatures[c.species], st = stageIndex(def, c.level), stage = def.stages[st];
+      this.backdrop(`${nameOf(C, c)}`, '', 138);
+      if (tab === 0) {
+        this.keep(tablet(this, 2, 21, 92, 88, 0xdfe9c9)); const im = this.keep(this.add.image(48, 104, ...crTex(c.species, st)).setOrigin(0.5, 1).setDepth(105)); im.setScale(Math.min(1, 80 / im.width, 72 / im.height));
+        def.types.forEach((t, i) => this.keep(typeBadge(this, 7 + i * 33, 25, t, 110)));
+        this.keep(tablet(this, 96, 21, 142, 88));
+        const stats: [string, string][] = [['Vitality', 'hp'], ['Attack', 'atk'], ['Defense', 'def'], ['Instinct', 'ins'], ['Resilience', 'res'], ['Speed', 'spd']];
+        stats.forEach(([n, k], i) => { const y = 25 + i * 11; this.keep(label(this, 102, y, n, { size: 8, w: 60 })); const v = k === 'hp' ? `${c.hp}/${maxHp(C, c)}` : String(calcStat(C, def, c.level, k as any)); this.keep(label(this, 232, y, v, { size: 8, weight: 900, align: 'right', w: 50 }));
+          const g = this.keep(this.add.graphics().setDepth(101)); const bv = def.baseStats[k as 'hp']; g.fillStyle(INK, 0.15).fillRoundedRect(158, y + 4, 40, 3, 1.5).fillStyle(bv >= 90 ? 0x3c9a4a : bv >= 60 ? AMBER : 0xb05a3a, 1).fillRoundedRect(158, y + 4, 40 * Math.min(1, bv / 130), 3, 1.5); });
+        const nxt = xpForLevel(def.growthRate, c.level + 1) - c.xp; this.keep(label(this, 102, 92, `Lv ${c.level} ${stage.name}. Next level: ${nxt} XP`, { size: 7.5, w: 130 })).setAlpha(0.8);
+        const tr = C.traits[def.trait]; this.keep(tablet(this, 2, 110, 236, 49));
+        this.keep(label(this, 8, 113, `Ability: ${tr.name}`, { size: 8.5, weight: 900, w: 224 }));
+        this.keep(label(this, 8, 124, tr.description, { size: 7.5, w: 224, lines: 2, h: 20 }));
+        const nextStage = def.stages[st + 1]; this.keep(label(this, 8, 146, nextStage ? `Grows into a ${nextStage.name} at Lv ${nextStage.minLevel}` : 'Fully grown', { size: 7.5, w: 118 })).setAlpha(0.7);
+        this.keep(label(this, 232, 146, `Met at Lv ${c.metLevel}, ${islandOf(c.metMap)?.name ?? 'Marrow Creek'}`, { size: 7.5, w: 100, align: 'right' })).setAlpha(0.7);
+      } else {
+        this.keep(tablet(this, 2, 21, 236, 138));
+        c.moves.forEach((m, i) => { const d = C.moves[m.id]; const y = 25 + i * 33.4;
+          this.keep(label(this, 8, y, d.name, { size: 8.5, weight: 900, w: 78 })); this.keep(typeBadge(this, 88, y + 0.5, d.type, 110, 30));
+          this.keep(label(this, 232, y + 0.8, `${d.category}${d.category !== 'Display' ? `  Pow ${d.power}` : ''}  Acc ${d.accuracy}  SP ${m.sp}/${d.stamina}`, { size: 7, min: 6, w: 110, align: 'right' })).setAlpha(0.85);
+          this.keep(label(this, 8, y + 11, d.note, { size: 7, min: 6, w: 224, lines: 2, h: 19 })).setAlpha(0.75); });
+      }
+      const v = await runMenu(this, [{ label: 'Stats', value: 0 }, { label: 'Moves', value: 1 }], { x: 140, y: 1, w: 98, cols: 2, rowH: 17, start: tab, depth: 210, frame: false, grid: true, light: true, size: 8 });
+      if (v == null) return; tab = v;
+    }
+  }
+  // ---------------- journal ----------------
+  async journal() {
+    let cur = Math.max(0, C.creatureList.findIndex(d => G.s.journal.seen.includes(d.id)));
+    for (;;) {
+      this.backdrop('Field Journal', `Seen ${G.s.journal.seen.length}  Caught ${G.s.journal.caught.length}  of ${C.creatureList.length}`);
+      const items = C.creatureList.map(d => { const seen = G.s.journal.seen.includes(d.id), caught = G.s.journal.caught.includes(d.id); return { label: `${String(d.number).padStart(3, '0')}  ${seen ? d.genus : '???'}`, right: caught ? '●' : '', value: d.id, disabled: !seen }; });
+      this.keep(tablet(this, 140, 21, 98, 138, 0xdfe9c9));
+      const pic = this.keep(this.add.image(189, 112, '__DEFAULT').setOrigin(0.5, 1).setDepth(150).setVisible(false));
+      const where = this.keep(label(this, 189, 116, '', { size: 7.5, align: 'center', w: 90, lines: 2, h: 20, depth: 151 }));
+      const nm = this.keep(label(this, 189, 25, '', { size: 9, weight: 900, align: 'center', w: 90, depth: 151 }));
+      this.keep(label(this, 189, 146, '● = caught', { size: 7, align: 'center', depth: 151 })).setAlpha(0.7);
+      const upd = (i: number) => { const d = C.creatureList[i]; const isle = ISLANDS.find(s => s.id === d.island);
+        if (G.s.journal.seen.includes(d.id)) { pic.setTexture(...crTex(d.id, d.stages.length - 1)).setVisible(true); pic.setScale(Math.min(1, 88 / pic.width, 76 / pic.height)); setLabel(nm, d.genus); setLabel(where, `${d.period}\n${isle?.name ?? ''}`); }
+        else { pic.setVisible(false); setLabel(nm, '???'); setLabel(where, `Not seen yet.\nLook on ${isle?.name ?? 'the islands'}.`); } };
+      upd(cur);
+      const v = await runMenu(this, items, { x: 2, y: 21, w: 136, maxRows: 10, rowH: 13.2, start: cur, depth: 200, size: 8.5, onMove: i => { cur = i; upd(i); } });
+      if (v == null) return;
+      cur = C.creatureList.findIndex(d => d.id === v); await this.journalEntry(v);
+    }
+  }
+  async journalEntry(id: string) {
+    let tab = 0;
+    for (;;) {
+      const d = C.creatures[id], caught = G.s.journal.caught.includes(id);
+      this.backdrop(`#${String(d.number).padStart(3, '0')} ${d.genus}`, '', 118);
+      if (tab === 0) {
+        this.keep(tablet(this, 2, 21, 92, 92, 0xcfe3e8)); const im = this.keep(this.add.image(48, 103, ...crTex(id, d.stages.length - 1)).setOrigin(0.5, 1).setDepth(105)); im.setScale(Math.min(1, 84 / im.width, 74 / im.height));
+        d.types.forEach((t, i) => this.keep(typeBadge(this, 7 + i * 33, 25, t, 110)));
+        this.keep(tablet(this, 96, 21, 142, 92));
+        const rows: [string, string][] = [['Name means', `"${d.nameMeaning}"`], ['Group', d.clade], ['Lived', `${d.period}, ${d.maRange[0]}-${d.maRange[1]} million years ago`], ['Found in', d.formation], ['Size', `${d.length}, ${d.mass}`], ['Diet', d.diet]];
+        rows.forEach(([k, v], i) => { const y = 22.6 + i * 14.3; this.keep(label(this, 102, y, k, { size: 6, weight: 900, color: 0x8a6a46 })); this.keep(label(this, 102, y + 6, v, { size: 7, w: 130 })); });
+        this.keep(tablet(this, 0, 114, W, 46, 0xfff8e6));
+        this.keep(label(this, 7, 118, caught ? d.fact + (d.contested ? `  CONTESTED: ${d.contested}` : '') : 'Catch one to unlock its field notes.', { size: 8, w: 226, lines: 4, h: 30 }));
+        if (d.contested) { this.keep(tablet(this, 5, 98, 54, 11, 0xc2392b, 106)); this.keep(label(this, 32, 99.5, 'CONTESTED', { size: 6.5, weight: 900, color: 0xffffff, align: 'center', w: 50, depth: 107 })); }
+        this.keep(label(this, 7, 148, `Stages: ${caught ? d.stages.map(s => s.name).join(' > ') : '?'}`, { size: 6.8, w: 150 })).setAlpha(0.7);
+      } else if (tab === 1) {
+        this.keep(tablet(this, 0, 21, W, 139)); let y = 25;
+        const tr = C.traits[d.trait];
+        this.keep(label(this, 7, y, `Ability: ${tr.name}`, { size: 8, weight: 900, w: 226 })); y += 10;
+        this.keep(label(this, 7, y, tr.description, { size: 7, w: 226 })).setAlpha(0.8); y += 11;
+        for (const l of d.learnset) {
+          if (y > 146) { this.keep(label(this, 233, 150, '...', { size: 8, align: 'right' })); break; }
+          const m = C.moves[l.move]; const [tag, col] = EVIDENCE[m.evidence] ?? ['', INK];
+          this.keep(label(this, 7, y, `Lv ${l.level}`, { size: 7, w: 24 })).setAlpha(0.7);
+          this.keep(label(this, 32, y, m.name, { size: 7.5, weight: 900, w: 100 }));
+          this.keep(typeBadge(this, 134, y + 0.2, m.type, 110, 28));
+          this.keep(label(this, 233, y, tag, { size: 6.5, weight: 900, color: col, align: 'right', w: 66 })); y += 11;
+        }
+      } else {
+        this.keep(tablet(this, 0, 21, W, 139)); let y = 25;
+        const ids = [...new Set([...d.sourceIds, ...d.learnset.flatMap(l => C.moves[l.move].sourceIds)])];
+        for (const s of ids) { if (y > 140) break; const t = this.keep(label(this, 7, y, C.sources[s] ?? s, { size: 7, w: 226, lines: 3, h: 28 })); y += t.height + 3; }
+      }
+      const v = await runMenu(this, ['Info', 'Moves', 'Sources'].map((t, i) => ({ label: t, value: i })), { x: 120, y: 1, w: 118, cols: 3, rowH: 17, start: tab, depth: 210, frame: false, grid: true, light: true, size: 8 });
+      if (v == null) return; tab = v;
+    }
+  }
+  // ---------------- bag ----------------
+  async bag(mode: 'field' | 'battle'): Promise<any> {
+    let cur = 0;
+    for (;;) {
+      this.backdrop(mode === 'battle' ? 'Bag: use what?' : 'Bag', `${G.s.money}g`);
+      const ids = Object.keys(G.s.bag).filter(k => G.s.bag[k] > 0 && C.items[k]);
+      if (!ids.length) { await this.say('Your bag is empty. The Outfitter Post at any Ranger Camp sells supplies.'); return null; }
+      this.keep(tablet(this, 0, 117, W, 43));
+      const info = this.keep(label(this, 7, 121, '', { size: 8, w: 226, lines: 3, h: 34, depth: 110 }));
+      const show = (i: number) => { const it = C.items[ids[i]]; if (it) setLabel(info, it.description); };
+      show(Math.min(cur, ids.length - 1));
+      const v = await runMenu(this, ids.map(id => ({ label: C.items[id].name, right: `x${G.s.bag[id]}`, value: id })), { x: 2, y: 21, w: 236, maxRows: 7, start: cur, depth: 200, onMove: i => { cur = i; show(i); } });
+      if (v == null) return null;
+      const it = C.items[v];
+      if (it.kind === 'capsule') { if (mode === 'battle') { if (!this.data0.wild) { await this.say("You can't use capsules on a trainer's creature."); continue; } return { itemId: v }; } await this.say('Throw capsules during a wild encounter: choose Bag in battle.'); continue; }
+      const t = await this.party('field');
+      if (t == null) continue;
+      if (mode === 'battle') return { itemId: v, target: t };
+      const c = G.s.party[t], mx = maxHp(C, c);
+      if (it.kind === 'heal') { if (c.hp <= 0 || c.hp >= mx) { await this.say('It would have no effect.'); continue; } c.hp = Math.min(mx, c.hp + (it.heal ?? 0)); G.s.bag[v]--; Audio.sfxPlay('heal'); await this.say(`${nameOf(C, c)} recovered Vitality.`); }
+      if (it.kind === 'cure') { if (!c.status) { await this.say('It would have no effect.'); continue; } c.status = null; G.s.bag[v]--; await this.say(`${nameOf(C, c)} is back to normal.`); }
+    }
+  }
+  // ---------------- shop ----------------
+  async shop(stock: string[]) {
+    let cur = 0;
+    for (;;) {
+      this.backdrop('Outfitter Post', `Funds ${G.s.money}g`);
+      this.keep(tablet(this, 0, 117, W, 43)); const info = this.keep(label(this, 7, 121, '', { size: 8, w: 226, lines: 3, h: 34, depth: 110 }));
+      const show = (i: number) => { const it = C.items[stock[i]]; setLabel(info, `${it.description}  You have ${G.s.bag[it.id] ?? 0}.`); }; show(cur);
+      const v = await runMenu(this, stock.map(id => ({ label: C.items[id].name, right: `${C.items[id].price}g`, value: id })), { x: 2, y: 21, w: 236, depth: 200, start: cur, maxRows: 7, onMove: i => { cur = i; show(i); } });
+      if (v == null) return;
+      const it = C.items[v]; const maxN = Math.min(99, Math.floor(G.s.money / it.price));
+      if (maxN < 1) { await this.say("You don't have enough funds."); continue; }
+      const n = await runMenu(this, [1, 5, 10].filter(k => k <= maxN).map(k => ({ label: `Buy ${k}`, right: `${k * it.price}g`, value: k })).concat([{ label: 'Cancel', right: '', value: 0 }]), { x: 136, y: 62, w: 100, depth: 220 });
+      if (!n) continue; G.s.money -= n * it.price; giveItem(v, n); Audio.sfxPlay('confirm'); await this.say(`You bought ${n} ${it.name}${n > 1 ? 's' : ''}.`);
+    }
+  }
+  // ---------------- archive ----------------
+  async archive() {
+    for (;;) {
+      this.backdrop('Field Station Archive', `${G.s.archive.length} stored`);
+      this.keep(label(this, 8, 26, 'Creatures you catch while your party is full are kept here. Swap them in and out any time.', { light: true, size: 7.5, w: 224, lines: 2, h: 20 }));
+      const a = await runMenu(this, [{ label: 'Take out a creature', value: 'w', disabled: !G.s.archive.length || G.s.party.length >= 6 }, { label: 'Store a creature', value: 'd', disabled: G.s.party.length <= 1 }], { x: 2, y: 48, w: 236, depth: 200 });
+      if (a == null) return;
+      const list = a === 'w' ? G.s.archive : G.s.party;
+      const i = await runMenu(this, list.map((c, i) => ({ label: nameOf(C, c), right: `Lv ${c.level}`, value: i })), { x: 2, y: 48, w: 236, maxRows: 8, depth: 210 });
+      if (i == null) continue;
+      if (a === 'w') G.s.party.push(...G.s.archive.splice(i, 1)); else G.s.archive.push(...G.s.party.splice(i, 1));
+      Audio.sfxPlay('confirm');
+    }
+  }
+  // ---------------- map ----------------
+  async islandMap() {
+    this.backdrop('The Strata Isles', 'Click an island to look at it');
+    const g = this.keep(this.add.graphics().setDepth(100)); g.fillStyle(0x2f6f9a).fillRect(0, 19, W, 141);
+    for (let i = 0; i < 40; i++) g.fillStyle(0x3d82be, 0.6).fillRoundedRect((i * 53) % W, 24 + ((i * 37) % 130), 10, 1, 0.5);
+    const here = islandOf(G.s.map);
+    let selIdx = Math.max(0, ISLANDS.findIndex(i => i.id === here?.id));
+    this.keep(tablet(this, 0, 145, W, 15, 0xf6ecd4, 101)); const info = this.keep(label(this, W / 2, 147.5, '', { size: 7.5, min: 6, align: 'center', w: 228, depth: 102 }));
+    const mark = this.keep(this.add.graphics().setDepth(103));
+    for (const isle of ISLANDS) {
+      const { mx: x, my: y } = isle; const visited = !!G.s.flags['visited:' + isle.id] || isle.id === 'marrow';
+      g.fillStyle(0xe8d29a).fillEllipse(x, y, 30, 16); g.fillStyle(visited ? isle.color : 0x8a7e64).fillEllipse(x, y - 1, 24, 11);
+      this.keep(label(this, x, y + 8, isle.name, { light: true, size: 6.5, align: 'center', shadow: true, depth: 101 }));
+    }
+    const sel = (i: number) => { const isle = ISLANDS[i]; const caught = C.creatureList.filter(d => d.period === isle.era && G.s.journal.caught.includes(d.id)).length; const total = C.creatureList.filter(d => d.period === isle.era).length;
+      setLabel(info, `${isle.name}: ${isle.era}. Creatures Lv ${isle.levels}. Caught ${caught} of ${total}.`); mark.clear().lineStyle(1, 0xffffff, 1).strokeEllipse(isle.mx, isle.my, 34, 19);
+      if (here?.id === isle.id) mark.fillStyle(0xe0483a, 1).fillCircle(isle.mx, isle.my - 2, 2.2); };
+    sel(selIdx);
+    await new Promise<void>(res => { const f = () => { if (Input.pressed('right') || Input.pressed('down')) { selIdx = (selIdx + 1) % ISLANDS.length; sel(selIdx); Audio.sfxPlay('select'); } if (Input.pressed('left') || Input.pressed('up')) { selIdx = (selIdx + ISLANDS.length - 1) % ISLANDS.length; sel(selIdx); Audio.sfxPlay('select'); } if (Input.consume('back') || Input.consume('confirm') || Input.consume('menu')) { this.events.off('update', f); res(); } }; this.events.on('update', f);
+      const z = this.keep(this.add.zone(0, 0, W, H).setOrigin(0).setInteractive().setDepth(95)); z.on(Phaser.Input.Events.GAMEOBJECT_POINTER_UP, (p: Phaser.Input.Pointer) => { if (!primary(p)) return; const k = ISLANDS.findIndex(i => Math.hypot(p.worldX - i.mx, p.worldY - i.my) < 18); if (k >= 0) { selIdx = k; sel(k); Audio.sfxPlay('select'); } }); });
+  }
+  // ---------------- save / load ----------------
+  private slotLine(s: Awaited<ReturnType<typeof listSlots>>[number], i: number) { return s ? `Slot ${i + 1}: ${s.player.name}` : `Slot ${i + 1}: empty`; }
+  private slotRight(s: Awaited<ReturnType<typeof listSlots>>[number]) { return s ? `${s.journal.caught.length} caught, ${fmtTime(s.playSeconds)}` : ''; }
+  async saveMenu() {
+    for (;;) {
+      const slots = await listSlots();
+      this.backdrop('Save Game', `Playing in slot ${G.slot + 1}`);
+      const items = [...slots.map((s, i) => ({ label: `Save to ${this.slotLine(s, i)}`, right: i === G.slot ? 'current' : this.slotRight(s), value: 'slot' + i })), { label: 'Export save to a file', value: 'export' }, { label: 'Import save from a file', value: 'import' }];
+      this.keep(label(this, 8, 112, 'Saving to another slot makes a copy and switches you to that slot. Export downloads a file you can keep or move to another device.', { light: true, size: 7.5, w: 224, lines: 4, h: 40 }));
+      const v = await runMenu(this, items, { x: 2, y: 21, w: 236, depth: 200 });
+      if (v == null) return;
+      if (v.startsWith('slot')) { const i = +v.slice(4); if (slots[i] && i !== G.slot && !(await this.ask(`Slot ${i + 1} has ${slots[i]!.player.name}'s game. Replace it with this one?`, 'Replace', 'Cancel'))) continue; G.slot = i; await saveGame(); Audio.sfxPlay('save'); await this.say(`Saved to slot ${i + 1}.`); }
+      if (v === 'export') { downloadText(`fossil-safari-${G.s.player.name}.json`, exportSave(G.s)); await this.say('Save file exported. Check your downloads.'); }
+      if (v === 'import') { const t = await pickTextFile(); if (!t) continue; try { const s = importSave(t); G.save = s; await saveGame(); await this.say(`Imported ${s.player.name}'s save into slot ${G.slot + 1}. Use Load Game to play it.`); } catch (e: any) { await this.say('That file could not be read: ' + e.message); } }
+    }
+  }
+  async loadMenu(): Promise<boolean> {
+    const slots = await listSlots();
+    this.backdrop('Load Game');
+    this.keep(label(this, 8, 70, 'Loading replaces the game you are playing now. Save first if you want to keep your progress.', { light: true, size: 7.5, w: 136, lines: 4, h: 40 }));
+    const v = await runMenu(this, slots.map((s, i) => ({ label: this.slotLine(s, i), right: this.slotRight(s), value: i, disabled: !s })), { x: 2, y: 21, w: 236, depth: 200 });
+    if (v == null) return false;
+    if (!(await this.ask(`Load ${slots[v]!.player.name}'s game from slot ${v + 1}?`, 'Load', 'Cancel'))) return false;
+    const ok = await loadSlot(v); if (!ok) { await this.say('That slot could not be read.'); return false; }
+    Audio.sfxPlay('save'); return true;
+  }
+  // ---------------- options ----------------
+  async options() {
+    let cur = 0;
+    for (;;) {
+      this.backdrop('Options'); const o = G.options; const pct = (v: number) => `${Math.round(v * 100)}%`;
+      const items = [
+        { label: 'Text speed', right: o.textSpeed, value: 'text' }, { label: 'Music volume', right: pct(o.music), value: 'music' }, { label: 'Sound volume', right: pct(o.sfx), value: 'sfx' },
+        { label: 'Text size', right: o.textScale === 1 ? 'normal' : 'large', value: 'tsize' },
+        { label: 'Touch controls', right: o.showTouch, value: 'touch' }, { label: 'Left-handed layout', right: o.leftHanded ? 'on' : 'off', value: 'lefty' }, { label: 'Portrait layout', right: o.portrait ? 'on' : 'off', value: 'portrait' },
+        { label: 'Colour-blind type marks', right: o.colorBlindIcons ? 'on' : 'off', value: 'cb' }, { label: 'Reduced flashing', right: o.reducedFlashing ? 'on' : 'off', value: 'flash' }, { label: 'Type chart', value: 'chart' }, { label: 'Done', value: 'done' },
+      ];
+      const v = await runMenu(this, items, { x: 2, y: 21, w: 236, start: cur, depth: 200, onMove: i => (cur = i), rowH: 12.2 });
+      if (v == null || v === 'done') return;
+      const cyc = <T>(arr: T[], x: T) => arr[(arr.indexOf(x) + 1) % arr.length];
+      if (v === 'text') o.textSpeed = cyc(['slow', 'normal', 'fast'] as const as any, o.textSpeed);
+      if (v === 'music') o.music = cyc([0, 0.3, 0.6, 1], o.music); if (v === 'sfx') o.sfx = cyc([0, 0.4, 0.8, 1], o.sfx);
+      if (v === 'tsize') o.textScale = o.textScale === 1 ? 1.12 : 1;
+      if (v === 'touch') o.showTouch = cyc(['auto', 'on', 'off'] as any, o.showTouch);
+      if (v === 'lefty') o.leftHanded = !o.leftHanded; if (v === 'portrait') o.portrait = !o.portrait; if (v === 'cb') o.colorBlindIcons = !o.colorBlindIcons; if (v === 'flash') o.reducedFlashing = !o.reducedFlashing;
+      if (v === 'chart') await this.typeChart();
+      saveOptions(); Audio.unlock(); if (v === 'music') Audio.applyVolume();
+    }
+  }
+  async typeChart() {
+    this.backdrop('Type chart', 'row attacks column'); const T = C.types.types, g = this.keep(this.add.graphics().setDepth(100)); const cs = 14.5, ox = 34, oy = 33, rh = 8.6;
+    T.forEach((t, i) => { const col = parseInt(C.types.colors[t].slice(1), 16); g.fillStyle(col).fillRoundedRect(2, oy + i * rh, 30, rh - 1, 1.5); g.fillStyle(col).fillRoundedRect(ox + i * cs, 21, cs - 1, 11, 1.5); });
+    T.forEach((a, i) => T.forEach((d, j) => { const m = effectiveness(C.types, a, [d]); g.fillStyle(0xffffff, 0.06).fillRect(ox + j * cs, oy + i * rh, cs - 1, rh - 1); if (m === 1) return; g.fillStyle(m > 1 ? 0x58c058 : m === 0 ? 0x111111 : 0xe0483a).fillRoundedRect(ox + j * cs + 2, oy + i * rh + 1, cs - 5, rh - 3, 1); }));
+    T.forEach((t, i) => { this.keep(label(this, 17, oy + i * rh - 0.6, C.types.abbr[t], { light: true, size: 6, align: 'center', weight: 900, shadow: true })); this.keep(label(this, ox + i * cs + (cs - 1) / 2, 22.5, C.types.abbr[t], { light: true, size: 5.5, align: 'center', weight: 900, shadow: true })); });
+    this.keep(label(this, W / 2, H - 9, 'Green: 2x damage   Red: half damage   Click anywhere to close', { light: true, size: 6.8, align: 'center', shadow: true }));
+    await this.waitBack();
+  }
+}
+function measureSub(s: string) { const c = document.createElement('canvas').getContext('2d')!; c.font = '700 32px Nunito'; return c.measureText(s).width / 4; }
+export const _k = { INK, H, popIn };

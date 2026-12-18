@@ -1,0 +1,169 @@
+{
+ "$schema": "http://json-schema.org/draft-07/schema#",
+ "title": "Fossil Safari moves",
+ "type": "object",
+ "required": [
+  "moves"
+ ],
+ "properties": {
+  "_comment": {
+   "type": "string"
+  },
+  "moves": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "id",
+     "name",
+     "type",
+     "category",
+     "power",
+     "accuracy",
+     "stamina",
+     "evidence",
+     "note",
+     "sourceIds"
+    ],
+    "properties": {
+     "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]+$"
+     },
+     "name": {
+      "type": "string"
+     },
+     "type": {
+      "type": "string"
+     },
+     "category": {
+      "enum": [
+       "Physical",
+       "Natural",
+       "Display"
+      ]
+     },
+     "power": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 250
+     },
+     "accuracy": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100
+     },
+     "stamina": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 64
+     },
+     "priority": {
+      "type": "integer",
+      "minimum": -3,
+      "maximum": 3
+     },
+     "contact": {
+      "type": "boolean"
+     },
+     "effects": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "required": [
+        "kind"
+       ],
+       "properties": {
+        "kind": {
+         "enum": [
+          "statStage",
+          "status",
+          "heal",
+          "rest",
+          "rooted",
+          "multiHit",
+          "highCrit",
+          "neverMiss"
+         ]
+        },
+        "target": {
+         "enum": [
+          "self",
+          "foe"
+         ]
+        },
+        "stats": {
+         "type": "object",
+         "propertyNames": {
+          "enum": [
+           "atk",
+           "def",
+           "ins",
+           "res",
+           "spd",
+           "acc",
+           "eva"
+          ]
+         },
+         "additionalProperties": {
+          "type": "integer",
+          "minimum": -6,
+          "maximum": 6
+         }
+        },
+        "status": {
+         "enum": [
+          "envenomed",
+          "spore-sick",
+          "chilled",
+          "mired",
+          "stunned",
+          "drowsy"
+         ]
+        },
+        "chance": {
+         "type": "number",
+         "exclusiveMinimum": 0,
+         "maximum": 1
+        },
+        "fraction": {
+         "type": "number",
+         "exclusiveMinimum": 0,
+         "maximum": 1
+        },
+        "min": {
+         "type": "integer"
+        },
+        "max": {
+         "type": "integer"
+        }
+       }
+      }
+     },
+     "evidence": {
+      "enum": [
+       "Fossil evidence",
+       "Strong inference",
+       "Contested hypothesis"
+      ]
+     },
+     "note": {
+      "type": "string",
+      "minLength": 10
+     },
+     "sourceIds": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+       "type": "string"
+      }
+     },
+     "signature": {
+      "type": "string"
+     }
+    }
+   }
+  }
+ }
+}
