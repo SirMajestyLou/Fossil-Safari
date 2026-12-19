@@ -58,8 +58,8 @@ export class BattleScene extends Phaser.Scene {
     const cr = side === 'foe' ? this.b.f : this.b.p, def = C.creatures[cr.species], mx = maxHp(C, cr);
     const [x, y, w, h] = this.panelRect(side);
     c.add(tablet(this, x, y, w, h));
-    const lv = label(this, x + w - 7, y + 4, `Lv ${cr.level}`, { size: 8, weight: 900, align: 'right' }); c.add(lv);
-    c.add(label(this, x + 7, y + 3.5, nameOf(C, cr), { size: 8.5, min: 6, weight: 900, w: w - 17 - lv.width }));
+    const lv = label(this, x + w - 6, y + 4.4, `Lv ${cr.level}`, { size: 7.5, weight: 900, align: 'right' }); c.add(lv);
+    c.add(label(this, x + 6, y + 3.5, nameOf(C, cr), { size: 8.5, min: 6, weight: 900, w: w - 13.5 - lv.width }));
     // scientific name small underneath; the genus alone when the full name would not fit
     const sw = side === 'foe' ? w - 24 : 72, sci = sciName(def); c.add(label(this, x + 7, y + 23.2, fit(sci, { size: 6.5, min: 6, w: sw }).lines[0].endsWith('...') ? def.genus : sci, { size: 6.5, min: 6, w: sw }).setAlpha(0.7));
     const st = def.stages[stageIndex(def, cr.level)].name;

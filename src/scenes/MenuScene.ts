@@ -102,13 +102,13 @@ export class MenuScene extends Phaser.Scene {
         this.keep(tablet(this, 2, y, 236, 22, c.hp <= 0 ? 0xd8c8b0 : 0xf6ecd4, 100));
         this.keep(chip(this, 22, y + 3, 26, 16, 0xcfe3e8, 1, 101));
         const im = this.keep(this.add.image(35, y + 19, ...crTex(c.species, stageIndex(def, c.level))).setOrigin(0.5, 1).setDepth(102)); im.setScale(Math.min(0.32, 16 / im.height, 26 / im.width) * 1.0);
-        this.keep(label(this, 52, y + 2.4, nameOf(C, c), { size: 8.5, min: 6, weight: 900, w: 80 }));
-        this.keep(label(this, 52, y + 11.6, `Lv ${c.level}  ${def.stages[stageIndex(def, c.level)].name}`, { size: 7, w: 80 })).setAlpha(0.75);
-        const g = this.keep(this.add.graphics().setDepth(102)); hpBar(g, 150, y + 6, 62, c.hp / mx);
-        this.keep(label(this, 136, y + 3.6, 'HP', { size: 6.5, weight: 900, color: 0xc2392b }));
-        this.keep(label(this, 232, y + 11.5, `${c.hp}/${mx}`, { size: 7.5, align: 'right', w: 48 }));
-        if (c.status) this.keep(label(this, 136, y + 11.5, c.status, { size: 7, color: 0xa03a2a, w: 46 }));
-        else if (mode === 'battle' && i === this.data0.active) this.keep(label(this, 136, y + 11.5, 'in battle', { size: 7, w: 46 })).setAlpha(0.6);
+        this.keep(label(this, 52, y + 1.6, nameOf(C, c), { size: 8.5, min: 6, weight: 900, w: 80 }));
+        this.keep(label(this, 52, y + 10.4, `Lv ${c.level}  ${def.stages[stageIndex(def, c.level)].name}`, { size: 7, w: 80 })).setAlpha(0.75);
+        const g = this.keep(this.add.graphics().setDepth(102)); hpBar(g, 150, y + 5.2, 62, c.hp / mx);
+        this.keep(label(this, 136, y + 2.8, 'HP', { size: 6.5, weight: 900, color: 0xc2392b }));
+        this.keep(label(this, 232, y + 10, `${c.hp}/${mx}`, { size: 7.5, align: 'right', w: 48 }));
+        if (c.status) this.keep(label(this, 136, y + 10.2, c.status, { size: 7, color: 0xa03a2a, w: 46 }));
+        else if (mode === 'battle' && i === this.data0.active) this.keep(label(this, 136, y + 10.2, 'in battle', { size: 7, w: 46 })).setAlpha(0.6);
       });
       const v = await runMenu(this, P.map((_c, i) => ({ label: '', value: i })), { x: 0, y: 21, w: 22, hitW: W, rowH: 22.5, start: cur, depth: 200, frame: false, cancel: canBack });
       if (v == null) return null; cur = v;
@@ -128,8 +128,8 @@ export class MenuScene extends Phaser.Scene {
       const def = C.creatures[c.species], st = stageIndex(def, c.level), stage = def.stages[st];
       this.backdrop(`${nameOf(C, c)}`, '', 138);
       if (tab === 0) {
-        this.keep(tablet(this, 2, 21, 92, 88, 0xdfe9c9)); const im = this.keep(this.add.image(48, 98, ...crTex(c.species, st)).setOrigin(0.5, 1).setDepth(105)); im.setScale(Math.min(1, 80 / im.width, 60 / im.height));
-        this.keep(label(this, 48, 99.5, c.nickname ? def.commonName : fits(sciName(def), 86) ? sciName(def) : def.genus, { size: 6.5, min: 6, align: 'center', w: 86, depth: 106 })).setAlpha(0.8);
+        this.keep(tablet(this, 2, 21, 92, 88, 0xdfe9c9)); const im = this.keep(this.add.image(48, 96, ...crTex(c.species, st)).setOrigin(0.5, 1).setDepth(105)); im.setScale(Math.min(1, 80 / im.width, 58 / im.height));
+        this.keep(label(this, 48, 96.5, c.nickname ? def.commonName : fits(sciName(def), 86) ? sciName(def) : def.genus, { size: 6.5, min: 6, align: 'center', w: 86, depth: 106 })).setAlpha(0.8);
         def.types.forEach((t, i) => this.keep(typeBadge(this, 7 + i * 33, 25, t, 110)));
         this.keep(tablet(this, 96, 21, 142, 88));
         const stats: [string, string][] = [['Vitality', 'hp'], ['Attack', 'atk'], ['Defense', 'def'], ['Instinct', 'ins'], ['Resilience', 'res'], ['Speed', 'spd']];
@@ -205,7 +205,7 @@ export class MenuScene extends Phaser.Scene {
           if (d.contested) { this.keep(tablet(this, 5, y, 54, 11, 0xc2392b, 106)); this.keep(label(this, 32, y + 1.5, 'CONTESTED', { size: 6.5, weight: 900, color: 0xffffff, align: 'center', w: 50, depth: 107 })); y += 12.5;
             this.keep(label(this, 7, y, d.contested, { size: 7.5, min: 6.5, w: 226, lines: 5, h: 145 - y })); }
         }
-        this.keep(label(this, 7, 149, `Stages: ${caught ? d.stages.map(s => s.name).join(' > ') : '?'}`, { size: 6.8, w: 226 })).setAlpha(0.7);
+        this.keep(label(this, 7, 147.5, `Stages: ${caught ? d.stages.map(s => s.name).join(' > ') : '?'}`, { size: 6.8, w: 226 })).setAlpha(0.7);
       } else if (tab === 2) {
         this.keep(tablet(this, 0, 21, W, 139)); let y = 25;
         const tr = C.traits[d.trait];
