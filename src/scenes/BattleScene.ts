@@ -3,8 +3,8 @@ import { Audio } from '../audio/tracker';
 import { C } from '../core/content';
 import { G, addCreature, markCaught } from '../state';
 import { Battle, resolveLearn, type BattleEvent, type Side } from '../core/battle';
-import { maxHp, nameOf, stageIndex, xpForLevel } from '../core/creature';
-import { DialogBox, pump, runMenu, tablet, label, setLabel, hpBar, typeBadge, W, INK, applyCamera, Menu, backButton, View } from '../ui/ui';
+import { maxHp, nameOf, sciName, stageIndex, xpForLevel } from '../core/creature';
+import { DialogBox, pump, runMenu, tablet, fit, label, setLabel, hpBar, typeBadge, W, INK, applyCamera, Menu, backButton, View } from '../ui/ui';
 import { Input } from '../input';
 import { crTex, CR_BASE } from '../world/sprites';
 import type { BattleRequest } from './OverworldScene';
@@ -52,16 +52,18 @@ export class BattleScene extends Phaser.Scene {
   private still(spr: Phaser.GameObjects.Image) { const t = this.bobs.get(spr); if (t) { t.stop(); this.bobs.delete(spr); spr.y = spr.getData('baseY'); } }
   /** Keep moving sprites on whole screen pixels so their pixels never shimmer. */
   private snap() { const R = View.R; for (const s of [this.foeSpr, this.plSpr]) if (s) { s.x = Math.round(s.x * R) / R; if (!this.bobs.has(s)) s.y = Math.round(s.y * R) / R; } }
-  private panelRect(side: Side): [number, number, number, number] { return side === 'foe' ? [3, 3, 120, 31] : [117, 72, 120, 38]; }
+  private panelRect(side: Side): [number, number, number, number] { return side === 'foe' ? [3, 3, 120, 35] : [117, 72, 120, 38]; }
   private drawPanel(side: Side) {
     const c = side === 'foe' ? this.foePanel : this.plPanel; c.removeAll(true);
     const cr = side === 'foe' ? this.b.f : this.b.p, def = C.creatures[cr.species], mx = maxHp(C, cr);
     const [x, y, w, h] = this.panelRect(side);
     c.add(tablet(this, x, y, w, h));
-    c.add(label(this, x + 7, y + 3.5, nameOf(C, cr), { size: 8.5, weight: 900, w: 66 }));
-    c.add(label(this, x + w - 7, y + 4, `Lv ${cr.level}`, { size: 8, weight: 900, align: 'right' }));
+    const lv = label(this, x + w - 7, y + 4, `Lv ${cr.level}`, { size: 8, weight: 900, align: 'right' }); c.add(lv);
+    c.add(label(this, x + 7, y + 3.5, nameOf(C, cr), { size: 8.5, min: 6, weight: 900, w: w - 17 - lv.width }));
+    // scientific name small underneath; the genus alone when the full name would not fit
+    const sw = side === 'foe' ? w - 24 : 72, sci = sciName(def); c.add(label(this, x + 7, y + 23.2, fit(sci, { size: 6.5, min: 6, w: sw }).lines[0].endsWith('...') ? def.genus : sci, { size: 6.5, min: 6, w: sw }).setAlpha(0.7));
     const st = def.stages[stageIndex(def, cr.level)].name;
-    if (side === 'foe' && G.s.journal.caught.includes(cr.species)) { const g = this.add.graphics(); g.fillStyle(INK).fillCircle(x + 79, y + 8.5, 2.6).fillStyle(0xd98e2b).fillCircle(x + 79, y + 8.5, 2); c.add(g); }
+    if (side === 'foe' && G.s.journal.caught.includes(cr.species)) { const g = this.add.graphics(); g.fillStyle(INK).fillCircle(x + w - 10, y + 27.6, 2.6).fillStyle(0xd98e2b).fillCircle(x + w - 10, y + 27.6, 2); c.add(g); }
     if (cr.status) { const [tag, col] = STATUS_TAG[cr.status] ?? ['???', 0]; const g = this.add.graphics().fillStyle(INK).fillRoundedRect(x + 7, y + 13.5, 22, 8.5, 2).fillStyle(col).fillRoundedRect(x + 7.6, y + 14.1, 20.8, 7.3, 1.6); c.add(g); c.add(label(this, x + 18, y + 13.6, tag, { light: true, size: 6.5, weight: 900, align: 'center' })); }
     else c.add(label(this, x + 7, y + 13.5, st, { size: 7, w: 40 }).setAlpha(0.7));
     const g = this.add.graphics(); c.add(g); this.panelG[side] = g; this.shownHp[side] = cr.hp;
@@ -176,7 +178,7 @@ export class BattleScene extends Phaser.Scene {
   }
   private async finish() {
     const r = this.b.result!;
-    if (r === 'caught' && this.b.caught) { const c = this.b.caught; markCaught(c.species); const where = addCreature(c); await this.dlg.say(`${C.creatures[c.species].genus} was added to your Field Journal.`); if (where === 'archive') await this.dlg.say('Your party is full, so it was sent to the Field Station Archive.'); }
+    if (r === 'caught' && this.b.caught) { const c = this.b.caught; markCaught(c.species); const where = addCreature(c); await this.dlg.say(`${C.creatures[c.species].commonName} was added to your Field Journal.`); if (where === 'archive') await this.dlg.say('Your party is full, so it was sent to the Field Station Archive.'); }
     if (r === 'win') { Audio.play('victory'); await this.wait(300); }
     this.dlg.hide(); this.cameras.main.fadeOut(300); await this.wait(320); Audio.stop(); this.req.onEnd(r);
   }

@@ -123,14 +123,22 @@ for (const s of ROSTER) {
   let pools = s.kit.map(k => { if (!POOLS[k]) errors.push(`${s.id}: unknown kit ${k}`); return (POOLS[k] ?? []).filter(m => canLearn(m, tags)); }).filter(p => p.length);
   if (pools.reduce((a, p) => a + p.length, 0) < 6) pools.push(POOLS.core.filter(m => canLearn(m, tags)));
   if (!pools[0] || pools[0].length < 2) pools = [[...(pools[0] ?? []), ...POOLS.core.filter(m => canLearn(m, tags) && !(pools[0] ?? []).includes(m))], ...pools.slice(1)];
-  let main = pools[0];
-  // make sure a newly hatched creature has at least one move that does damage
-  const pw = (id: string) => moves.find(m => m.id === id)?.power ?? 0;
-  if (!pw(main[0]) && !pw(main[1])) { const all = pools.flat(); const dm = all.find(m => pw(m) > 0); if (dm) { pools = pools.map(p => p.filter(m => m !== dm)); pools[0].splice(1, 0, dm); main = pools[0]; } }
-  const learn: { level: number; move: string }[] = [{ level: 1, move: main[0] }, { level: 1, move: main[1] }];
-  const used = new Set([main[0], main[1]]);
-  const queue: string[] = []; const idx = pools.map((_, i) => (i === 0 ? 2 : 0));
-  for (let round = 0; round < 8; round++) for (let p = 0; p < pools.length; p++) { while (idx[p] < pools[p].length && used.has(pools[p][idx[p]])) idx[p]++; if (idx[p] < pools[p].length) { const m = pools[p][idx[p]++]; if (!used.has(m)) { used.add(m); queue.push(m); } } }
+  // Level 1: the weakest attack its body can do plus a display move. Later moves alternate between its kits, and attacks arrive weakest first,
+  // so no newly hatched creature starts with a finishing move.
+  const mv = (id: string) => moves.find(m => m.id === id);
+  const eff = (id: string) => { const m = mv(id); if (!m || !m.power) return 0; const multi = (m.effects ?? []).find((e: any) => e.kind === 'multiHit'); return multi ? m.power * 3 : m.power; };
+  const all = pools.flat().filter((m, i, a) => a.indexOf(m) === i);
+  const attacks = all.filter(m => eff(m) > 0).sort((x, y) => eff(x) - eff(y));
+  if (!attacks.length || eff(attacks[0]) > 60) attacks.unshift('tackle-rush');
+  const first = attacks[0];
+  const second = pools[0].find(m => m !== first && !eff(m)) ?? all.find(m => m !== first && !eff(m)) ?? attacks[1];
+  const learn: { level: number; move: string }[] = [{ level: 1, move: first }, { level: 1, move: second }];
+  const used = new Set([first, second]);
+  const order: string[] = []; const idx = pools.map(() => 0);
+  for (let round = 0; round < 8; round++) for (let p = 0; p < pools.length; p++) { while (idx[p] < pools[p].length && used.has(pools[p][idx[p]])) idx[p]++; if (idx[p] < pools[p].length) { const m = pools[p][idx[p]++]; if (!used.has(m)) { used.add(m); order.push(m); } } }
+  const picked = order.slice(0, 8);
+  const byPower = picked.filter(m => eff(m) > 0).sort((x, y) => eff(x) - eff(y)), shows = picked.filter(m => !eff(m));
+  const queue = picked.map(m => (eff(m) > 0 ? byPower.shift()! : shows.shift()!));
   const levels = [5, 9, 13, 20, 26, 33, 40, 47];
   const sigLevel = lv[1] + 2;
   queue.slice(0, levels.length).forEach((m, i) => learn.push({ level: levels[i], move: m }));

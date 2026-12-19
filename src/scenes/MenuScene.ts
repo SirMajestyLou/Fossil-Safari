@@ -3,14 +3,16 @@ import { Input } from '../input';
 import { Audio } from '../audio/tracker';
 import { C } from '../core/content';
 import { G, saveGame, saveOptions, giveItem, listSlots, loadSlot } from '../state';
-import { maxHp, nameOf, stageIndex, calcStat, xpForLevel } from '../core/creature';
+import { maxHp, nameOf, sciName, livedText, stageIndex, calcStat, xpForLevel } from '../core/creature';
 import { effectiveness } from '../core/typeChart';
 import { exportSave, importSave } from '../core/save';
 import { downloadText, pickTextFile } from '../platform/storage';
-import { tablet, label, setLabel, runMenu, DialogBox, pump, typeBadge, hpBar, W, H, INK, AMBER, fmtTime, applyCamera, chip, popIn, DEEP, backButton, primary } from '../ui/ui';
+import { fit, tablet, label, setLabel, runMenu, DialogBox, pump, typeBadge, hpBar, W, H, INK, AMBER, fmtTime, applyCamera, chip, popIn, DEEP, backButton, primary } from '../ui/ui';
 import { crTex } from '../world/sprites';
 import { ISLANDS, islandOf } from '../world/islands';
 import type { Creature } from '../core/types';
+/** True when a scientific name fits a small one-line box without being cut; otherwise callers show the genus alone. */
+const fits = (s: string, w: number) => !fit(s, { size: 6.5, min: 6, w }).lines[0].endsWith('...');
 
 type Obj = Phaser.GameObjects.GameObject;
 const EVIDENCE: Record<string, [string, number]> = { 'Fossil evidence': ['FOSSIL', 0x2f6d3a], 'Strong inference': ['INFERRED', 0x7a4a2a], 'Contested hypothesis': ['CONTESTED', 0xc2392b] };
@@ -100,13 +102,13 @@ export class MenuScene extends Phaser.Scene {
         this.keep(tablet(this, 2, y, 236, 22, c.hp <= 0 ? 0xd8c8b0 : 0xf6ecd4, 100));
         this.keep(chip(this, 22, y + 3, 26, 16, 0xcfe3e8, 1, 101));
         const im = this.keep(this.add.image(35, y + 19, ...crTex(c.species, stageIndex(def, c.level))).setOrigin(0.5, 1).setDepth(102)); im.setScale(Math.min(0.32, 16 / im.height, 26 / im.width) * 1.0);
-        this.keep(label(this, 52, y + 3, nameOf(C, c), { size: 8.5, weight: 900, w: 68 }));
-        this.keep(label(this, 52, y + 12, `Lv ${c.level}  ${def.stages[stageIndex(def, c.level)].name}`, { size: 7, w: 68 })).setAlpha(0.75);
-        const g = this.keep(this.add.graphics().setDepth(102)); hpBar(g, 140, y + 6, 72, c.hp / mx);
-        this.keep(label(this, 126, y + 3.6, 'HP', { size: 6.5, weight: 900, color: 0xc2392b }));
+        this.keep(label(this, 52, y + 2.4, nameOf(C, c), { size: 8.5, min: 6, weight: 900, w: 80 }));
+        this.keep(label(this, 52, y + 11.6, `Lv ${c.level}  ${def.stages[stageIndex(def, c.level)].name}`, { size: 7, w: 80 })).setAlpha(0.75);
+        const g = this.keep(this.add.graphics().setDepth(102)); hpBar(g, 150, y + 6, 62, c.hp / mx);
+        this.keep(label(this, 136, y + 3.6, 'HP', { size: 6.5, weight: 900, color: 0xc2392b }));
         this.keep(label(this, 232, y + 11.5, `${c.hp}/${mx}`, { size: 7.5, align: 'right', w: 48 }));
-        if (c.status) this.keep(label(this, 126, y + 11.5, c.status, { size: 7, color: 0xa03a2a, w: 50 }));
-        else if (mode === 'battle' && i === this.data0.active) this.keep(label(this, 126, y + 11.5, 'in battle', { size: 7, w: 50 })).setAlpha(0.6);
+        if (c.status) this.keep(label(this, 136, y + 11.5, c.status, { size: 7, color: 0xa03a2a, w: 46 }));
+        else if (mode === 'battle' && i === this.data0.active) this.keep(label(this, 136, y + 11.5, 'in battle', { size: 7, w: 46 })).setAlpha(0.6);
       });
       const v = await runMenu(this, P.map((_c, i) => ({ label: '', value: i })), { x: 0, y: 21, w: 22, hitW: W, rowH: 22.5, start: cur, depth: 200, frame: false, cancel: canBack });
       if (v == null) return null; cur = v;
@@ -126,7 +128,8 @@ export class MenuScene extends Phaser.Scene {
       const def = C.creatures[c.species], st = stageIndex(def, c.level), stage = def.stages[st];
       this.backdrop(`${nameOf(C, c)}`, '', 138);
       if (tab === 0) {
-        this.keep(tablet(this, 2, 21, 92, 88, 0xdfe9c9)); const im = this.keep(this.add.image(48, 104, ...crTex(c.species, st)).setOrigin(0.5, 1).setDepth(105)); im.setScale(Math.min(1, 80 / im.width, 72 / im.height));
+        this.keep(tablet(this, 2, 21, 92, 88, 0xdfe9c9)); const im = this.keep(this.add.image(48, 98, ...crTex(c.species, st)).setOrigin(0.5, 1).setDepth(105)); im.setScale(Math.min(1, 80 / im.width, 60 / im.height));
+        this.keep(label(this, 48, 99.5, c.nickname ? def.commonName : fits(sciName(def), 86) ? sciName(def) : def.genus, { size: 6.5, min: 6, align: 'center', w: 86, depth: 106 })).setAlpha(0.8);
         def.types.forEach((t, i) => this.keep(typeBadge(this, 7 + i * 33, 25, t, 110)));
         this.keep(tablet(this, 96, 21, 142, 88));
         const stats: [string, string][] = [['Vitality', 'hp'], ['Attack', 'atk'], ['Defense', 'def'], ['Instinct', 'ins'], ['Resilience', 'res'], ['Speed', 'spd']];
@@ -154,15 +157,16 @@ export class MenuScene extends Phaser.Scene {
     let cur = Math.max(0, C.creatureList.findIndex(d => G.s.journal.seen.includes(d.id)));
     for (;;) {
       this.backdrop('Field Journal', `Seen ${G.s.journal.seen.length}  Caught ${G.s.journal.caught.length}  of ${C.creatureList.length}`);
-      const items = C.creatureList.map(d => { const seen = G.s.journal.seen.includes(d.id), caught = G.s.journal.caught.includes(d.id); return { label: `${String(d.number).padStart(3, '0')}  ${seen ? d.genus : '???'}`, right: caught ? '●' : '', value: d.id, disabled: !seen }; });
+      const items = C.creatureList.map(d => { const seen = G.s.journal.seen.includes(d.id), caught = G.s.journal.caught.includes(d.id); return { label: `${String(d.number).padStart(3, '0')}  ${seen ? d.commonName : '???'}`, right: caught ? '●' : '', value: d.id, disabled: !seen }; });
       this.keep(tablet(this, 140, 21, 98, 138, 0xdfe9c9));
-      const pic = this.keep(this.add.image(189, 112, '__DEFAULT').setOrigin(0.5, 1).setDepth(150).setVisible(false));
-      const where = this.keep(label(this, 189, 116, '', { size: 7.5, align: 'center', w: 90, lines: 2, h: 20, depth: 151 }));
+      const pic = this.keep(this.add.image(189, 120, '__DEFAULT').setOrigin(0.5, 1).setDepth(150).setVisible(false));
+      const where = this.keep(label(this, 189, 122, '', { size: 7.5, align: 'center', w: 90, lines: 2, h: 20, depth: 151 }));
+      const sci = this.keep(label(this, 189, 35.5, '', { size: 6.5, min: 6, align: 'center', w: 90, depth: 151 })).setAlpha(0.8);
       const nm = this.keep(label(this, 189, 25, '', { size: 9, weight: 900, align: 'center', w: 90, depth: 151 }));
       this.keep(label(this, 189, 146, '● = caught', { size: 7, align: 'center', depth: 151 })).setAlpha(0.7);
       const upd = (i: number) => { const d = C.creatureList[i]; const isle = ISLANDS.find(s => s.id === d.island);
-        if (G.s.journal.seen.includes(d.id)) { pic.setTexture(...crTex(d.id, d.stages.length - 1)).setVisible(true); pic.setScale(Math.min(1, 88 / pic.width, 76 / pic.height)); setLabel(nm, d.genus); setLabel(where, `${d.period}\n${isle?.name ?? ''}`); }
-        else { pic.setVisible(false); setLabel(nm, '???'); setLabel(where, `Not seen yet.\nLook on ${isle?.name ?? 'the islands'}.`); } };
+        if (G.s.journal.seen.includes(d.id)) { pic.setTexture(...crTex(d.id, d.stages.length - 1)).setVisible(true); pic.setScale(Math.min(1, 88 / pic.width, 72 / pic.height)); setLabel(nm, d.commonName); setLabel(sci, fits(sciName(d), 90) ? sciName(d) : d.genus); setLabel(where, `${livedText(d).era}\n${isle?.name ?? ''}`); }
+        else { pic.setVisible(false); setLabel(nm, '???'); setLabel(sci, ''); setLabel(where, `Not seen yet.\nLook on ${isle?.name ?? 'the islands'}.`); } };
       upd(cur);
       const v = await runMenu(this, items, { x: 2, y: 21, w: 136, maxRows: 10, rowH: 13.2, start: cur, depth: 200, size: 8.5, onMove: i => { cur = i; upd(i); } });
       if (v == null) return;
@@ -173,36 +177,53 @@ export class MenuScene extends Phaser.Scene {
     let tab = 0;
     for (;;) {
       const d = C.creatures[id], caught = G.s.journal.caught.includes(id);
-      this.backdrop(`#${String(d.number).padStart(3, '0')} ${d.genus}`, '', 118);
+      this.backdrop(`#${String(d.number).padStart(3, '0')}`, '', 70); const lived = livedText(d);
       if (tab === 0) {
-        this.keep(tablet(this, 2, 21, 92, 92, 0xcfe3e8)); const im = this.keep(this.add.image(48, 103, ...crTex(id, d.stages.length - 1)).setOrigin(0.5, 1).setDepth(105)); im.setScale(Math.min(1, 84 / im.width, 74 / im.height));
+        this.keep(tablet(this, 2, 21, 92, 92, 0xcfe3e8)); const im = this.keep(this.add.image(48, 110, ...crTex(id, d.stages.length - 1)).setOrigin(0.5, 1).setDepth(105)); im.setScale(Math.min(1, 84 / im.width, 70 / im.height));
         d.types.forEach((t, i) => this.keep(typeBadge(this, 7 + i * 33, 25, t, 110)));
+        if (d.contested) { this.keep(tablet(this, 37, 37, 54, 11, 0xc2392b, 106)); this.keep(label(this, 64, 38.5, 'CONTESTED', { size: 6.5, weight: 900, color: 0xffffff, align: 'center', w: 50, depth: 107 })); }
         this.keep(tablet(this, 96, 21, 142, 92));
-        const rows: [string, string][] = [['Name means', `"${d.nameMeaning}"`], ['Group', d.clade], ['Lived', `${d.period}, ${d.maRange[0]}-${d.maRange[1]} million years ago`], ['Found in', d.formation], ['Size', `${d.length}, ${d.mass}`], ['Diet', d.diet]];
-        rows.forEach(([k, v], i) => { const y = 22.6 + i * 14.3; this.keep(label(this, 102, y, k, { size: 6, weight: 900, color: 0x8a6a46 })); this.keep(label(this, 102, y + 6, v, { size: 7, w: 130 })); });
+        // everyday name large, scientific name smaller underneath
+        this.keep(label(this, 102, 23.5, d.commonName, { size: 10, weight: 900, w: 130 }));
+        this.keep(label(this, 102, 35, sciName(d), { size: 7, min: 6, w: 130 })).setAlpha(0.75);
+        const key = (x: number, y: number, k: string) => this.keep(label(this, x, y, k, { size: 6, weight: 900, color: 0x8a6a46 }));
+        key(102, 44.5, 'Lived'); if (lived.note) this.keep(label(this, 232, 44.5, lived.note, { size: 6, align: 'right', w: 104, color: 0x8a6a46 }));
+        this.keep(label(this, 102, 51.5, `${lived.era}\n${lived.span}`, { size: 7, min: 6, w: 130, lines: 2, h: 17 }));
+        key(102, 69.5, 'Group'); this.keep(label(this, 102, 76.5, d.clade, { size: 7, min: 6, w: 130, lines: 2, h: 17 }));
+        key(102, 94.5, 'Diet'); this.keep(label(this, 102, 101.5, d.diet, { size: 7, min: 6, w: 130 }));
         this.keep(tablet(this, 0, 114, W, 46, 0xfff8e6));
-        this.keep(label(this, 7, 118, caught ? d.fact + (d.contested ? `  CONTESTED: ${d.contested}` : '') : 'Catch one to unlock its field notes.', { size: 8, w: 226, lines: 4, h: 30 }));
-        if (d.contested) { this.keep(tablet(this, 5, 98, 54, 11, 0xc2392b, 106)); this.keep(label(this, 32, 99.5, 'CONTESTED', { size: 6.5, weight: 900, color: 0xffffff, align: 'center', w: 50, depth: 107 })); }
-        this.keep(label(this, 7, 148, `Stages: ${caught ? d.stages.map(s => s.name).join(' > ') : '?'}`, { size: 6.8, w: 150 })).setAlpha(0.7);
+        key(7, 117.5, 'Found in'); this.keep(label(this, 40, 117, d.formation, { size: 7, min: 6, w: 193, lines: 2, h: 17 }));
+        key(7, 137.5, 'Size'); this.keep(label(this, 40, 137, `${d.length}, ${d.mass}`, { size: 7, min: 6, w: 193, lines: 2, h: 17 }));
       } else if (tab === 1) {
+        this.keep(tablet(this, 0, 21, W, 139, 0xfff8e6)); let y = 24;
+        this.keep(label(this, 7, y, 'Name means', { size: 6, weight: 900, color: 0x8a6a46 })); y += 6.5;
+        y += this.keep(label(this, 7, y, `"${d.nameMeaning}"`, { size: 8, w: 226, lines: 2, h: 20 })).height + 2;
+        if (!caught) this.keep(label(this, 7, y, 'Catch one to unlock its field notes.', { size: 8, w: 226, lines: 2, h: 20 }));
+        else {
+          this.keep(label(this, 7, y, 'Field notes', { size: 6, weight: 900, color: 0x8a6a46 })); y += 6.5;
+          y += this.keep(label(this, 7, y, d.fact, { size: 8, min: 6.5, w: 226, lines: 5, h: d.contested ? 40 : 60 })).height + 3;
+          if (d.contested) { this.keep(tablet(this, 5, y, 54, 11, 0xc2392b, 106)); this.keep(label(this, 32, y + 1.5, 'CONTESTED', { size: 6.5, weight: 900, color: 0xffffff, align: 'center', w: 50, depth: 107 })); y += 12.5;
+            this.keep(label(this, 7, y, d.contested, { size: 7.5, min: 6.5, w: 226, lines: 5, h: 145 - y })); }
+        }
+        this.keep(label(this, 7, 149, `Stages: ${caught ? d.stages.map(s => s.name).join(' > ') : '?'}`, { size: 6.8, w: 226 })).setAlpha(0.7);
+      } else if (tab === 2) {
         this.keep(tablet(this, 0, 21, W, 139)); let y = 25;
         const tr = C.traits[d.trait];
         this.keep(label(this, 7, y, `Ability: ${tr.name}`, { size: 8, weight: 900, w: 226 })); y += 10;
-        this.keep(label(this, 7, y, tr.description, { size: 7, w: 226 })).setAlpha(0.8); y += 11;
+        y += this.keep(label(this, 7, y, tr.description, { size: 7, w: 226, lines: 2, h: 18 })).setAlpha(0.8).height + 1; const step = Math.min(11, (153 - y) / d.learnset.length);
         for (const l of d.learnset) {
-          if (y > 146) { this.keep(label(this, 233, 150, '...', { size: 8, align: 'right' })); break; }
-          const m = C.moves[l.move]; const [tag, col] = EVIDENCE[m.evidence] ?? ['', INK];
+                    const m = C.moves[l.move]; const [tag, col] = EVIDENCE[m.evidence] ?? ['', INK];
           this.keep(label(this, 7, y, `Lv ${l.level}`, { size: 7, w: 24 })).setAlpha(0.7);
           this.keep(label(this, 32, y, m.name, { size: 7.5, weight: 900, w: 100 }));
           this.keep(typeBadge(this, 134, y + 0.2, m.type, 110, 28));
-          this.keep(label(this, 233, y, tag, { size: 6.5, weight: 900, color: col, align: 'right', w: 66 })); y += 11;
+          this.keep(label(this, 233, y, tag, { size: 6.5, weight: 900, color: col, align: 'right', w: 66 })); y += step;
         }
       } else {
         this.keep(tablet(this, 0, 21, W, 139)); let y = 25;
         const ids = [...new Set([...d.sourceIds, ...d.learnset.flatMap(l => C.moves[l.move].sourceIds)])];
         for (const s of ids) { if (y > 140) break; const t = this.keep(label(this, 7, y, C.sources[s] ?? s, { size: 7, w: 226, lines: 3, h: 28 })); y += t.height + 3; }
       }
-      const v = await runMenu(this, ['Info', 'Moves', 'Sources'].map((t, i) => ({ label: t, value: i })), { x: 120, y: 1, w: 118, cols: 3, rowH: 17, start: tab, depth: 210, frame: false, grid: true, light: true, size: 8 });
+      const v = await runMenu(this, ['Info', 'Notes', 'Moves', 'Sources'].map((t, i) => ({ label: t, value: i })), { x: 74, y: 1, w: 164, cols: 4, rowH: 17, start: tab, depth: 210, frame: false, grid: true, light: true, size: 8 });
       if (v == null) return; tab = v;
     }
   }

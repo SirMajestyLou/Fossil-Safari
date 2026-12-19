@@ -17,6 +17,14 @@ export const maxHp = (C: Content, c: Creature) => calcStat(C, C.creatures[c.spec
 export const nameOf = (C: Content, c: Creature) => c.nickname || C.creatures[c.species].commonName;
 /** Scientific name: genus, plus species when known ("Mammuthus primigenius"). */
 export const sciName = (d: CreatureDef) => (d.species ? `${d.genus} ${d.species}` : d.genus);
+const yearsText = (ma: number) => (ma >= 1 ? `${ma} million` : Math.round(ma * 1e6).toString().replace(/\B(?=(\d{3})+$)/g, ','));
+/** When it lived, as its time name, its dates and an optional side note: "Late Cretaceous" / "68-66 million years ago". */
+export function livedText(d: CreatureDef): { era: string; span: string; note: string } {
+  const [old, young] = d.maRange, note = /\(([^)]*)\)/.exec(d.epoch)?.[1] ?? '';
+  const era = d.epoch.replace(/\s*\(.*\)/, '').replace(/ to (a few thousand years ago|today)$/, '');
+  const span = young <= 0 ? `${yearsText(old)} years ago to today` : old >= 1 && young >= 1 ? `${old}-${young} million years ago` : `${yearsText(old)} to ${yearsText(young)} years ago`;
+  return { era, span, note };
+}
 
 let uidCounter = 0;
 export const newUid = (r: Rng) => Date.now().toString(36) + '-' + (uidCounter++).toString(36) + '-' + Math.floor(r() * 1e6).toString(36);
