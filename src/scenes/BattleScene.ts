@@ -147,16 +147,40 @@ export class BattleScene extends Phaser.Scene {
     if (kind === 'heal') { Audio.sfxPlay('heal'); await this.wait(200); }
     if (kind !== 'faint' && spr.visible && spr.alpha > 0.9) this.breathe(spr);
   }
-  private async capsuleAnim(wobbles: number, caught: boolean) {
-    Audio.sfxPlay('throw'); const cap = this.add.image(40, 100, 'capsule').setScale(0.25).setDepth(20);
-    await new Promise<void>(r => { const o = { t: 0 }; this.tweens.add({ targets: o, t: 1, duration: 500, onUpdate: () => { cap.x = 40 + (176 - 40) * o.t; cap.y = 100 + (40 - 100) * o.t - 50 * Math.sin(Math.PI * o.t); cap.angle = o.t * 540; }, onComplete: () => r() }); });
-    this.still(this.foeSpr); await this.tw({ targets: this.foeSpr, scale: 0.02, alpha: 0, y: 44, duration: 300, ease: 'Cubic.easeIn' });
-    await new Promise<void>(r => this.tweens.add({ targets: cap, y: 58, duration: 250, ease: 'Bounce.easeOut', onComplete: () => r() }));
-    for (let i = 0; i < wobbles; i++) { await this.wait(350); Audio.sfxPlay('wobble'); await new Promise<void>(r => this.tweens.add({ targets: cap, angle: { from: 0, to: 22 }, duration: 110, yoyo: true, repeat: 1, onComplete: () => r() })); }
-    await this.wait(350);
-    if (caught) { Audio.sfxPlay('caught'); cap.setTint(0xfff0a0); await this.wait(500); }
-    else { cap.destroy(); this.foeSpr.setPosition(176, 66); await this.tw({ targets: this.foeSpr, scale: CR_BASE.front, alpha: 1, duration: 260, ease: 'Back.easeOut' }); this.breathe(this.foeSpr); }
+  /** A weighted cast net: a dome of rope mesh with small weights along the rim, drawn around (0, 0) = the middle of its rim. */
+  private makeNet(hw: number, h: number) {
+    const g = this.add.graphics(), N = 7, pt = (u: number, f: number): [number, number] => [u * hw * Math.sin(f * Math.PI / 2) ** 0.8, -h * Math.cos(f * Math.PI / 2) + (f > 0.98 ? Math.abs(Math.sin(u * 9)) * 2 : 0)];
+    for (const [w, col] of [[1.5, 0x3a2a14], [0.6, 0xf2ead0]] as const) {
+      g.lineStyle(w, col, 1);
+      for (let k = 0; k <= N; k++) { const u = -1 + 2 * k / N; g.beginPath(); for (let n = 0; n <= 10; n++) { const [x, y] = pt(u, n / 10); n ? g.lineTo(x, y) : g.moveTo(x, y); } g.strokePath(); } // ropes from the crown to the rim
+      for (const f of [0.3, 0.52, 0.72, 0.88, 1]) { g.beginPath(); for (let n = 0; n <= 18; n++) { const u = -1 + n / 9, [x, y] = pt(u, f), sag = Math.sin((n % 2) * Math.PI / 2) * 1.2; n ? g.lineTo(x, y + sag) : g.moveTo(x, y + sag); } g.strokePath(); } // rings, sagging between the ropes
+    }
+    for (let k = 0; k <= N; k++) { const [x, y] = pt(-1 + 2 * k / N, 1); g.fillStyle(0x3a2a14).fillCircle(x, y + 1, 1.7).fillStyle(0xb8823a).fillCircle(x, y + 1, 1.1); }
+    g.fillStyle(0x3a2a14).fillCircle(0, -h, 2).fillStyle(0xf2ead0).fillCircle(0, -h, 1.2);
+    return this.add.container(0, 0, [g]).setDepth(20);
   }
+  /** Throw the net: it flies up as a tight bundle, spreads open in the air, drops over the animal and pins it. The animal struggles once per
+   *  wobble. Caught: the net is drawn tight around it. Escaped: the animal throws the net off. */
+  private async capsuleAnim(wobbles: number, caught: boolean) {
+    const fx = 176, fy = 66, foe = this.foeSpr; Audio.sfxPlay('throw');
+    const net = this.makeNet(27, 44).setPosition(40, 100).setScale(0.16, 0.16);
+    await new Promise<void>(r => { const o = { t: 0 }; this.tweens.add({ targets: o, t: 1, duration: 620, ease: 'Sine.easeOut', onUpdate: () => { const t = o.t, open = Math.max(0, (t - 0.45) / 0.55);
+      net.x = 40 + (fx - 40) * t; net.y = 100 + (fy - 34 - 100) * t - 46 * Math.sin(Math.PI * t) + 44; net.angle = (1 - open) * (t * 620) + open * 0; net.setScale(0.16 + 0.94 * open, 0.16 + 0.5 * open); }, onComplete: () => r() }); });
+    this.still(foe); net.angle = 0;
+    await this.tw({ targets: net, x: fx, y: fy + 1, scaleX: 1, scaleY: 1, duration: 200, ease: 'Quad.easeIn' }); Audio.sfxPlay('bump');
+    await Promise.all([this.tw({ targets: net, scaleY: 0.9, scaleX: 1.07, duration: 90, yoyo: true }), this.tw({ targets: foe, scaleY: foe.scaleY * 0.92, duration: 90, yoyo: true })]);
+    for (let i = 0; i < wobbles; i++) { await this.wait(300); Audio.sfxPlay('wobble'); const d = i % 2 ? -1 : 1;
+      await Promise.all([this.tw({ targets: foe, x: fx + 4 * d, angle: 5 * d, duration: 80, yoyo: true, repeat: 2 }), this.tw({ targets: net, x: fx + 3 * d, scaleX: 1.1, angle: 4 * d, duration: 80, yoyo: true, repeat: 2 })]); foe.setPosition(fx, fy).setAngle(0); net.setPosition(fx, fy + 1).setAngle(0).setScale(1, 1); }
+    await this.wait(320);
+    if (caught) { Audio.sfxPlay('caught');
+      await Promise.all([this.tw({ targets: net, scaleX: 0.62, scaleY: 0.66, duration: 260, ease: 'Back.easeIn' }), this.tw({ targets: foe, scaleX: foe.scaleX * 0.62, scaleY: foe.scaleY * 0.62, duration: 260, ease: 'Back.easeIn' })]);
+      for (let k = 0; k < 7; k++) { const a = -Math.PI * (0.1 + 0.8 * k / 6), st = this.add.star(fx, fy - 16, 4, 1.2, 3.4, 0xfff0a0).setDepth(21); this.tweens.add({ targets: st, x: fx + Math.cos(a) * 30, y: fy - 16 + Math.sin(a) * 26, alpha: 0, angle: 180, duration: 520, onComplete: () => st.destroy() }); }
+      await this.wait(560); }
+    else { Audio.sfxPlay('hit');
+      this.tweens.add({ targets: net, x: fx + 34, y: fy - 62, angle: 70, alpha: 0, scaleX: 0.7, scaleY: 0.5, duration: 420, ease: 'Quad.easeOut', onComplete: () => net.destroy() });
+      await this.tw({ targets: foe, y: fy - 9, duration: 130, yoyo: true, ease: 'Quad.easeOut' }); foe.setPosition(fx, fy); this.breathe(foe); }
+  }
+
   private async run() {
     await this.play(this.b.firstMessages());
     while (!this.b.over) {

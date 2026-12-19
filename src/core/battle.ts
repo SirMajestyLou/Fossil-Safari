@@ -91,7 +91,7 @@ export class Battle {
         const def = this.C.creatures[this.f.species];
         const p = catchChance(this.C.rules, def.catchRate, this.f.hp, maxHp(this.C, this.f), this.f.status, it);
         const r = rollCatch(this.o.rng, p); ev.push({ t: 'capsule', ...r });
-        if (r.caught) { ev.push({ t: 'msg', text: `Gotcha! ${def.commonName} was sealed in amber!` }); this.caught = this.f; this.f.status = null; return this.finish(ev, 'caught'); }
+        if (r.caught) { ev.push({ t: 'msg', text: `Gotcha! ${def.commonName} was caught in the net!` }); this.caught = this.f; this.f.status = null; return this.finish(ev, 'caught'); }
         ev.push({ t: 'msg', text: ['Oh no! It broke free!', 'Argh! Almost had it!', 'So close!', ''][r.wobbles] });
       } else {
         const target = a.target != null ? this.o.player[a.target] : this.p; const max = maxHp(this.C, target);

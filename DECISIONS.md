@@ -100,3 +100,10 @@ The player said there were too many dinosaurs, approved a new list of 150 organi
 - On touch screens the game no longer snaps to whole zoom steps: it fills the width (portrait) or height (landscape), rendered at screen density. Mouse screens keep whole zooms.
 - Touch buttons are at most 0.8 of their old size and shrink to the free space beside or below the game (`--ps` in `index.html`, set in `src/main.ts` `layout`).
 - Home screen: `apple-mobile-web-app-capable` meta tags added. A true full-screen home-screen app needs the build hosted at its own public address; the Claude artifact link opens inside Claude.
+
+## Round 11 (0.5.3): sharper pixels, short dialogue, calm battles
+- **Resolution.** Player asked for higher resolution with the pixel style intact. Pixel blocks were halved: creatures are now true 256px pixel art (48 colours), tiles 32px per map tile (`PIX = 2`), battle backdrops and title at block 2. People sprites are still 16x24.
+- **Dialogue.** Player asked for short, direct, motivating lines. The intro went from 10 lines to 5; each Warden speaks one line before and one after the fight plus one fact; rival, shop, heal, cache and ending lines were cut down.
+- **Battle music.** Player loved the exploring music and found the phonk battle songs "too wild" with "annoying sounds". The four battle songs now use the same lo-fi band at 98 to 108 bpm; cowbell, choir and claps are no longer used.
+- **Small things.** Cloud shadows removed (they were ovals fixed to the screen). Grass rustle is about a third as loud.
+- **Net.** The throw is now a weighted cast net that spreads open in the air, drops over the animal, shakes while it struggles, then is drawn tight (caught) or thrown off (escaped).

@@ -122,27 +122,24 @@ export const SONGS: Record<string, SongSpec> = {
     hook: ['5-----4-3-----..', '1---3---4-------'], answer: ['5-----7-a-----..', '7---5---3---1---'],
     kicks: [LK1, LK4, LK5], hats: [LH4, LH1, LH2], bass: ['x.......x.......', 'x.........o.....', 'x.....x.......a.'], comp: C_SLOW }),
 
-  // ---------------------------------------------------------------- battles: phonk
-  // Wild battle: D phrygian, 140 bpm half-time, tresillo cowbell.
-  battle: phonk({ gain: 0.62, bpm: 112, root: 50, scale: PHRYG, seed: 6, hype: 0,
-    prog: { A: [[0, 'm7'], [0, 'm7'], [1, 'maj7'], [0, 'm7']], B: [[8, 'maj7'], [7, 'm7'], [5, 'm7'], [1, 'maj7']], C: [[0, 'm9'], [3, 'maj7'], [1, 'maj7'], [0, 'sus']] },
-    hook: ['1..1..3.1..1.2.1', '1..1..3.4..3.2.1'], answer: ['5..5..7.5..5.6.5', '4..3..2.1..z.1..'],
-    kicks: [PK1, PK2, PK3], snares: [PS1, PS3], hats: [PH1, PH2, PH4], bass: ['x.....x..._..x..', 'x..x......X..h..', 'x.....X...l..x..'] }),
-  // Trainer battle: E phrygian, 148 bpm, busier riff.
-  trainer: phonk({ gain: 0.62, bpm: 118, root: 52, scale: PHRYG, seed: 7, hype: 1,
-    prog: { A: [[0, 'm7'], [1, 'maj7'], [0, 'm7'], [10, 'm7']], B: [[8, 'maj7'], [10, 'dom7'], [0, 'm7'], [1, 'maj7']], C: [[5, 'm7'], [3, 'maj7'], [1, 'maj7'], [0, 'sus']] },
-    hook: ['5.5.4.5.3.5.2.1.', '5.5.4.5.7.5.4.3.'], answer: ['a.a.7.a.5.a.4.3.', '2.2.1.2.3.2.1...'],
-    kicks: [PK3, PK1, PK5], snares: [PS1, PS3], hats: [PH2, PH1, PH4], bass: ['x..x......x..x.H', 'x.....X...u..x..', 'x..x..x..._..l..'] }),
-  // Strata Trial (Trial Warden): F# phrygian, 156 bpm, wide leaping riff, choir, double-time claps in the second drop.
-  trial: phonk({ gain: 0.62, bpm: 124, root: 54, scale: PHRYG, seed: 18, hype: 2,
-    prog: { A: [[0, 'm7'], [0, 'm7'], [8, 'maj7'], [1, 'maj7']], B: [[5, 'm7'], [3, 'maj7'], [1, 'maj7'], [0, 'm7']], C: [[8, 'maj7'], [10, 'm7'], [0, 'm9'], [1, 'maj7']] },
-    hook: ['1.3.5.3.a..7..5.', '4.3.1.3.2..1..z.'], answer: ['1.3.5.3.a..b..c.', 'b.a.7.5.4..2..1.'],
-    kicks: [PK5, PK3, PK4], snares: [PS1, PS2], hats: [PH2, PH3, PH4], bass: ['x.x...x..x.X..h.', 'x..x..X...u..x.x', 'x.....x..X.l..x.'] }),
-  // Final Strata Trial: C harmonic minor, 150 bpm, the biggest arrangement (bell lead doubles the cowbell, long builds).
-  final: phonk({ gain: 0.62, bpm: 120, root: 48, scale: HARM_MIN, seed: 19, hype: 2,
-    prog: { A: [[0, 'madd9'], [0, 'madd9'], [8, 'maj7'], [7, 'dom7']], B: [[5, 'm7'], [8, 'maj7'], [3, 'maj7'], [7, 'dom7']], C: [[8, 'maj7'], [10, 'dom7'], [0, 'madd9'], [7, 'sus']] },
-    hook: ['1..3..5.a..7.5..', '6..5..3.2..3.1..'], answer: ['1..3..5.a..b.c..', 'b..a..7.a.......'],
-    kicks: [PK3, PK5, PK4], snares: [PS1, PS2], hats: [PH2, PH3, PH4], bass: ['x..x..x...X..h..', 'x.x...X..o.x..x.', 'x.....x..X.o..x.'] }),
+  // ---------------------------------------------------------------- battles (0.5.3): the same soft lo-fi band as exploring, a little quicker
+  // The player loved the exploring music and found the phonk battle songs "too wild" with "really annoying sounds" (cowbell, choir, claps), so they are gone.
+  battle: lofi({ bpm: 98, swing: 0.14, root: 50, scale: DORIAN, seed: 6, keys: 'wurli', lead: 'marimba', lead2: 'pluck', arp: 'kalimba',
+    prog: { A: [[0, 'm9'], [5, 'dom9'], [0, 'm9'], [5, 'dom9']], B: [[3, 'maj7'], [5, 'dom9'], [8, 'maj7'], [7, 'm7']], C: [[10, 'maj9'], [8, 'maj7'], [3, 'maj9'], [5, 'sus']] },
+    hook: ['1-.3-.5-4-3-1-..', '5-.4-.3---......'], answer: ['1-.3-.5-7-6-5-..', '4-.3-.1---......'],
+    kicks: [LK3, LK2, LK5], hats: [LH3, LH5, LH1], bass: ['x..x...x..x..o..', 'x.....x...h..l..', 'x..x......x...a.'], comp: C_BUSY }),
+  trainer: lofi({ bpm: 102, swing: 0.14, root: 52, scale: DORIAN, seed: 7, keys: 'rhodes', lead: 'vibes', lead2: 'guitar', arp: 'pluck',
+    prog: { A: [[0, 'm9'], [3, 'maj7'], [5, 'dom9'], [0, 'm9']], B: [[8, 'maj7'], [10, 'maj9'], [0, 'm9'], [5, 'dom9']], C: [[3, 'maj9'], [5, 'dom9'], [8, 'maj7'], [7, 'm7']] },
+    hook: ['5-.4-.3-1-3-5-..', '4-.3-.1---......'], answer: ['1-.3-.5-7-6-5-..', '5-.4-.3---......'],
+    kicks: [LK2, LK3, LK5], hats: [LH5, LH3, LH1], bass: ['x..x...x..x..o..', 'x.....x...h..l..', 'x..x......x...a.'], comp: C_BUSY }),
+  trial: lofi({ bpm: 106, swing: 0.12, root: 54, scale: MINOR, seed: 18, keys: 'rhodes', lead: 'guitar', lead2: 'vibes', arp: 'marimba',
+    prog: { A: [[0, 'm9'], [8, 'maj7'], [3, 'maj7'], [7, 'm7']], B: [[5, 'm7'], [3, 'maj7'], [8, 'maj7'], [7, 'm7']], C: [[8, 'maj7'], [10, 'maj9'], [0, 'm9'], [7, 'sus']] },
+    hook: ['1-.3-.5-7-5-3-..', '4-.3-.1---......'], answer: ['5-.7-.5-4-3-1-..', '3-.4-.5---......'],
+    kicks: [LK3, LK5, LK2], hats: [LH3, LH5, LH2], bass: ['x..x...x..x..o..', 'x.....x...h..l..', 'x..x......x...a.'], comp: C_BUSY }),
+  final: lofi({ bpm: 108, swing: 0.12, root: 48, scale: MINOR, seed: 19, keys: 'glass', lead: 'vibes', lead2: 'flute', arp: 'pluck',
+    prog: { A: [[0, 'm9'], [8, 'maj7'], [10, 'maj9'], [7, 'm7']], B: [[5, 'm7'], [8, 'maj7'], [3, 'maj7'], [7, 'sus']], C: [[8, 'maj7'], [10, 'maj9'], [0, 'm9'], [7, 'sus']] },
+    hook: ['1-.3-.5-7-6-5-..', '4-.3-.1---......'], answer: ['5-.4-.3-1-3-5-..', '7-.5-.3---......'],
+    kicks: [LK3, LK2, LK5], hats: [LH3, LH5, LH1], bass: ['x..x...x..x..o..', 'x.....x...h..l..', 'x..x......x...a.'], comp: C_BUSY }),
 
   // ---------------------------------------------------------------- stings (play once, then stop)
   // Battle won: quick G major flourish.

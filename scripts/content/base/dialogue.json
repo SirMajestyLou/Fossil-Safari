@@ -3,30 +3,22 @@
  "scripts": {
   "calder-intro": [
    {
-    "say": "Ah, {player}! Welcome to the Strata Isles Field Station. I am Professor Ione Calder.",
+    "say": "Welcome, {player}. I am Professor Calder. Each of these islands keeps a different age of life alive.",
     "speaker": "Prof. Calder"
    },
    {
-    "say": "These islands are layers of deep time. Each one keeps a different age of life alive, from the first seas to the Ice Age.",
+    "say": "The Rift between them is failing. Beat the twelve Strata Trials, earn twelve Seals, and you fix it.",
     "speaker": "Prof. Calder"
    },
    {
-    "say": "A Trial Warden keeps each layer steady. But the Rift between the layers is fraying, and creatures have begun to stray out of their own time.",
-    "speaker": "Prof. Calder"
-   },
-   {
-    "say": "I need a ranger to walk every layer and earn all twelve Strata Seals. Each Seal steadies one layer. With all twelve, the Rift is mended.",
-    "speaker": "Prof. Calder"
-   },
-   {
-    "say": "You will not go alone. Three young animals are waiting: two hatchlings from the Morrison Basin and a mammoth calf from the Ice Age isle. Choose your partner.",
+    "say": "You will not go alone. Three young animals are waiting. Choose your partner.",
     "speaker": "Prof. Calder"
    },
    {
     "starterChoice": true
    },
    {
-    "say": "A fine choice. Here is your Field Journal and five Common Nets.",
+    "say": "Strong choice. Take your Field Journal and five Common Nets.",
     "speaker": "Prof. Calder"
    },
    {
@@ -34,11 +26,7 @@
     "count": 5
    },
    {
-    "say": "Hang on! I am going after the Seals too, Professor. And I am taking {rivalStarter}. I know {starter} has the edge on paper. That just means we will train harder.",
-    "speaker": "Reza"
-   },
-   {
-    "say": "Let's test that, {player}!",
+    "say": "I am going for the Seals too, with {rivalStarter}. Let's see who is better, {player}!",
     "speaker": "Reza"
    },
    {
@@ -48,28 +36,20 @@
     "setFlag": "gotStarter"
    },
    {
-    "say": "Your first Trial Hall stands at the far end of the Morrison Trail, north of town. Beat the trainers along the trail and its gate will open.",
-    "speaker": "Prof. Calder"
-   },
-   {
-    "say": "Heal at the Ranger Camp whenever your partner is hurt. Good luck, ranger!",
+    "say": "Your first Trial is at the north end of the Morrison Trail. Heal at the Ranger Camp. Now go and win!",
     "speaker": "Prof. Calder"
    }
   ],
   "calder-after": [
    {
-    "say": "Every Seal you earn steadies one layer of time. Follow the Morrison Trail north to your first Trial Hall.",
+    "say": "Follow the Morrison Trail north to your first Trial. You are ready.",
     "speaker": "Prof. Calder",
     "ifNotFlag": "seal:1"
    },
    {
-    "say": "I can feel it from here: the Rift is calmer with every Seal you earn. Keep going, {player}.",
+    "say": "The Rift gets calmer with every Seal. Keep winning, {player}.",
     "speaker": "Prof. Calder",
     "ifFlag": "seal:1"
-   },
-   {
-    "say": "Remember: we only use names and facts backed by fossils. When the evidence is unclear, the journal says Contested.",
-    "speaker": "Prof. Calder"
    }
   ],
   "rival-battle-intro": [
@@ -80,36 +60,32 @@
   ],
   "rival-battle-lose": [
    {
-    "say": "Huh. I guess the fossil record does not decide every fight.",
-    "speaker": "Reza"
-   },
-   {
-    "say": "Fine. Race you to the first Seal!",
+    "say": "Good fight. Race you to the first Seal!",
     "speaker": "Reza"
    }
   ],
   "rival-battle-win": [
    {
-    "say": "Ha! Science wins again. Race you to the first Seal!",
+    "say": "Ha! I win. Race you to the first Seal!",
     "speaker": "Reza"
    }
   ],
   "ranger-heal": [
    {
-    "say": "Welcome to the Ranger Camp. Let me look after your creatures.",
+    "say": "Ranger Camp. Let me patch up your team.",
     "speaker": "Ranger Tove"
    },
    {
     "heal": true
    },
    {
-    "say": "All rested. Their Vitality and Stamina are full again.",
+    "say": "All healed. Get back out there.",
     "speaker": "Ranger Tove"
    }
   ],
   "outfitter": [
    {
-    "say": "Outfitter Post. My stock grows with every Strata Seal you earn.",
+    "say": "Outfitter Post. More Seals, more stock.",
     "speaker": "Outfitter Dee"
    },
    {
@@ -118,7 +94,7 @@
   ],
   "archive-pc": [
    {
-    "say": "The Field Station Archive terminal. Creatures beyond your party of six are stored here."
+    "say": "Archive terminal. Creatures beyond your party of six are stored here."
    },
    {
     "archive": true
@@ -136,29 +112,29 @@
   ],
   "need-starter": [
    {
-    "say": "Hold on! Wild creatures live in those ferns. Get a partner from Prof. Calder at the Field Station first.",
+    "say": "Stop! Get a partner from Prof. Calder at the Field Station first.",
     "speaker": "Ranger Tove"
    }
   ],
   "kid-town": [
    {
-    "say": "Reza says he will get all twelve Seals before anyone. He already ran up the trail!",
+    "say": "Reza already ran up the trail. Go beat him!",
     "speaker": "Kid",
     "ifNotFlag": "seal:1"
    },
    {
-    "say": "You got a Seal! Can I see? Whoa. It hums.",
+    "say": "You got a Seal! Awesome!",
     "speaker": "Kid",
     "ifFlag": "seal:1"
    },
    {
-    "say": "Did you know Stegosaurus lived about 80 million years before Tyrannosaurus? They never met.",
+    "say": "Stegosaurus lived about 80 million years before Tyrannosaurus. They never met.",
     "speaker": "Kid"
    }
   ],
   "elder-town": [
    {
-    "say": "I walked all twelve Trials when I was young. The trail does the teaching. Just keep following it.",
+    "say": "I beat all twelve Trials once. Keep walking, keep training, and you will too.",
     "speaker": "Fossil Hunter"
    }
   ],
@@ -169,14 +145,14 @@
     "ifNotFlag": "seal:11"
    },
    {
-    "say": "The Professor packed her warm coat and left in a hurry. She would not say where. I am minding the station.",
+    "say": "The Professor left in a hurry with her warm coat. She would not say where.",
     "speaker": "Assistant Ravi",
     "ifFlag": "seal:11"
    }
   ],
   "camp-guest": [
    {
-    "say": "Trainers wait all along the Morrison Trail. Beat every one and the Trial Gate at the end swings open.",
+    "say": "Beat every trainer on the trail and the Trial Gate opens.",
     "speaker": "Hiker"
    }
   ]

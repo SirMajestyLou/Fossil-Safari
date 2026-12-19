@@ -37,8 +37,8 @@ save('creatures/small.png', small);
 save('tiles.png', buildTileset()); save('mottle.png', buildMottle());
 { const fx = buildTileFx(); save('tilefx.png', fx.canvas); fs.writeFileSync(path.join(out, 'tiles.json'), JSON.stringify(fx.info)); }
 for (const [k, look] of Object.entries(LOOKS)) save(`chars/${k}.png`, charSheet(look));
-save('title.png', pixelate(titleBg(), 4, { step: 6, colors: 72 })); save('capsule.png', capsule());
-for (const k of BATTLE_KEYS) save(`battle-${k}.png`, pixelate(battleBackdrop(k), 4, { step: 6, colors: 56 }));
+save('title.png', pixelate(titleBg(), 2, { step: 6, colors: 96 })); save('capsule.png', capsule());
+for (const k of BATTLE_KEYS) save(`battle-${k}.png`, pixelate(battleBackdrop(k), 2, { step: 6, colors: 72 }));
 const f = buildFont(import.meta.dirname); fs.writeFileSync(path.join(out, 'font.xml'), f.xml);
 // two ink colours so text stays readable even in the Canvas renderer, where tinting is unavailable
 for (const [name, rgb] of [['font-light', [255, 250, 236]], ['font-dark', [43, 29, 18]]] as const) {

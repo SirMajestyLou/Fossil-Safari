@@ -341,7 +341,7 @@ export class Engine {
       case 'status': [392, 370, 392, 370].forEach((f, i) => tone('triangle', f, f, t + i * 0.065, 0.055, 0.19)); break;
       case 'statup': tone('triangle', 440, 880, t, 0.2, 0.17, 0.01); chime(81, t + 0.2, 0.14, 0.12); break;
       case 'statdown': tone('triangle', 660, 330, t, 0.24, 0.18, 0.01); break;
-      case 'rustle': nz('bandpass', 3400, 6200, 1, t, 0.07, 0.24, 0.015); nz('bandpass', 4600, 2900, 1, t + 0.085, 0.08, 0.17, 0.015); break;
+      case 'rustle': nz('bandpass', 3400, 6200, 1, t, 0.07, 0.09, 0.015); nz('bandpass', 4600, 2900, 1, t + 0.085, 0.08, 0.06, 0.015); break;
       case 'splash': nz('bandpass', 2600, 620, 0.9, t, 0.16, 0.32, 0.005); tone('sine', 480, 1020, t + 0.04, 0.07, 0.18); break;
       case 'save': run([79, 84, 88], 0.09, 0.16, 0.24); this.duck(500, 0.6); break;
       case 'seal': run([74, 81, 86], 0.08, 0.17, 0.14); for (const m of [86, 90, 93]) chime(m, t + 0.28, 0.12, 0.55, 0.6); nz('highpass', 7000, 9000, 0.7, t + 0.28, 0.5, 0.03, 0.02); this.duck(1500, 0.35); break;

@@ -182,8 +182,6 @@ export class OverworldScene extends Phaser.Scene {
    *  Drawn in screen space above the tree crowns and below every panel; all of it is removed with the map. */
   private ambience() {
     if (this.mapProps.indoor) return; ensureFx(this);
-    for (let i = 0; i < 2; i++) { const c = this.add.ellipse(-90, 30 + i * 70, 150 + i * 40, 46 + i * 10, 0x10202a, 0.07).setScrollFactor(0).setDepth(94); this.layers.push(c);
-      this.tweens.add({ targets: c, x: W + 110, duration: 52000 + i * 17000, delay: i * 9000, repeat: -1 }); }
     const kind: Record<string, [string, number, number, number, number, number]> = { // shape, tint, count, fall speed, sideways drift, alpha
       mammoth: ['dot', 0xffffff, 26, 26, -10, 0.85], redbed: ['dot', 0xe8c090, 12, 4, 34, 0.5], dunewater: ['dot', 0xf0deb0, 12, 4, 30, 0.5], coalmire: ['puff', 0xd8f0a0, 10, -6, 6, 0.55],
       lancebank: ['leaf', 0xb8d86a, 9, 14, 16, 0.8], oilshale: ['leaf', 0x8fc86a, 9, 12, 14, 0.8], ferns: ['leaf', 0x9fd070, 6, 12, 14, 0.7], coast: ['spark', 0xffffff, 7, 0, 0, 0.7], cambria: ['spark', 0xffffff, 8, 0, 0, 0.7], devonia: ['spark', 0xffffff, 8, 0, 0, 0.7] };

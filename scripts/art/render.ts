@@ -69,7 +69,7 @@ export function speciesSprite(id: string, st: number, size: number) {
   light(big);
   const lined = contour(big, size * SS / 256 * 0.9, '#1b130e', 0.22);
   const out = createCanvas(size, size), o = out.getContext('2d'); o.imageSmoothingEnabled = true; o.imageSmoothingQuality = 'high'; o.drawImage(lined as never, 0, 0, size, size);
-  return pixelate(out, Number(process.env.CPIX ?? 2), { step: 6, dark: 50, colors: 32 }); // realistic drawing, then a crisp pixel finish (the player picked "Realistic but pixel art")
+  return pixelate(out, Number(process.env.CPIX ?? 1), { step: 6, dark: 50, colors: 48 }); // realistic drawing, then a crisp pixel finish (the player picked "Realistic but pixel art")
 }
 /** High-quality reduction of a frame (repeated halving), for the small-icon atlas. */
 export function shrink(c: Canvas, size: number) {

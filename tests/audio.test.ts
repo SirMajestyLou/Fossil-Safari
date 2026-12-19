@@ -53,7 +53,7 @@ describe('song specs', () => {
       for (const p of [...s.kicks, ...s.snares, ...s.hats]) expect(p, `${id} drums "${p}"`).toMatch(/^[xor.]{16}$/);
       for (const p of s.bass) expect(p, `${id} bass "${p}"`).toMatch(/^[xholuaXHOLU._]{16}$/);
       expect(s.hook.length).toBeGreaterThanOrEqual(2); expect(parseBars(s.hook).length).toBeGreaterThan(3);
-      if (s.style === 'lofi') { expect(s.bpm, id).toBeGreaterThanOrEqual(70); expect(s.bpm, id).toBeLessThanOrEqual(90); expect(s.answer).toHaveLength(2); }
+      if (s.style === 'lofi') { expect(s.bpm, id).toBeGreaterThanOrEqual(70); expect(s.bpm, id).toBeLessThanOrEqual(['battle', 'trainer', 'trial', 'final'].includes(id) ? 110 : 90); expect(s.answer).toHaveLength(2); }
       if (s.style === 'phonk') { expect(s.bpm, id).toBeGreaterThanOrEqual(105); expect(s.bpm, id).toBeLessThanOrEqual(130); expect(s.lead).toBe('cowbell'); expect(s.scale[2] - s.scale[0], `${id} is minor`).toBe(3); }
       for (const c of s.comp) for (const [st, l] of c) { expect(st).toBeLessThan(16); expect(l).toBeGreaterThan(0); }
     }
@@ -151,10 +151,10 @@ describe('stings', () => {
     run(ctx, e, 40 + ms / 1000 - 0.3, 60); expect(e.stats().song?.id).toBe('town'); expect(e.id).toBe('town');
     const back = steps.filter(x => x.t > 41 && x.id === 'town'); expect(back[0].pass).toBe(left.pass); expect([left.bar + 1, left.bar + 2]).toContain(back[0].bar); expect(back[0].sec).not.toBe('intro');
   });
-  it('a battle song comes back on a new pass with a short lead-in, not the long intro', () => {
+  it('a battle song is soft lo-fi (no cowbell) and comes back after another song', () => {
     const { ctx, e } = boot(); const steps: TraceStep[] = []; e.trace = x => steps.push(x);
-    e.play('battle'); run(ctx, e, 0, 20); expect(steps[0].sec).toBe('intro2'); e.play('town'); run(ctx, e, 20, 30); e.play('battle'); run(ctx, e, 30, 50);
-    const again = steps.filter(x => x.t > 30 && x.id === 'battle'); expect(again[0].pass).toBe(1); expect(again[0].sec).toBe('intro2'); expect(again.some(x => x.sec.startsWith('drop') || x.sec === 'B')).toBe(true);
+    e.play('battle'); run(ctx, e, 0, 20); expect(SONGS.battle.style).toBe('lofi'); for (const id of ['battle', 'trainer', 'trial', 'final']) expect([SONGS[id].lead, SONGS[id].lead2, SONGS[id].arp]).not.toContain('cowbell'); e.play('town'); run(ctx, e, 20, 30); e.play('battle'); run(ctx, e, 30, 50);
+    const again = steps.filter(x => x.t > 30 && x.id === 'battle'); expect(again.length).toBeGreaterThan(0);
   });
 });
 

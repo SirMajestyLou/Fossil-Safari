@@ -86,20 +86,20 @@ export function buildWorld({ creatures, enc, trainers, dialogue, errors, facts }
     S[`${wid}-after`] = [say(W.after, wname), say(W.fact, wname)];
     // what the Warden says once the Seal is in your hand: the true fact, then where the story goes next
     const next: Step[] = [say(W.fact, wname)]; const opened = openedBy(t.n), nt = TRIALS[t.n];
-    if (t.n === 6) next.push(say('Prof. Calder called on the radio. The next trouble is back home: the gate to the Sundance Coast, by the Morrison ferry dock, has opened for you.', wname));
-    else if (opened) next.push(say(`The rift ferry will sail to ${opened.name} for you now. ${nt.wardenTitle} ${nt.warden} keeps the next layer.`, wname));
-    else if (nt) next.push(say(`The gate behind my hall is open for you now. Beyond it lies ${nt.place}, and the ${nt.seal}.`, wname));
+    if (t.n === 6) next.push(say('Next stop is back home: the Sundance Coast gate by the Morrison ferry dock is open.', wname));
+    else if (opened) next.push(say(`The ferry now sails to ${opened.name}. ${nt.wardenTitle} ${nt.warden} is next. Go get it.`, wname));
+    else if (nt) next.push(say(`The gate behind my hall is open. Next: ${nt.place} and the ${nt.seal}.`, wname));
     S[`seal-${t.n}`] = next;
-    S[`sealstone-${t.n}`] = [{ ...say(`A Seal Stone. The ${t.seal} rested here until a ranger earned it. The stone is warm, and the air around it is still.`), ifFlag: `seal:${t.n}` }, { ...say(`A Seal Stone. The ${t.seal} glows inside it. Only ${wname} can award it.`), ifNotFlag: `seal:${t.n}` }];
+    S[`sealstone-${t.n}`] = [{ ...say(`Seal Stone. You earned the ${t.seal} here.`), ifFlag: `seal:${t.n}` }, { ...say(`Seal Stone. Beat ${wname} to earn the ${t.seal}.`), ifNotFlag: `seal:${t.n}` }];
     S[`hall-sign-${t.n}`] = [say(`STRATA TRIAL ${t.n} of 12. ${wname}. Seal: the ${t.seal}.`)];
     // ----- the trail's own people and signs -----
     const first = TRIALS.find(x => x.island === t.island)!.n === t.n, F = facts?.[t.island];
     S[`sign-${t.trail}`] = [say(first && F?.sign ? F.sign : cast.sign)];
     S[`arrive-${t.trail}`] = [...cast.arrival.map(([who, line]) => say(line, who)), { setFlag: `arrived:${t.trail}` }];
-    S[`medic-${t.trail}`] = [say(cast.medic.line, `Medic ${cast.medic.name}`), { heal: true }, say('All rested. If your team gets worn out, you will wake up right here.', `Medic ${cast.medic.name}`)];
+    S[`medic-${t.trail}`] = [say(cast.medic.line, `Medic ${cast.medic.name}`), { heal: true }, say('All healed. If your team goes down, you wake up here.', `Medic ${cast.medic.name}`)];
     if (cast.ranger) {
-      S[`ranger-${t.trail}`] = [say(cast.ranger.line, `Ranger ${cast.ranger.name}`), { heal: true }, say('All rested. Their Vitality and Stamina are full again.', `Ranger ${cast.ranger.name}`)];
-      S[`shop-${t.trail}`] = [say('Outfitter Post. My stock grows with every Strata Seal you earn.', `Outfitter ${cast.outfitter}`), { shop: SHOP }];
+      S[`ranger-${t.trail}`] = [say(cast.ranger.line, `Ranger ${cast.ranger.name}`), { heal: true }, say('All healed. Get back out there.', `Ranger ${cast.ranger.name}`)];
+      S[`shop-${t.trail}`] = [say('Outfitter Post. More Seals, more stock.', `Outfitter ${cast.outfitter}`), { shop: SHOP }];
     }
     const k0 = TRIALS.filter(x => x.island === t.island && x.n < t.n).length * cast.locals.length;
     cast.locals.forEach((l, i) => { S[`local-${t.trail}-${i}`] = [say(F?.facts?.length ? F.facts[(k0 + i) % F.facts.length] : l.line, l.name)]; });
@@ -107,9 +107,9 @@ export function buildWorld({ creatures, enc, trainers, dialogue, errors, facts }
     // four ranger supply caches per trail, tucked into side pockets; what is inside grows with the journey
     const tier = t.n <= 2 ? 0 : t.n <= 5 ? 1 : t.n <= 8 ? 2 : 3;
     const loot: [string, number][] = [[['amber-capsule', 'resin-capsule', 'copal-capsule', 'deep-amber-capsule'][tier], tier < 2 ? 3 : 2], [['fern-poultice', 'cycad-salve', 'horsetail-tonic', 'ginkgo-draught'][tier], tier < 2 ? 3 : 2], ['spring-flask', 2], ['reviving-root', tier < 2 ? 1 : 2]]; // four caches a trail since 0.4.0 (the player asked for more to find)
-    loot.forEach(([item, count], i) => { const f = `cache:${t.trail}:${i}`; S[`cache-${t.trail}-${i}`] = [{ ...say('The ranger supply cache is empty now.'), ifFlag: f }, { ...say('A ranger supply cache! A note says: "For whoever walks the trail. Take what you need."'), ifNotFlag: f }, { give: item, count, ifNotFlag: f }, { setFlag: f }]; });
+    loot.forEach(([item, count], i) => { const f = `cache:${t.trail}:${i}`; S[`cache-${t.trail}-${i}`] = [{ ...say('The cache is empty.'), ifFlag: f }, { ...say('A ranger supply cache!'), ifNotFlag: f }, { give: item, count, ifNotFlag: f }, { setFlag: f }]; });
   }
-  for (const i of ISLANDS) S[`ferry-${i.id}`] = [say(i.id === 'marrow' ? 'All aboard the rift ferry! Where to, ranger?' : 'Back aboard? The Rift is calm enough to cross. Where to?', 'Captain Ode'), { ferry: true }];
+  for (const i of ISLANDS) S[`ferry-${i.id}`] = [say('Rift ferry. Where to, ranger?', 'Captain Ode'), { ferry: true }];
 
   // ----- Reza, the rival: his partner (the one that beats your starter) plus the pick of the trail -----
   const rival = (id: string, n: number, extra: number) => {
@@ -120,28 +120,27 @@ export function buildWorld({ creatures, enc, trainers, dialogue, errors, facts }
   rival('rival-2', 3, 1); rival('rival-3', 6, 2); rival('rival-4', 9, 3);
   const R = 'Reza';
   Object.assign(S, {
-    'rival-2-intro': [say('{player}! Wait up! I chased a stray across the Rift. A Jurassic flyer, on a Devonian reef!', R), say('It slipped home again. But I have been training the whole way. Battle me!', R)],
-    'rival-2-lose': [say('Still ahead of me. Not for long!', R), say('The Rift is fraying faster. The Professor sounded worried on the radio. We should both hurry.', R)],
-    'rival-2-win': [say('Ha! Told you I trained. Patch up and catch me if you can.', R)],
-    'rival-2-after': [say('Go on, get the Reef Seal. I already have a plan to pass you.', R)],
-    'rival-3-intro': [say('Six Trials! I am right behind you, {player}. Or in front. Let us find out!', R)],
-    'rival-3-lose': [say('Okay. Okay! You are good. I can say that. Once.', R), say('Hey. The Wardens whisper about a twelfth hall with no Warden in it. Strange, right?', R)],
-    'rival-3-win': [say('Yes! Finally! Do not worry, I will wait for you at the next one.', R)],
-    'rival-3-after': [say('A hall with no Warden. Who gives out its Seal, then?', R)],
-    'rival-4-intro': [say('I stopped racing you, you know. Somewhere back around the first flowers.', R), say('Now I only want to see how strong we both got. Ready?', R)],
-    'rival-4-lose': [say('Ha! That was our best one yet.', R), say('Go and get the Crown Seal. I will catch up. I always do.', R)],
-    'rival-4-win': [say('I won? I WON! Okay, go and heal. You still have to beat Regina, not me.', R)],
+    'rival-2-intro': [say('{player}! I have trained the whole way here. Battle me!', R)],
+    'rival-2-lose': [say('Still ahead of me. Not for long! The Rift is getting worse, so hurry.', R)],
+    'rival-2-win': [say('Told you I trained. Catch me if you can.', R)],
+    'rival-2-after': [say('Go get the Reef Seal. I will pass you soon.', R)],
+    'rival-3-intro': [say('Six Trials down! Let us see who is really ahead, {player}.', R)],
+    'rival-3-lose': [say('Okay, you are good. They say the twelfth hall has no Warden. Strange.', R)],
+    'rival-3-win': [say('Yes! Finally! I will wait for you at the next one.', R)],
+    'rival-3-after': [say('A hall with no Warden. Who gives out its Seal?', R)],
+    'rival-4-intro': [say('I stopped racing you a while ago. Now I just want to see how strong we both are. Ready?', R)],
+    'rival-4-lose': [say('Our best fight yet. Go get the Crown Seal.', R)],
+    'rival-4-win': [say('I WON! Go heal. You still have to beat Regina.', R)],
     'rival-4-after': [say('See you on the ice, {player}.', R)],
-    'reza-gift': [{ ...say('Oh. It is you. I... bought too many of these. Take some.', R), ifNotFlag: 'reza-gift' }, { give: 'reviving-root', count: 2, ifNotFlag: 'reza-gift' }, { ...say('That was not me being nice. I just want a fair race.', R), ifNotFlag: 'reza-gift' }, { ...say('Sol is tough. Bring something that can take a hit.', R), ifFlag: 'reza-gift' }, { setFlag: 'reza-gift' }],
-    'reza-fire': [{ ...say('You look frozen. Sit down, I have a fire going.', R), ifNotFlag: 'rift-mended' }, { heal: true, ifNotFlag: 'rift-mended' }, { ...say('Take these too.', R), ifNotFlag: 'reza-fire' }, { give: 'ginkgo-draught', count: 3, ifNotFlag: 'reza-fire' },
-      { ...say('Whatever is in that hall, you should be the one to open the door. I will be right behind you. Go!', R), ifNotFlag: 'rift-mended' }, { setFlag: 'reza-fire' }],
-    'reza-warden': [say('Warden Reza of the Ice Age. Can you believe it? I am still learning where everything is.', 'Warden Reza'), say('Thanks for the race, {player}. I would not be standing here without it.', 'Warden Reza')],
-    // the ending, played in the twelfth hall after the last Seal
-    'ending': [say('The twelve Seals ring like bells. Out over the water the shimmer goes still.'), say('The Rift is mended.'),
-      say('Mended does not mean closed, {player}. The islands stay. Every creature stays safe in its own time, and nothing will stray again.', 'Prof. Calder'),
-      say('I missed it?! I ran the whole pass!', R), say('You missed nothing, Reza. This hall needs a Warden, and I am ready to go back to my books.', 'Prof. Calder'),
-      say('You raced a champion across all of time and never once gave up. Will you keep the Ice Age steady?', 'Prof. Calder'), say('Me? A Warden? Yes. YES!', R),
-      say('And you, {player}. Rift Keeper is a new job: you look after all twelve layers now. You could start by filling that Field Journal.', 'Prof. Calder'), { setFlag: 'rift-mended' }],
+    'reza-gift': [{ ...say('I bought too many of these. Take some.', R), ifNotFlag: 'reza-gift' }, { give: 'reviving-root', count: 2, ifNotFlag: 'reza-gift' }, { ...say('Sol is tough. Bring something that can take a hit.', R), ifFlag: 'reza-gift' }, { setFlag: 'reza-gift' }],
+    'reza-fire': [{ ...say('You look frozen. Sit by my fire.', R), ifNotFlag: 'rift-mended' }, { heal: true, ifNotFlag: 'rift-mended' }, { ...say('Take these too.', R), ifNotFlag: 'reza-fire' }, { give: 'ginkgo-draught', count: 3, ifNotFlag: 'reza-fire' },
+      { ...say('You should be the one to open that hall. Go finish it!', R), ifNotFlag: 'rift-mended' }, { setFlag: 'reza-fire' }],
+    'reza-warden': [say('Warden Reza of the Ice Age. Thanks for the race, {player}. It made me who I am.', 'Warden Reza')],
+    // The ending: the Rift is mended, Reza takes the twelfth hall, the player becomes Rift Keeper.
+    'ending': [say('The twelve Seals ring out. The Rift is mended.'),
+      say('Every creature is safe in its own time. You did that, {player}.', 'Prof. Calder'),
+      say('I missed it?! I ran the whole pass!', R), say('This hall needs a Warden, Reza. You never gave up once. It is yours.', 'Prof. Calder'), say('Me? A Warden? YES!', R),
+      say('And you, {player}, are the Rift Keeper. All twelve layers are yours to protect. Now go fill that Field Journal.', 'Prof. Calder'), { setFlag: 'rift-mended' }],
     'gate-coast': [say('This gate leads to the Sundance Coast and the Grand Trial.')],
     'dock-ranger': [say('Long walk back to town, isn\'t it? I keep a kit by the dock. Let me see your team.', 'Ranger Tove'), { heal: true }, say('All rested. Safe crossing!', 'Ranger Tove')],
   });

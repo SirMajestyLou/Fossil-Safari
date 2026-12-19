@@ -2,7 +2,7 @@
 // In tiles.png every tile sits in a 68px pitch: 64px of art plus its own edge pixels repeated 2px outward (margin 2, spacing 4),
 // so linear filtering can never pull in a neighbour. The game reads names, families and effect frames from tiles.json.
 import { pixelate } from './pixel';
-const PIX = Number(process.env.PIX ?? 4);
+const PIX = Number(process.env.PIX ?? 2);
 import { S, canvas, unitCanvas, extrude, paint, fbm, ramp3, rng, mix, dk, lt, rgba, rgb, smooth, clamp, TAU, ellipse, polygon, rect, rrect, rrectPath, line, curve, lin, rad, shadow, blob, form, blade, frond, stone, plank, Path2D, type Ctx, type Canvas } from './smooth';
 import { STAMP_ART } from './stamps';
 
