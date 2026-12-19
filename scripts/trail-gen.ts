@@ -298,9 +298,11 @@ export function genTrail(sp: TrailSpec): Built {
     if (best) m.stamp('ship', best.x, best.y); }
   for (let n = 0, tries = 0; n < 2 && tries < 900; tries++) { const x = ri(3, W - 6), y = ri(3, H - 5); if (!isolated(x, y, 3, 2)) continue; let clear = true; for (let dy = -1; dy < 2 && clear; dy++) for (let dx = 0; dx < 3; dx++) if (show[I(x + dx, y + dy)] || m.above[I(x + dx, y + dy)]) clear = false; if (!clear) continue; for (let dy = 0; dy < 2; dy++) for (let dx = 0; dx < 3; dx++) KR[I(x + dx, y + dy)] = ROCKS; m.stamp('wreck', x, y); n++; }
   if (!cold && T.trees.includes('palm')) for (let n = 0, tries = 0; n < (W * H) / 150 && tries < 1500; tries++) { const x = ri(2, W - 4), y = ri(4, H - 3); if (!isolated(x, y, 2, 1) || !crownFree(x, y)) continue; let hides = false; for (let dy = 1; dy <= 2; dy++) for (let dx = 0; dx < 2; dx++) if (show[I(x + dx, y - dy)]) hides = true; if (hides) continue; KR[I(x, y)] = KR[I(x + 1, y)] = ROCKS; m.stamp('palm', x, y - 2); n++; }
-  const clutter = ['barrel', 'cannon', 'anchor', 'jolly', 'crate', 'barrel'];
+  const clutter = ['barrel', 'bones', 'cannon', 'anchor', 'skull', 'jolly', 'crate', 'bones'];
   for (let n = 0, tries = 0; n < (W * H) / 260 && tries < 900; tries++) { const x = ri(2, W - 3), y = ri(2, H - 3); if (!isolated(x, y, 1, 1)) continue; let near = false; for (let dy = -3; dy <= 3 && !near; dy++) for (let dx = -3; dx <= 3; dx++) if (inb(x + dx, y + dy) && (KR[I(x + dx, y + dy)] === PATH || KR[I(x + dx, y + dy)] === DOCK)) { near = true; break; } if (!near) continue; KR[I(x, y)] = ROCKS; m.set(x, y, clutter[n % clutter.length], 'decor'); n++; }
   // beach litter that can be walked over: shells and starfish on bare sand
+  // 0.8.0: scarlet flowers on open ground of every warm island
+  if (!cold) for (let n = 0, tries = 0; n < (W * H) / 40 && tries < 3000; tries++) { const x = ri(2, W - 3), y = ri(2, H - 3), i = I(x, y); if (KR[i] !== OPEN || zone[i] || m.decor[i] || npcAt[i]) continue; m.set(x, y, 'redflower', 'decor'); n++; }
   if (T.soil[0].startsWith('sand')) for (let n = 0, tries = 0; n < (W * H) / 70 && tries < 2000; tries++) { const x = ri(2, W - 3), y = ri(2, H - 3), i = I(x, y); if (KR[i] !== OPEN || zone[i] || m.decor[i] || npcAt[i]) continue; m.set(x, y, n % 3 ? 'shells' : 'starfish', 'decor'); n++; }
   for (const p of startWarps) keep(p.x, p.y);
   m.props.spawnX = entry.x; m.props.spawnY = entry.y; if (dock) { m.props.dockX = dock.x; m.props.dockY = dock.y; }

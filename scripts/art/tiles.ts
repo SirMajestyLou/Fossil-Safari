@@ -17,10 +17,10 @@ export const SINGLES = ['blank', 'ground1', 'ground2', 'ground3', 'path', 'path2
   'shallows', 'shallows2', 'reef', 'reef2', 'mat', 'mat2', 'turf', 'turf2', 'scrub', 'scrub2', 'tuft', 'tuft2', 'flowers', 'flowers2', 'tundra', 'tundra2', 'drift', 'drift2',
   'stromatolite', 'boulder', 'ice-rock', 'tent',
   'gate', 'bridge', 'bridge2', 'cliff', 'cliff2', 'stairs', 'banner', 'statue', 'torch', 'flag', 'seal-stone', 'arena', 'arena2',
-  'chest', 'cannon', 'anchor', 'jolly', 'shells', 'starfish', 'bush', 'bush2', 'sapling', 'bush3', 'thick1', 'thick2', 'frost1', 'frost2'] as const;
+  'chest', 'cannon', 'anchor', 'jolly', 'shells', 'starfish', 'bush', 'bush2', 'sapling', 'bush3', 'thick1', 'thick2', 'frost1', 'frost2', 'bones', 'skull', 'redflower'] as const;
 export const COLLIDE = new Set(['water', 'water-n', 'water-s', 'water-w', 'water-e', 'water-nw', 'water-ne', 'water-sw', 'water-se', 'rock', 'cycad', 'fence', 'sign', 'lamp', 'barrel', 'crate', 'log', 'block',
   'wall', 'wall-window', 'counter', 'bookshelf', 'table', 'fossil-display', 'heal-station', 'archive', 'plant-pot', 'hatchling-bench', 'wall-shelf', 'stromatolite', 'boulder', 'ice-rock', 'tent',
-  'gate', 'cliff', 'cliff2', 'banner', 'statue', 'torch', 'flag', 'seal-stone', 'chest', 'cannon', 'anchor', 'jolly', 'bush', 'bush2', 'sapling', 'bush3']);
+  'gate', 'cliff', 'cliff2', 'banner', 'statue', 'torch', 'flag', 'seal-stone', 'chest', 'cannon', 'anchor', 'jolly', 'bush', 'bush2', 'sapling', 'bush3', 'bones', 'skull']);
 // stamps: name -> [w, h, collide mask rows ('#' collide, '.' walk, 'A' above-player/no collide), door cell]
 export const STAMPS: Record<string, { w: number; h: number; mask: string[]; door?: [number, number] }> = {
   // Buildings stand one row taller than their footprint (0.4.0): the extra top row is roof that people walk behind.
@@ -68,7 +68,7 @@ export const FAMILY: Record<string, Fam> = {}; for (const n of SINGLES) { const 
 export const TALL = ['fern', 'fern2', 'turf', 'turf2', 'scrub', 'scrub2', 'tuft', 'tuft2', 'flowers', 'flowers2', 'tundra', 'tundra2', 'drift', 'drift2', 'reef', 'reef2', 'mat', 'mat2'];
 export const WET = ['shallows', 'shallows2', 'marsh', 'marsh2', 'mud'];
 /** Tiles with a see-through background. On the ground layer the game slides the nearest plain ground under them. */
-export const ALPHA = ['blank', 'rock', 'cycad', 'fence', 'sign', 'lamp', 'barrel', 'crate', 'log', 'block', 'stromatolite', 'boulder', 'ice-rock', 'tent', 'gate', 'banner', 'statue', 'torch', 'flag', 'seal-stone', 'chest', 'cannon', 'anchor', 'jolly', 'shells', 'starfish', 'bush', 'bush2', 'sapling', 'bush3',
+export const ALPHA = ['blank', 'rock', 'cycad', 'fence', 'sign', 'lamp', 'barrel', 'crate', 'log', 'block', 'stromatolite', 'boulder', 'ice-rock', 'tent', 'gate', 'banner', 'statue', 'torch', 'flag', 'seal-stone', 'chest', 'cannon', 'anchor', 'jolly', 'shells', 'starfish', 'bush', 'bush2', 'sapling', 'bush3', 'bones', 'skull', 'redflower',
   'table', 'fossil-display', 'heal-station', 'archive', 'plant-pot', 'hatchling-bench', 'rug', 'exit-mat'];
 /** Plain floors that may be used as that underlay. */
 const BASE = new Set<string>([...SINGLES.filter(n => /^(ground|sand|peat|red|snow|shale)\d$|^path2?$/.test(n)), 'floor-wood', 'floor-stone', 'arena', 'arena2']);
@@ -80,18 +80,18 @@ const SOIL: Record<string, { c: [string, string, string]; f: number; k: number; 
   frost: { c: ['#8ea4bc', '#a3b7cb', '#b9c9d9'], f: 3, k: 0.9, grain: 0.03, seed: 167 },
   thicket: { c: ['#255a30', '#2f6b36', '#3d7f3f'], f: 3, k: 1.0, grain: 0.05, seed: 23 },
   marsh: { c: ['#4b5f38', '#5f7440', '#74894b'], f: 3, k: 1.0, grain: 0.05, seed: 31 },
-  sand: { c: ['#e0cb94', '#efdfb0', '#faf0cc'], f: 3, k: 0.9, grain: 0.06, seed: 41 },
+  sand: { c: ['#e4bf86', '#f2d8a4', '#fbeac4'], f: 3, k: 0.9, grain: 0.06, seed: 41 },
   peat: { c: ['#463e29', '#5a5036', '#6f6442'], f: 4, k: 1.0, grain: 0.07, seed: 53 },
   red: { c: ['#ae6843', '#c88056', '#db9a6e'], f: 3, k: 1.0, grain: 0.06, seed: 61 },
   snow: { c: ['#dbe5ef', '#edf3f7', '#fbfdff'], f: 2, k: 0.8, grain: 0.02, seed: 71 },
   shale: { c: ['#74756b', '#8d8e83', '#a4a59a'], f: 3, k: 0.9, grain: 0.06, seed: 83 },
-  path: { c: ['#c7aa76', '#dbc190', '#ead6ab'], f: 4, k: 0.8, grain: 0.07, seed: 97 },
+  path: { c: ['#c06a3c', '#dc8a52', '#f0aa72'], f: 4, k: 0.8, grain: 0.07, seed: 97 },
   mud: { c: ['#6b573e', '#7a6445', '#8a7352'], f: 3, k: 0.8, grain: 0.05, seed: 101 },
-  shallows: { c: ['#58cfc8', '#7fe0d4', '#a8eedd'], f: 2, k: 0.9, grain: 0.015, seed: 113 },
-  water: { c: ['#1c97bd', '#27abcb', '#43c0d6'], f: 2, k: 0.6, grain: 0.015, seed: 127 },
+  shallows: { c: ['#4fd0bc', '#7fe4d0', '#b4f2e0'], f: 2, k: 0.9, grain: 0.015, seed: 113 },
+  water: { c: ['#0f8fa0', '#1cb0ae', '#4fd0c0'], f: 2, k: 0.6, grain: 0.015, seed: 127 },
   wood: { c: ['#9a6a3e', '#b17c49', '#c48f58'], f: 4, k: 0.5, grain: 0.04, seed: 131 },
   stone: { c: ['#b9ae93', '#cdc3a9', '#ddd5be'], f: 4, k: 0.6, grain: 0.05, seed: 139 },
-  cliff: { c: ['#6b5a4a', '#857261', '#9c8a78'], f: 3, k: 1.0, grain: 0.06, seed: 149 },
+  cliff: { c: ['#8a3422', '#bd5530', '#e08a52'], f: 3, k: 1.0, grain: 0.06, seed: 149 },
   arena: { c: ['#a79c86', '#bdb39c', '#d0c7b2'], f: 4, k: 0.6, grain: 0.05, seed: 151 },
 };
 const hashN = (s: string) => { let h = 7; for (const ch of s) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h; };
@@ -151,14 +151,23 @@ function detail(g: Ctx, fam: string, seed: number) {
     case 'shale': for (let i = 0; i < 12; i++) { const x = R(1.2, 14.8), y = R(1.2, 14.8); ellipse(g, x, y, R(0.25, 0.55), 0.2, i % 2 ? 'rgba(50,50,46,0.5)' : 'rgba(226,226,212,0.5)'); }
       for (let i = 0; i < 4; i++) { const y = 2.2 + i * 3.4 + R(-0.5, 0.5), x = R(1.2, 5); curve(g, 'rgba(60,60,54,0.4)', 0.22, x, y, x + 4, y + R(-0.4, 0.4), x + R(7, 9.5), y); curve(g, 'rgba(220,220,205,0.35)', 0.16, x, y + 0.3, x + 4, y + 0.4, x + 8, y + 0.3); }
       for (let i = 0; i < 2; i++) polygon(g, 'rgba(70,70,62,0.45)', ...((x, y) => [x, y, x + 1.3, y - 0.4, x + 1.7, y + 0.5, x + 0.4, y + 0.8])(R(2, 12), R(2, 13))); break;
-    case 'path': for (let i = 0; i < 9; i++) { const x = R(1.5, 14.5), y = R(1.5, 14.5); ellipse(g, x, y, R(0.2, 0.45), 0.2, i % 2 ? 'rgba(120,92,52,0.45)' : 'rgba(255,244,212,0.55)'); }
-      for (let i = 0; i < 4; i++) pebble(g, R(2, 14), R(2, 14), R(0.3, 0.6), ['#a89c88', '#c9bda4', '#948a78'][i % 3]);
-      for (let i = 0; i < 3; i++) { const x = R(3, 13), y = R(3, 13), s = R(1.2, 2.2); ellipse(g, x, y, s, s * 0.5, rad(g, x, y, s, 0, 'rgba(150,120,70,0.18)', 1, 'rgba(150,120,70,0)')); } break;
+    case 'path': { // 0.8.0: sun-baked sandstone flags split by cracks. Cracks leave every tile at the same eight points, so the paving runs on from tile to tile.
+      const J = [[R(4, 6.6), R(4, 6.6)], [R(9.4, 12), R(4, 6.6)], [R(4, 6.6), R(9.4, 12)], [R(9.4, 12), R(9.4, 12)]];
+      const segs: number[][] = [[0, 5, ...J[0]], [5, 0, ...J[0]], [11, 0, ...J[1]], [16, 5, ...J[1]], [0, 11, ...J[2]], [5, 16, ...J[2]], [16, 11, ...J[3]], [11, 16, ...J[3]], [...J[0], ...J[1]], [...J[0], ...J[2]], [...J[1], ...J[3]], [...J[2], ...J[3]]];
+      for (let i = 0; i < 5; i++) { const x = R(2.5, 13.5), y = R(2.5, 13.5), w = R(1.6, 2.8); ellipse(g, x, y, w, w * 0.7, rad(g, x, y, w, 0, i % 2 ? 'rgba(255,206,150,0.4)' : 'rgba(150,62,30,0.22)', 1, i % 2 ? 'rgba(255,206,150,0)' : 'rgba(150,62,30,0)')); }
+      for (const [x0, y0, x1, y1] of segs) { const mx = (x0 + x1) / 2 + R(-0.7, 0.7), my = (y0 + y1) / 2 + R(-0.7, 0.7); curve(g, 'rgba(255,214,160,0.6)', 0.26, x0 + 0.3, y0 + 0.35, mx + 0.3, my + 0.35, x1 + 0.3, y1 + 0.35); curve(g, 'rgba(112,42,22,0.8)', 0.36, x0, y0, mx, my, x1, y1); }
+      for (let i = 0; i < 4; i++) { const x = R(2, 13), y = R(2, 13); line(g, 'rgba(112,42,22,0.5)', 0.2, x, y, x + R(-1.2, 1.2), y + R(0.6, 1.6)); }
+      for (let i = 0; i < 8; i++) { const x = R(1.5, 14.5), y = R(1.5, 14.5); ellipse(g, x, y, R(0.2, 0.4), 0.2, i % 2 ? 'rgba(120,52,28,0.5)' : 'rgba(255,232,196,0.6)'); }
+      for (let i = 0; i < 2; i++) pebble(g, R(2, 14), R(2, 14), R(0.3, 0.55), i ? '#c98a5c' : '#a8603c'); break; }
     case 'mud': for (let i = 0; i < 3; i++) { const x = R(3, 13), y = R(3, 13), w = R(1.2, 2); ellipse(g, x, y, w, w * 0.4, rad(g, x, y, w, 0, 'rgba(240,228,200,0.16)', 1, 'rgba(240,228,200,0)')); } break;
-    case 'shallows': for (let i = 0; i < 4; i++) { const x = R(2, 9), y = R(2.5, 13.5); curve(g, 'rgba(235,255,250,0.55)', 0.28, x, y, x + 2.2, y - 0.7, x + R(3.5, 5), y); }
-      for (let i = 0; i < 3; i++) ellipse(g, R(2.5, 13.5), R(2.5, 13.5), R(0.5, 0.9), 0.35, 'rgba(214,196,140,0.5)'); break;
-    case 'water': for (let i = 0; i < 4; i++) { const y = 2.4 + i * 3.7 + R(-0.7, 0.7), x = R(0.8, 6.5), w = R(4, 7.5); curve(g, 'rgba(12,92,128,0.42)', 0.42, x, y + 0.5, x + w / 2, y - 0.5, x + w, y + 0.5); curve(g, 'rgba(190,244,250,0.6)', 0.26, x + 0.5, y, x + w / 2, y - 1, x + w - 0.5, y); }
-      for (let i = 0; i < 3; i++) ellipse(g, R(2, 14), R(2, 14), 0.3, 0.16, 'rgba(255,255,255,0.75)'); break; // glints are separate frames that the game fades in and out over the water
+    case 'shallows': { // pale stone terraces just under clear water
+      for (let i = 0; i < 4; i++) { const x = R(3.2, 12.8), y = R(3.2, 12.8), w = R(1.8, 2.8), p = blob(x, y, w, w * 0.72, seed + i * 17, 0.16, 9); g.fillStyle = 'rgba(206,244,214,0.55)'; g.fill(p); g.strokeStyle = 'rgba(252,240,186,0.85)'; g.lineWidth = 0.3; g.stroke(p); curve(g, 'rgba(20,120,120,0.35)', 0.24, x - w * 0.8, y + w * 0.62, x, y + w * 0.9, x + w * 0.8, y + w * 0.62); }
+      for (let i = 0; i < 3; i++) { const x = R(2, 9), y = R(2.5, 13.5); curve(g, 'rgba(240,255,250,0.6)', 0.24, x, y, x + 2.2, y - 0.7, x + R(3.5, 5), y); } break; }
+    case 'water': { // deep turquoise with sunken stone plates and a net of light
+      for (let i = 0; i < 3; i++) { const x = R(3.4, 12.6), y = R(3.4, 12.6), w = R(1.7, 2.7), p = blob(x, y, w, w * 0.7, seed + i * 13, 0.16, 9); g.fillStyle = 'rgba(120,226,204,0.2)'; g.fill(p); g.strokeStyle = 'rgba(200,255,236,0.26)'; g.lineWidth = 0.24; g.stroke(p); curve(g, 'rgba(6,84,98,0.4)', 0.26, x - w * 0.8, y + w * 0.6, x, y + w * 0.9, x + w * 0.8, y + w * 0.6); }
+      for (let i = 0; i < 4; i++) { const y = 2.4 + i * 3.7 + R(-0.7, 0.7), x = R(0.8, 6.5), w = R(4, 7.5); curve(g, 'rgba(6,90,104,0.4)', 0.4, x, y + 0.5, x + w / 2, y - 0.5, x + w, y + 0.5); curve(g, 'rgba(200,255,244,0.6)', 0.24, x + 0.5, y, x + w / 2, y - 1, x + w - 0.5, y); }
+      for (let i = 0; i < 5; i++) { const x = R(2, 13), y = R(2, 13); curve(g, 'rgba(214,255,246,0.4)', 0.16, x, y, x + R(0.6, 1.4), y + R(-1, 1), x + R(1.6, 2.6), y + R(-0.4, 0.4)); }
+      for (let i = 0; i < 3; i++) ellipse(g, R(2, 14), R(2, 14), 0.3, 0.16, 'rgba(255,255,255,0.8)'); break; }
   }
 }
 
@@ -288,6 +297,19 @@ function drawSingle(D: Draw, name: string) {
       if (snow) for (const [x, y, w] of [[8, 3.2, 3.6], [4.4, 7.4, 2.6], [11.6, 7.2, 2.6]]) ellipse(g, x, y, w, 1.1, 'rgba(255,255,255,0.95)'); else for (const [x, y] of [[5, 8], [11, 6.4], [9, 11]]) ellipse(g, x, y, 0.5, 0.5, seed % 2 ? '#f6e28a' : '#e8506a'); return; }
     case 'bush2': { shadow(g, 8, 14.8, 6.6, 1.3, 0.32); for (const a of [-1.5, 1.5, -1.05, 1.05, -0.6, 0.6, -0.2, 0.2]) { const L = 7.4 - Math.abs(a) * 0.9; frond(g, 8, 13.6, 8 + Math.sin(a) * L, 13.6 - Math.cos(a) * L * 0.95 + Math.abs(a) * 1.6, a * 0.5, 1.9, '#144a24', Math.abs(a) > 1 ? '#2a7a38' : '#5fb04c', 10, 0.3); } ellipse(g, 8, 13.6, 1.6, 1, '#5a3e1e'); return; }
     case 'sapling': { shadow(g, 8.4, 14.8, 5, 1.2, 0.32); rect(g, 7.3, 10, 1.4, 5, lin(g, 7.3, 0, 8.7, 0, 0, '#8a6038', 1, '#3f2812')); ([[11.6, 5.6], [8.4, 4.4], [5.2, 3]] as const).forEach(([y, hw], i) => { const p = new Path2D(); p.moveTo(8, y - hw * 1.1 - 1.6); p.quadraticCurveTo(8 - hw * 0.5, y - 1.4, 8 - hw, y + 0.8); for (let k = 0; k < 4; k++) { const x1 = 8 - hw + ((k + 1) / 4) * 2 * hw; p.quadraticCurveTo(x1 - hw / 4, y + 1.9, x1, y + 0.8); } p.quadraticCurveTo(8 + hw * 0.5, y - 1.4, 8, y - hw * 1.1 - 1.6); p.closePath(); g.fillStyle = lin(g, 8 - hw, y - hw, 8 + hw, y + 2, 0, '#5aa85a', 0.5, '#2f7040', 1, '#143a24'); g.fill(p); g.strokeStyle = '#0c2416'; g.lineWidth = 0.28; g.stroke(p); g.save(); g.clip(p); for (let k = 0; k < 7; k++) line(g, 'rgba(150,220,130,0.7)', 0.2, 8 - hw * 0.7 + k * hw * 0.2, y - 2 + (k % 2), 8 - hw * 0.75 + k * hw * 0.2, y - 0.8 + (k % 2)); g.restore(); void i; }); return; }
+    case 'bones': { // a half-buried rib cage
+      shadow(g, 8, 13.6, 7.4, 1.6, 0.3); const B = '#efe6cc', D = '#8a7a5c';
+      for (let i = 0; i < 5; i++) { const x = 3 + i * 2.5, h = 6.4 - Math.abs(i - 2) * 1.1; curve(g, D, 1.15, x, 12.6, x - 1.6, 12.6 - h, x + 1.2, 12.4 - h * 0.92); curve(g, B, 0.75, x, 12.6, x - 1.6, 12.6 - h, x + 1.2, 12.4 - h * 0.92); curve(g, 'rgba(255,255,250,0.8)', 0.2, x - 0.5, 11.4, x - 1.5, 12.4 - h, x + 0.4, 12.5 - h); }
+      curve(g, D, 1.5, 1.4, 12.9, 8, 11.6, 14.8, 13); curve(g, B, 1.05, 1.4, 12.9, 8, 11.6, 14.8, 13); for (let i = 0; i < 6; i++) ellipse(g, 2.6 + i * 2.2, 12.6 - Math.sin(i / 5 * Math.PI) * 0.9, 0.5, 0.6, D);
+      ellipse(g, 3, 14.2, 2.2, 0.6, 'rgba(120,52,28,0.35)'); ellipse(g, 12.4, 14.3, 2.4, 0.6, 'rgba(120,52,28,0.35)'); return; }
+    case 'skull': { // the long-jawed skull of a big hunter
+      shadow(g, 8, 13.8, 7.2, 1.5, 0.3); const p = new Path2D(); p.moveTo(1.6, 9.2); p.bezierCurveTo(2, 5.6, 6.2, 4.4, 9.4, 5); p.bezierCurveTo(12.6, 4.2, 15, 6.2, 14.6, 9); p.bezierCurveTo(14.4, 10.8, 12.6, 11.2, 11.2, 10.8); p.lineTo(4.4, 11.4); p.bezierCurveTo(2.8, 11.6, 1.6, 10.8, 1.6, 9.2); p.closePath();
+      form(g, p, '#ece2c6', [1.6, 4.4, 13, 7], { lw: 0.3 }); ellipse(g, 11.6, 7.6, 1.3, 1.1, '#3a2a1c'); ellipse(g, 8.2, 7.9, 0.9, 0.7, '#5a4630'); ellipse(g, 3.2, 8.6, 0.5, 0.4, '#5a4630');
+      for (let i = 0; i < 6; i++) polygon(g, '#fbf6e4', 2.6 + i * 1.3, 11.2, 3.4 + i * 1.3, 11.1, 3 + i * 1.3, 12.5);
+      const j = new Path2D(); j.moveTo(3, 12.6); j.quadraticCurveTo(8, 13.9, 13.4, 11.6); j.lineTo(13.2, 13); j.quadraticCurveTo(8, 15, 3.2, 13.6); j.closePath(); form(g, j, '#dccfae', [3, 11.6, 10.4, 3.4], { lw: 0.26 }); line(g, 'rgba(90,70,48,0.5)', 0.18, 6, 5.8, 8, 6.6); return; }
+    case 'redflower': { // low leaves with scarlet blooms (walkable)
+      const r = rng(seed); for (let i = 0; i < 6; i++) { const a = i / 6 * TAU + 0.3; frond(g, 8, 10.6, 8 + Math.cos(a) * 4.4, 10.6 + Math.sin(a) * 2.6, 0.3, 1.2, '#1f5a2a', '#4f9a44', 5, 0.2); }
+      for (const [x, y] of [[5, 7.6], [10.6, 6.8], [8, 9.8], [11.8, 10.6], [4.2, 11]]) { ellipse(g, x + 0.2, y + 0.5, 1.5, 0.8, 'rgba(40,10,10,0.3)'); for (let k = 0; k < 5; k++) { const a = k / 5 * TAU + r(); ellipse(g, x + Math.cos(a) * 0.8, y + Math.sin(a) * 0.6, 0.75, 0.55, k % 2 ? '#e0362c' : '#f2584a'); } ellipse(g, x, y, 0.42, 0.34, '#ffd24a'); } return; }
     case 'barrel': { shadow(g, 8.4, 14.4, 5.6, 1.5, 0.32); const p = new Path2D(); p.moveTo(4, 3); p.bezierCurveTo(1.8, 6, 1.8, 11, 4, 14); p.lineTo(12, 14); p.bezierCurveTo(14.2, 11, 14.2, 6, 12, 3); p.closePath(); form(g, p, '#9d6638', [2.5, 3, 11, 11]);
       g.save(); g.clip(p); for (const x of [5.3, 8, 10.7]) line(g, 'rgba(60,35,15,0.4)', 0.2, x, 3, x + (x - 8) * 0.12, 14); for (const y of [5, 12]) { rect(g, 0, y, 16, 1.1, '#5a5148'); rect(g, 0, y, 16, 0.3, '#9a9186'); } g.restore(); ellipse(g, 8, 3, 4, 1.1, lin(g, 0, 2, 0, 4, 0, '#c18a52', 1, '#8a5a30')); g.strokeStyle = '#5a3a1c'; g.lineWidth = 0.25; g.beginPath(); g.ellipse(8, 3, 4, 1.1, 0, 0, TAU); g.stroke(); return; }
     case 'crate': { shadow(g, 8.4, 14.6, 6.4, 1.4, 0.32); const p = rrect(g, 2, 3, 12, 11.6, 0.6, '#b98a56', '#5a3c20', 0.4); g.save(); g.clip(p); for (let i = 0; i < 4; i++) plank(g, 2, 3 + i * 2.9, 12, 2.9, i % 2 ? '#b98a56' : '#c2945e', i + 3); for (let i = 1; i < 4; i++) rect(g, 2, 3 + i * 2.9 - 0.1, 12, 0.22, 'rgba(70,42,18,0.5)');
@@ -301,6 +323,7 @@ function drawSingle(D: Draw, name: string) {
       for (let i = 0; i < 4; i++) { plank(g, 0, i * 4, 16, 4, i % 2 ? '#a9774a' : '#b58352', seed + i); rect(g, 0, i * 4, 16, 0.3, 'rgba(255,230,180,0.35)'); rect(g, 0, i * 4 + 3.7, 16, 0.3, 'rgba(50,28,12,0.55)'); for (const x of i % 2 ? [3, 11] : [5.4, 13]) { ellipse(g, x, i * 4 + 2, 0.34, 0.34, '#4f3620'); ellipse(g, x - 0.08, i * 4 + 1.92, 0.14, 0.14, '#c9a57a'); } }
       if (name !== 'dock') for (const y of [0, 14.4]) { rect(g, 0, y, 16, 1.6, lin(g, 0, y, 0, y + 1.6, 0, '#8d5f36', 1, '#5c3a1e')); rect(g, 0, y, 16, 0.3, 'rgba(255,225,170,0.5)'); for (const x of [1.4, 9.4]) rrect(g, x, y - 0.2, 1.6, 2, 0.3, '#6f4526', '#3c2412', 0.2); } return; }
     case 'cliff': case 'cliff2': { soil(raw, px, py, 'cliff', 0); const r = rng(seed), k = name === 'cliff' ? 0 : 1.6;
+      rect(g, 0, 4.6 + k, 16, 1.5, 'rgba(250,206,150,0.4)'); rect(g, 0, 10.2 + k, 16, 1.7, 'rgba(96,26,22,0.36)'); rect(g, 0, 13.2 + k, 16, 0.9, 'rgba(255,224,170,0.3)');
       for (let i = 0; i < 4; i++) { const y = 2 + i * 4 + k; rect(g, 0, y, 16, 1.3, lin(g, 0, y, 0, y + 1.3, 0, 'rgba(40,28,20,0.4)', 1, 'rgba(40,28,20,0)')); rect(g, 0, y - 0.45, 16, 0.45, 'rgba(235,215,190,0.3)'); }
       for (let i = 0; i < 5; i++) { const x = 2 + r() * 12, y = 2 + r() * 11; line(g, 'rgba(45,30,22,0.45)', 0.22, x, y, x + (r() - 0.5) * 1.4, y + 1.2 + r() * 2); } for (let i = 0; i < 3; i++) { const x = 2 + r() * 11, y = 2.5 + r() * 11; rrect(g, x, y, 1.6 + r() * 1.6, 0.9, 0.3, 'rgba(240,222,198,0.22)'); } return; }
     case 'stairs': { rect(g, 0, 0, 16, 16, '#b9ad96'); for (let i = 0; i < 4; i++) { const y = i * 4; rect(g, 0, y, 16, 2.7, lin(g, 0, y, 0, y + 2.7, 0, '#ddd3bd', 1, '#c5baa2')); rect(g, 0, y + 2.7, 16, 1.3, lin(g, 0, y + 2.7, 0, y + 4, 0, '#8c816c', 1, '#6f6553')); rect(g, 0, y, 16, 0.25, 'rgba(255,250,235,0.6)'); }
@@ -416,7 +439,7 @@ export function buildTileFx() {
         if (fam === 'foam') { // wet sand and a broken foam line just beyond the land
           if (s > 0.4 || s < -4.6) return [0, 0, 0, 0]; const n = fbm(u, v, 5, 211);
           const line1 = Math.exp(-(((s + 0.7) / 0.42) ** 2)) * (0.6 + n * 0.35), line2 = Math.exp(-(((s + 2.2 + n * 0.8) / 0.32) ** 2)) * 0.3 * smooth(0.3, 0.6, n), tint = 0.36 * smooth(-4.6, -0.2, s);
-          const a = clamp(Math.max(tint, line1, line2)), w = clamp(Math.max(line1, line2) / (a || 1)); return [150 + 105 * w, 225 + 30 * w, 228 + 27 * w, a * 255]; }
+          const a = clamp(Math.max(tint, line1, line2)), w = clamp(Math.max(line1, line2) / (a || 1)); return [130 + 125 * w, 216 + 30 * w, 196 + 10 * w, a * 255] /* 0.8.0: a cream mineral rim, like a hot-spring terrace */; }
         const soft = fam === 'shallows' ? 1.6 : leaf ? 1.1 : 0.3, a = smooth(-soft, soft, s); if (a <= 0) { // a faint shade just beyond the edge gives the upper layer some thickness
           const sh = fam === 'shallows' || fam === 'path' ? 0 : leaf ? 0.3 * smooth(-3, -0.6, s) : 0.2 * smooth(-1.3, -0.2, s); return [30, 22, 12, sh * 255]; }
         const c = soilAt(fam, 0, u, v, x, y), lip = leaf ? 0.5 * smooth(3.4, 0.4, s) - 0.25 * smooth(1.2, -1, s) : fam === 'thicket' || fam === 'grass' || fam === 'marsh' ? -0.3 * smooth(1.0, 0.2, s) : fam === 'snow' ? -0.07 * smooth(1.1, 0, s) : 0.06 * smooth(1.1, 0, s);
