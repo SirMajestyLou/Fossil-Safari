@@ -7,7 +7,7 @@ import { ISLANDS } from '../world/islands';
 import { ALL_MAPS } from '../world/story';
 export const MAPS = ALL_MAPS;
 /** People sheets: the shared list plus the roles added with the 4x art. 64px frames, shown at 1/4 scale. */
-export const PEOPLE = [...new Set([...CHAR_KEYS, 'warden', 'captain', 'elder'])];
+export const PEOPLE = [...new Set([...CHAR_KEYS, 'warden', 'captain', 'elder', 'shipwright'])];
 export const BATTLE_BGS = ['battle-ferns', 'battle-marsh', 'battle-coast', 'battle-trial', ...ISLANDS.filter(i => i.id !== 'marrow').map(i => 'battle-' + i.id)];
 export class BootScene extends Phaser.Scene {
   constructor() { super('Boot'); }
@@ -30,7 +30,7 @@ export class BootScene extends Phaser.Scene {
   }
   async create() {
     // wait for the UI font so the first menus measure and draw with it
-    try { await Promise.race([Promise.all([document.fonts.load('700 18px Nunito'), document.fonts.load('900 18px Nunito')]), new Promise(r => setTimeout(r, 4000))]); } catch { /* fall back to system font */ }
+    try { await Promise.race([Promise.all([document.fonts.load('700 18px Nunito'), document.fonts.load('700 18px Cinzel'), document.fonts.load('900 18px Cinzel'), document.fonts.load('900 18px Nunito')]), new Promise(r => setTimeout(r, 4000))]); } catch { /* fall back to system font */ }
     // smooth art is sampled with linear filtering; text and panels keep the crisp default
     for (const k of ['tiles', 'tilef', 'mottle', 'title', 'capsule', ...BATTLE_BGS, ...PEOPLE.map(p => 'char-' + p)]) if (this.textures.exists(k)) this.textures.get(k).setFilter(Phaser.Textures.FilterMode.LINEAR);
     for (const k of PEOPLE) ['down', 'up', 'left', 'right'].forEach((d, row) => {

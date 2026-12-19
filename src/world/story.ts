@@ -64,6 +64,7 @@ export function objective(s: Progress): string {
   if (!t) return s.flags['rift-mended'] ? 'The Rift is mended! Explore freely and fill your Field Journal.' : 'Speak with Prof. Calder in the Glacier Pass Trial Hall.';
   const here = s.map ? trialOfMap(s.map) : undefined;
   if (here?.n === t.n) return s.map === t.hall ? `Challenge ${t.wardenTitle} ${t.warden} for the ${t.seal}.` : `Follow the trail to the ${t.place} Trial Hall. Beat the trail trainers to open its gate.`;
+  if (t.n === 2 && !s.flags.bike && here?.n !== 2) return 'Buy a trail bike from Shipwright Sal in Marrow Creek, then take the rift ferry to Cambria Shoals.';
   if (t.n === 1) return 'Walk the Morrison Trail north of Marrow Creek to the first Trial Hall.';
   if (t.n === 7) return 'Sail home to Marrow Creek. The Sundance Coast gate by the ferry dock is open.';
   if (t.tier === 2) return `Go through the gate past the ${trialOf(t.n - 1).place} Trial Hall to ${t.place}.`;

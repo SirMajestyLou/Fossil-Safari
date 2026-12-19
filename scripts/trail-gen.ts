@@ -13,13 +13,13 @@ export interface Theme { soil: string[]; wet: string[]; dry: string[]; mid: stri
   fill: Sep; wall: Exclude<Sep, 'water'>; seps: Sep[] }
 // Plants and props are chosen so nothing appears before its time (no land plants in the Cambrian, no flowers before the Cretaceous).
 export const THEMES: Record<string, Theme> = {
-  marrow: { soil: ['ground1', 'ground2', 'ground3'], wet: ['marsh', 'marsh2'], dry: ['fern', 'fern2'], mid: ['fern2', 'fern'], deep: ['fern2', 'fern2', 'fern'], trees: ['araucaria'], rocks: ['rock', 'cycad'], music: 'route', bg: 'ferns', fill: 'trees', wall: 'trees', seps: ['water', 'trees', 'water', 'cliff'] },
-  coast: { soil: ['sand1', 'sand2', 'sand3'], wet: ['shallows', 'shallows2'], dry: ['fern', 'fern2'], mid: ['tuft', 'fern'], deep: ['fern2', 'tuft2'], trees: ['araucaria'], rocks: ['rock', 'cycad'], music: 'route', bg: 'ferns', fill: 'cliff', wall: 'cliff', seps: ['water', 'cliff', 'water', 'rocks'] },
-  cambria: { soil: ['sand1', 'sand2', 'sand3'], wet: ['shallows', 'shallows2'], dry: ['mat', 'mat2'], mid: ['reef', 'mat'], deep: ['reef', 'reef2'], trees: [], rocks: ['stromatolite', 'rock'], music: 'cambria', bg: 'cambria', fill: 'water', wall: 'rocks', seps: ['water', 'rocks', 'water'] },
-  devonia: { soil: ['sand1', 'sand2', 'sand3'], wet: ['shallows', 'shallows2'], dry: ['turf', 'turf2'], mid: ['turf2', 'mat'], deep: ['shallows2', 'reef'], trees: ['archaeo'], rocks: ['rock', 'stromatolite'], music: 'devonia', bg: 'devonia', fill: 'water', wall: 'cliff', seps: ['water', 'cliff', 'water', 'trees'] },
+  marrow: { soil: ['ground1', 'ground2', 'ground3'], wet: ['marsh', 'marsh2'], dry: ['fern', 'fern2'], mid: ['fern2', 'fern'], deep: ['fern2', 'fern2', 'fern'], trees: ['palm', 'araucaria', 'palm'], rocks: ['rock', 'cycad'], music: 'route', bg: 'ferns', fill: 'trees', wall: 'trees', seps: ['water', 'trees', 'water', 'cliff'] },
+  coast: { soil: ['sand1', 'sand2', 'sand3'], wet: ['shallows', 'shallows2'], dry: ['fern', 'fern2'], mid: ['tuft', 'fern'], deep: ['fern2', 'tuft2'], trees: ['palm', 'araucaria', 'palm'], rocks: ['rock', 'cycad'], music: 'route', bg: 'ferns', fill: 'cliff', wall: 'cliff', seps: ['water', 'cliff', 'water', 'rocks'] },
+  cambria: { soil: ['sand1', 'sand2', 'sand3'], wet: ['shallows', 'shallows2'], dry: ['mat', 'mat2'], mid: ['reef', 'mat'], deep: ['reef', 'reef2'], trees: ['palm'], rocks: ['stromatolite', 'rock'], music: 'cambria', bg: 'cambria', fill: 'water', wall: 'rocks', seps: ['water', 'rocks', 'water'] },
+  devonia: { soil: ['sand1', 'sand2', 'sand3'], wet: ['shallows', 'shallows2'], dry: ['turf', 'turf2'], mid: ['turf2', 'mat'], deep: ['shallows2', 'reef'], trees: ['archaeo', 'palm'], rocks: ['rock', 'stromatolite'], music: 'devonia', bg: 'devonia', fill: 'water', wall: 'cliff', seps: ['water', 'cliff', 'water', 'trees'] },
   coalmire: { soil: ['peat1', 'peat2', 'peat3'], wet: ['marsh', 'marsh2'], dry: ['turf', 'turf2'], mid: ['fern', 'turf'], deep: ['fern', 'fern2'], trees: ['scaletree'], rocks: ['log', 'rock'], music: 'coalmire', bg: 'coalmire', fill: 'trees', wall: 'trees', seps: ['water', 'trees', 'water'] },
-  redbed: { soil: ['red1', 'red2', 'red3'], wet: ['shallows', 'mud'], dry: ['scrub', 'scrub2'], mid: ['scrub2', 'tuft'], deep: ['fern', 'fern2'], trees: ['araucaria'], rocks: ['boulder', 'boulder'], music: 'redbed', bg: 'redbed', fill: 'cliff', wall: 'cliff', seps: ['cliff', 'rocks', 'cliff', 'water'] },
-  dunewater: { soil: ['sand1', 'sand2', 'sand3'], wet: ['shallows', 'shallows2'], dry: ['tuft', 'tuft2'], mid: ['tuft2', 'scrub'], deep: ['fern', 'tuft'], trees: ['araucaria'], rocks: ['boulder', 'cycad'], music: 'dunewater', bg: 'dunewater', fill: 'cliff', wall: 'cliff', seps: ['water', 'cliff', 'rocks'] },
+  redbed: { soil: ['red1', 'red2', 'red3'], wet: ['shallows', 'mud'], dry: ['scrub', 'scrub2'], mid: ['scrub2', 'tuft'], deep: ['fern', 'fern2'], trees: ['palm', 'araucaria', 'palm'], rocks: ['boulder', 'boulder'], music: 'redbed', bg: 'redbed', fill: 'cliff', wall: 'cliff', seps: ['cliff', 'rocks', 'cliff', 'water'] },
+  dunewater: { soil: ['sand1', 'sand2', 'sand3'], wet: ['shallows', 'shallows2'], dry: ['tuft', 'tuft2'], mid: ['tuft2', 'scrub'], deep: ['fern', 'tuft'], trees: ['palm', 'araucaria', 'palm'], rocks: ['boulder', 'cycad'], music: 'dunewater', bg: 'dunewater', fill: 'cliff', wall: 'cliff', seps: ['water', 'cliff', 'rocks'] },
   lancebank: { soil: ['ground1', 'ground2', 'ground3'], wet: ['shallows', 'marsh'], dry: ['flowers', 'flowers2'], mid: ['fern', 'flowers2'], deep: ['fern', 'flowers'], trees: ['broadleaf', 'araucaria', 'palm'], rocks: ['rock', 'cycad'], music: 'lancebank', bg: 'lancebank', fill: 'trees', wall: 'trees', seps: ['water', 'trees', 'cliff'] },
   badlands: { soil: ['shale1', 'shale2', 'shale3'], wet: ['shallows', 'mud'], dry: ['scrub', 'tuft'], mid: ['tuft2', 'scrub2'], deep: ['fern', 'scrub2'], trees: ['araucaria', 'palm'], rocks: ['boulder', 'rock'], music: 'lancebank', bg: 'lancebank', fill: 'cliff', wall: 'cliff', seps: ['cliff', 'water', 'rocks'] },
   oilshale: { soil: ['ground1', 'ground2', 'ground3'], wet: ['shallows', 'shallows2'], dry: ['fern', 'fern2'], mid: ['flowers', 'fern'], deep: ['flowers', 'marsh2'], trees: ['palm', 'broadleaf'], rocks: ['log', 'rock'], music: 'oilshale', bg: 'oilshale', fill: 'trees', wall: 'trees', seps: ['water', 'trees', 'water', 'cliff'] },
@@ -39,7 +39,7 @@ export interface TrailSpec {
   endDock?: boolean;
   /** A second gate in the plaza, opened by a Seal, leading on to another trail. */
   onward?: { side: 'far' | 'side'; seal: number };
-  restBand?: number; extra?: 'rival-2' | 'rival-3' | 'rival-4' | 'reza-gift' | 'reza-fire';
+  restBand?: number; extra?: string;
 }
 type XY = { x: number; y: number };
 export interface Built { m: MapB; spec: TrailSpec; entry: XY; entryDir: Dir; startWarps: XY[]; hallDoor: XY[]; hallFront: XY; onwardWarps: XY[]; onwardInside?: XY; onwardBack?: Dir; dock?: XY; stats: Record<string, number> }
@@ -190,19 +190,20 @@ export function genTrail(sp: TrailSpec): Built {
   // ---------------- 5. Ranger Camp by the dock, rest spot halfway, signs ----------------
   const b0 = bandRect(0);
   if (sp.start === 'dock') {
-    const hs = findSpot(b0, 4, 4, (x, y) => dist(x + 2, y + 3, entry)) ?? fail('no room for the ranger cottage'); keep(hs.x - 1, hs.y, 6, 5, true); m.stamp('house', hs.x, hs.y); keep(hs.x, hs.y - 1, 4, 1, true);
+    const hs = findSpot(b0, 4, 4, (x, y) => dist(x + 2, y + 3, entry)) ?? fail('no room for the ranger cottage'); keep(hs.x - 1, hs.y, 6, 5, true); m.stamp('healhouse', hs.x, hs.y); keep(hs.x, hs.y - 1, 4, 1, true);
     for (let dy = 1; dy < 3; dy++) for (let dx = 0; dx < 4; dx++) KR[I(hs.x + dx, hs.y + dy)] = FURN;
     person('ranger', { x: hs.x + 1, y: hs.y + 3 }, { sprite: 'ranger', dir: 'down', script: `ranger-${sp.name}` });
     const ts = findSpot(b0, 5, 2, (x, y) => dist(x + 2, y + 1, entry)) ?? fail('no room for the Outfitter tents'); keep(ts.x - 1, ts.y - 1, 7, 4, true);
-    for (const [dx, t] of [[0, 'tent'], [2, 'tent'], [3, 'crate'], [4, 'barrel']] as const) { m.set(ts.x + dx, ts.y, t, 'decor'); KR[I(ts.x + dx, ts.y)] = FURN; }
+    m.stamp('shoppost', ts.x, ts.y - 1); KR[I(ts.x, ts.y)] = KR[I(ts.x + 2, ts.y)] = FURN;
+    for (const [dx, t] of [[3, 'crate'], [4, 'barrel']] as const) { m.set(ts.x + dx, ts.y, t, 'decor'); KR[I(ts.x + dx, ts.y)] = FURN; }
     person('outfitter', { x: ts.x + 1, y: ts.y }, { sprite: 'outfitter', dir: 'down', script: `shop-${sp.name}` });
   }
   post('trail-sign', nearPath(b0, entry, 'the trail sign', 1), 'sign', { script: `sign-${sp.name}` });
   const rb = sp.restBand ?? Math.floor(N / 2), rbR = bandRect(rb), rbMid = xy(Math.floor(U / 2), lanes[rb]);
   const rest = findSpot(rbR, 3, 2, (x, y) => dist(x + 1, y + 1, rbMid)) ?? fail('no room for the rest tent'); keep(rest.x - 1, rest.y - 1, 5, 4, true);
-  m.set(rest.x, rest.y, 'tent', 'decor'); KR[I(rest.x, rest.y)] = FURN; m.set(rest.x + 2, rest.y, 'lamp', 'decor'); KR[I(rest.x + 2, rest.y)] = FURN;
+  m.stamp('healpost', rest.x, rest.y - 1); KR[I(rest.x, rest.y)] = FURN; KR[I(rest.x + 2, rest.y)] = FURN;
   person('medic', { x: rest.x + 1, y: rest.y }, { sprite: 'assistant', dir: 'down', script: `medic-${sp.name}` });
-  if (sp.extra === 'reza-gift') person('reza', nearPath(rbR, rest, 'Reza', 2), { sprite: 'rival', dir: 'down', script: 'reza-gift' });
+  if (sp.extra === 'reza-gift' || sp.extra === 'reza-talk') person('reza', nearPath(rbR, rest, 'Reza', 2), { sprite: 'rival', dir: 'down', script: sp.extra === 'reza-talk' ? `reza-talk-${sp.name}` : 'reza-gift' });
   // direction signs with story hints: after the first crossing, at the rest spot and before the gate
   const compass = (p: XY) => COMPASS[(Math.round(Math.atan2(hallFront.y - p.y, hallFront.x - p.x) / (Math.PI / 4)) + 8) % 8];
   const signAt = (i: number, band: number, target: XY) => { const p = nearPath(bandRect(band), target, 'a trail sign', 1), left = N - band; post(`sign-${i}`, p, 'sign', { script: `hint-${sp.name}-${i}`, line: band === N - 1 ? `TRIAL GATE. The ${trial.place} Trial Hall stands just beyond, to the ${compass(p)}.` : `TRAIL SIGN. The Trial Hall lies to the ${compass(p)}, ${left} crossing${left > 1 ? 's' : ''} ahead.` }); };
@@ -215,7 +216,7 @@ export function genTrail(sp: TrailSpec): Built {
   if (sp.extra === 'reza-fire') { const p = nearPath(bandRect(N - 1), xy(gu, bandHi[N - 1] - 2), 'Reza', 2); person('reza', p, { sprite: 'rival', dir: 'down', script: 'reza-fire', hideIfFlag: 'rift-mended' }); const l = { x: p.x + 1, y: p.y }; if (KR[I(l.x, l.y)] === OPEN && !npcAt[I(l.x, l.y)]) { m.set(l.x, l.y, 'lamp', 'decor'); KR[I(l.x, l.y)] = FURN; } }
   const pr = pocketRects.map(p => ({ r: rect(p.u0, p.v0, p.u1, p.v1), door: xy(p.u0 === 2 ? p.u1 + 1 : p.u0 - 1, p.door) }));
   const anyBand = (i: number) => bandRect(Math.max(1, Math.min(N - 1, 1 + ((i * 2) % Math.max(1, N - 1)))));
-  [0, 1, 2, 3].forEach(i => { const P = pr[i]; const p = (P && findSpot(P.r, 1, 1, (x, y) => -dist(x, y, P.door))) ?? nearPath(anyBand(i), xy(Math.floor(U / 2), bandLo[1]), 'a supply cache', 4); post(`cache-${i}`, p, 'crate', { script: `cache-${sp.name}-${i}` }); });
+  [0, 1, 2, 3].forEach(i => { const P = pr[i]; const p = (P && findSpot(P.r, 1, 1, (x, y) => -dist(x, y, P.door))) ?? nearPath(anyBand(i), xy(Math.floor(U / 2), bandLo[1]), 'a supply cache', 4); post(`cache-${i}`, p, 'chest', { script: `cache-${sp.name}-${i}` }); });
   opt.forEach((t, j) => { const P = pr[j % Math.max(1, pr.length)]; const p = (P && findSpot(P.r, 1, 1, (x, y) => Math.abs(dist(x, y, P.door) - 3))) ?? nearPath(anyBand(j + 1), xy(Math.floor(U / 2), bandLo[2 % N]), t.id, 3);
     const d: Dir = P ? (Math.abs(P.door.x - p.x) > Math.abs(P.door.y - p.y) ? (P.door.x > p.x ? 'right' : 'left') : (P.door.y > p.y ? 'down' : 'up')) : 'down'; person(t.id, p, { sprite: t.sprite, dir: d, trainer: t.id, script: `${t.id}-after`, sight: 2 }); });
   // locals, spread along the trail
@@ -287,6 +288,16 @@ export function genTrail(sp: TrailSpec): Built {
   for (let i = 0; i < W * H; i++) if (wantTree[i]) { m.coll[i] = 1; if (!trunk[i]) { m.decor[i] = 0; if (!m.above[i]) m.set(i % W, Math.floor(i / W), T.rocks[(i % W + Math.floor(i / W)) % T.rocks.length], 'decor'); } } // forest floor under a crown stays bare; only uncovered gaps get a rock
   // a few lone rocks on open ground
   for (let n = 0, tries = 0; n < (W * H) / 90 && tries < 600; tries++) { const x = ri(2, W - 3), y = ri(2, H - 3); if (!isolated(x, y, 1, 1)) continue; KR[I(x, y)] = ROCKS; m.set(x, y, T.rocks[n % T.rocks.length], 'decor'); n++; }
+  // ---- 0.7.0 pirate islands: a moored ship by the ferry dock, a wreck or two, lone palms, and sea-dog clutter ----
+  const cold = sp.theme === 'mammoth' || sp.theme === 'glacier';
+  if (dock) { let best: XY | null = null, bd = 1e9; for (let y = 0; y <= H - 4; y++) for (let x = 0; x <= W - 4; x++) { let ok = true; for (let dy = 0; dy < 4 && ok; dy++) for (let dx = 0; dx < 4; dx++) { const i = I(x + dx, y + dy); if (KR[i] !== SEA || m.decor[i] || m.above[i] || npcAt[i]) { ok = false; break; } } if (!ok) continue; const d = dist(x + 1.5, y + 2.5, dock); if (d > 3.2 && d < bd) { bd = d; best = { x, y }; } }
+    if (best) m.stamp('ship', best.x, best.y); }
+  for (let n = 0, tries = 0; n < 2 && tries < 900; tries++) { const x = ri(3, W - 6), y = ri(3, H - 5); if (!isolated(x, y, 3, 2)) continue; let clear = true; for (let dy = -1; dy < 2 && clear; dy++) for (let dx = 0; dx < 3; dx++) if (show[I(x + dx, y + dy)] || m.above[I(x + dx, y + dy)]) clear = false; if (!clear) continue; for (let dy = 0; dy < 2; dy++) for (let dx = 0; dx < 3; dx++) KR[I(x + dx, y + dy)] = ROCKS; m.stamp('wreck', x, y); n++; }
+  if (!cold && T.trees.includes('palm')) for (let n = 0, tries = 0; n < (W * H) / 150 && tries < 1500; tries++) { const x = ri(2, W - 4), y = ri(4, H - 3); if (!isolated(x, y, 2, 1) || !crownFree(x, y)) continue; let hides = false; for (let dy = 1; dy <= 2; dy++) for (let dx = 0; dx < 2; dx++) if (show[I(x + dx, y - dy)]) hides = true; if (hides) continue; KR[I(x, y)] = KR[I(x + 1, y)] = ROCKS; m.stamp('palm', x, y - 2); n++; }
+  const clutter = ['barrel', 'cannon', 'anchor', 'jolly', 'crate', 'barrel'];
+  for (let n = 0, tries = 0; n < (W * H) / 260 && tries < 900; tries++) { const x = ri(2, W - 3), y = ri(2, H - 3); if (!isolated(x, y, 1, 1)) continue; let near = false; for (let dy = -3; dy <= 3 && !near; dy++) for (let dx = -3; dx <= 3; dx++) if (inb(x + dx, y + dy) && (KR[I(x + dx, y + dy)] === PATH || KR[I(x + dx, y + dy)] === DOCK)) { near = true; break; } if (!near) continue; KR[I(x, y)] = ROCKS; m.set(x, y, clutter[n % clutter.length], 'decor'); n++; }
+  // beach litter that can be walked over: shells and starfish on bare sand
+  if (T.soil[0].startsWith('sand')) for (let n = 0, tries = 0; n < (W * H) / 70 && tries < 2000; tries++) { const x = ri(2, W - 3), y = ri(2, H - 3), i = I(x, y); if (KR[i] !== OPEN || zone[i] || m.decor[i] || npcAt[i]) continue; m.set(x, y, n % 3 ? 'shells' : 'starfish', 'decor'); n++; }
   for (const p of startWarps) keep(p.x, p.y);
   m.props.spawnX = entry.x; m.props.spawnY = entry.y; if (dock) { m.props.dockX = dock.x; m.props.dockY = dock.y; }
   return { m, spec: sp, entry, entryDir: fwd, startWarps, hallDoor, hallFront, onwardWarps, onwardInside, onwardBack, dock, stats: { W, H, clumps, a: count('a'), b: count('b'), c: count('c'), w: count('w') } };

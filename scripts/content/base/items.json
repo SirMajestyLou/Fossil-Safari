@@ -124,6 +124,42 @@
     "asleep"
    ],
    "description": "Cures any status condition."
+  },
+  {
+   "id": "bamboo-rod",
+   "name": "Bamboo Rod",
+   "kind": "rod",
+   "price": 600,
+   "minSeals": 0,
+   "rodTier": 0,
+   "description": "A simple fishing pole. Face water and press A to fish. Bites a little over half the time."
+  },
+  {
+   "id": "oak-rod",
+   "name": "Oak Rod",
+   "kind": "rod",
+   "price": 1500,
+   "minSeals": 3,
+   "rodTier": 1,
+   "description": "A sturdy rare rod. More bites, stronger catches and rarer water organisms."
+  },
+  {
+   "id": "steel-rod",
+   "name": "Steel Rod",
+   "kind": "rod",
+   "price": 3200,
+   "minSeals": 6,
+   "rodTier": 2,
+   "description": "An epic rod with a brass reel. Bites often and pulls up rare, stronger organisms."
+  },
+  {
+   "id": "golden-rod",
+   "name": "Golden Rod",
+   "kind": "rod",
+   "price": 6000,
+   "minSeals": 9,
+   "rodTier": 3,
+   "description": "The legendary rod. Something always bites, and the rarest giants of the deep take the bait."
   }
  ]
 }

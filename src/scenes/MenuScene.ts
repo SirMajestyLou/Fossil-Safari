@@ -110,7 +110,7 @@ export class MenuScene extends Phaser.Scene {
         this.keep(chip(this, 22, y + 3, 26, 16, 0xcfe3e8, 1, 101));
         const im = this.keep(this.add.image(35, y + 19, ...crTex(c.species, stageIndex(def, c.level), true)).setOrigin(0.5, 1).setDepth(102)); im.setScale(Math.min(16 / im.height, 26 / im.width));
         this.keep(label(this, 52, y + 1.6, nameOf(C, c), { size: 8.5, min: 6, weight: 900, w: 80 }));
-        this.keep(label(this, 52, y + 10.4, `Lv ${c.level}  ${def.stages[stageIndex(def, c.level)].name}`, { size: 7, w: 80 })).setAlpha(0.75);
+        this.keep(label(this, 52, y + 11.2, `Lv ${c.level}  ${def.stages[stageIndex(def, c.level)].name}`, { size: 7, w: 80 })).setAlpha(0.75);
         const g = this.keep(this.add.graphics().setDepth(102)); hpBar(g, 150, y + 5.2, 62, c.hp / mx);
         this.keep(label(this, 136, y + 2.8, 'HP', { size: 6.5, weight: 900, color: 0xc2392b }));
         this.keep(label(this, 232, y + 10, `${c.hp}/${mx}`, { size: 7.5, align: 'right', w: 48 }));
@@ -252,6 +252,7 @@ export class MenuScene extends Phaser.Scene {
       if (v == null) return null;
       const it = C.items[v];
       if (it.kind === 'capsule') { if (mode === 'battle') { if (!this.data0.wild) { await this.say("You can't use nets on a trainer's creature."); continue; } return { itemId: v }; } await this.say('Throw nets during a wild encounter: choose Bag in battle.'); continue; }
+      if (it.kind === 'rod') { await this.say('Stand at the edge of any water, face it and press A (or click the water) to cast your best rod.'); continue; }
       const t = await this.party('field');
       if (t == null) continue;
       if (mode === 'battle') return { itemId: v, target: t };

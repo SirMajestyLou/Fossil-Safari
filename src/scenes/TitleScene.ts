@@ -14,6 +14,7 @@ export class TitleScene extends Phaser.Scene {
     this.add.rectangle(0, 0, W, 160, 0x000000, 0.12).setOrigin(0);
     const logo = (s: string, y: number, size: number) => this.add.text(W / 2, y, s, { fontFamily: FONT, fontStyle: '900', fontSize: size + 'px', color: '#f6b845', stroke: '#2b1608', strokeThickness: 3, resolution: 8, shadow: { offsetX: 0, offsetY: 2, color: '#00000088', blur: 0, fill: true, stroke: true } }).setOrigin(0.5, 0);
     const a = logo('FOSSIL', 8, 30), b = logo('SAFARI', 36, 30);
+    for (const t of [a, b]) { const g = t.context.createLinearGradient(0, 0, 0, t.height); g.addColorStop(0.15, '#fff6cf'); g.addColorStop(0.45, '#f3cf72'); g.addColorStop(0.65, '#d9a23c'); g.addColorStop(0.95, '#8f5f18'); t.setFill(g as any); }
     this.tweens.add({ targets: [a, b], y: '+=1.5', duration: 1600, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
     this.sub = label(this, W / 2, 72, 'Explorers of the Strata Isles', { light: true, align: 'center', size: 8.5, shadow: true });
     this.prompt = label(this, W / 2, 138, matchMedia('(pointer: coarse)').matches ? 'Tap to start' : 'Click or press Enter to start', { light: true, align: 'center', size: 9, shadow: true });

@@ -67,7 +67,7 @@ export class BattleScene extends Phaser.Scene {
     const st = def.stages[stageIndex(def, cr.level)].name;
     if (side === 'foe' && G.s.journal.caught.includes(cr.species)) { const g = this.add.graphics(); g.fillStyle(INK).fillCircle(x + w - 10, y + 27.6, 2.6).fillStyle(0xd98e2b).fillCircle(x + w - 10, y + 27.6, 2); c.add(g); }
     if (cr.status) { const [tag, col] = STATUS_TAG[cr.status] ?? ['???', 0]; const g = this.add.graphics().fillStyle(INK).fillRoundedRect(x + 7, y + 13.5, 22, 8.5, 2).fillStyle(col).fillRoundedRect(x + 7.6, y + 14.1, 20.8, 7.3, 1.6); c.add(g); c.add(label(this, x + 18, y + 13.6, tag, { light: true, size: 6.5, weight: 900, align: 'center' })); }
-    else c.add(label(this, x + 7, y + 13.5, st, { size: 7, w: 40 }).setAlpha(0.7));
+    else c.add(label(this, x + 7, y + 13.5, st, { size: 7, w: 35, min: 5 }).setAlpha(0.7));
     const g = this.add.graphics(); c.add(g); this.panelG[side] = g; this.shownHp[side] = cr.hp;
     c.add(label(this, x + 44, y + 13.6, 'HP', { size: 6.5, weight: 900, color: 0xc2392b }));
     if (side === 'player') { this.hpText = label(this, x + w - 7, y + 22.5, '', { size: 7.5, align: 'right' }); c.add(this.hpText); }

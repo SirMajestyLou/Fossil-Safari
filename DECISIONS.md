@@ -115,3 +115,10 @@ The player said there were too many dinosaurs, approved a new list of 150 organi
 - **Send-out.** Organisms enter battle from a thrown net bundle that bursts open (`BattleScene.release`).
 - **Balance.** `WARDEN_EASE` retuned: a careful player wins each Trial first try 81-100% of the time.
 - **Open.** Facts and sizes for the 40 new species were written from general knowledge. Some drawings reuse a near relative's plan (coconut crab, pitcher plant, peregrine falcon).
+
+## Round 13 (0.7.0): pirate islands
+- Theme: Caribbean pirate dressing on every island (original art; no film characters, ships or names copied).
+- UI: dark timber panels with gold Cinzel (OFL) lettering, after the user's reference picture of carved gold text.
+- Walk 150 ms, sprint 96 ms, bike 62 ms a tile. Bike costs 800g from Shipwright Sal after Seal 1.
+- Rival Reza now appears on all 12 trails (8 battles). Fishing rods: 4 tiers, bite 55/70/85/100%, +tier levels, rarer picks.
+- Healing posts (teal, heart and leaf) and Outfitter stalls (red, coin and net) replace the tents.

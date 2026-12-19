@@ -30,6 +30,8 @@ function town(trail: Built) {
   m.set(10, 10, 'sign', 'decor'); m.npc('plaque', 10, 10, { script: 'plaque' });
   m.npc('kid', 11, 14, { sprite: 'kid', dir: 'down', script: 'kid-town', wander: true });
   m.npc('hunter', 18, 16, { sprite: 'elder', dir: 'left', script: 'elder-town' });
+  m.set(12, 15, 'crate', 'decor'); m.set(13, 16, 'barrel', 'decor'); m.npc('shipwright', 12, 16, { sprite: 'shipwright', dir: 'up', script: 'shipwright' });
+  m.stamp('palm', 25, 17); m.stamp('palm', 17, 15); m.set(17, 5, 'cannon', 'decor'); m.set(11, 4, 'jolly', 'decor'); m.set(9, 14, 'anchor', 'decor'); m.set(11, 15, 'jolly', 'decor'); m.set(24, 12, 'shells', 'decor'); m.set(5, 14, 'chest', 'decor'); m.npc('town-chest', 5, 14, { script: 'town-chest' });
   m.npc('gate-ranger', 13, 4, { sprite: 'ranger', dir: 'right', script: 'need-starter', hideIfFlag: 'gotStarter' });
   m.trigger('need-starter', 14, 3, 2, 1, { script: 'need-starter', ifNotFlag: 'gotStarter', pushBack: true });
   m.warp(7, 9, 'field-station', 5, 8, 'up'); m.warp(21, 9, 'ranger-camp', 5, 8, 'up');
@@ -68,17 +70,17 @@ function rangerCamp() {
 // ---------------- the twelve trails ----------------
 // One spec per trail: its own seed, shape, direction and number of switchbacks, so no two islands share a layout.
 const SPECS: TrailSpec[] = [
-  { name: 'morrison-trail', theme: 'marrow', seed: 11, U: 38, bands: 5, orient: 'N', start: 'warp', endDock: true, onward: { side: 'side', seal: 6 } },
-  { name: 'isle-cambria', theme: 'cambria', seed: 21, U: 40, bands: 4, orient: 'E', start: 'dock' },
+  { name: 'morrison-trail', theme: 'marrow', seed: 11, U: 38, bands: 5, orient: 'N', start: 'warp', endDock: true, extra: 'rival-a', onward: { side: 'side', seal: 6 } },
+  { name: 'isle-cambria', theme: 'cambria', seed: 21, U: 40, bands: 4, orient: 'E', start: 'dock', extra: 'reza-talk' },
   { name: 'isle-devonia', theme: 'devonia', seed: 31, U: 42, bands: 5, orient: 'N', flip: true, start: 'dock', extra: 'rival-2' },
-  { name: 'isle-coalmire', theme: 'coalmire', seed: 41, U: 44, bands: 5, orient: 'W', start: 'dock' },
+  { name: 'isle-coalmire', theme: 'coalmire', seed: 41, U: 44, bands: 5, orient: 'W', start: 'dock', extra: 'rival-b' },
   { name: 'isle-redbed', theme: 'redbed', seed: 51, U: 46, bands: 5, orient: 'S', start: 'dock', extra: 'reza-gift' },
   { name: 'isle-dunewater', theme: 'dunewater', seed: 61, U: 42, bands: 6, orient: 'E', flip: true, start: 'dock', extra: 'rival-3' },
-  { name: 'marrow-coast', theme: 'coast', seed: 71, U: 40, bands: 5, orient: 'E', start: 'warp' },
-  { name: 'isle-lancebank', theme: 'lancebank', seed: 81, U: 44, bands: 5, orient: 'N', start: 'dock', onward: { side: 'far', seal: 8 } },
+  { name: 'marrow-coast', theme: 'coast', seed: 71, U: 40, bands: 5, orient: 'E', start: 'warp', extra: 'rival-c' },
+  { name: 'isle-lancebank', theme: 'lancebank', seed: 81, U: 44, bands: 5, orient: 'N', start: 'dock', extra: 'reza-talk', onward: { side: 'far', seal: 8 } },
   { name: 'isle-lancebank-2', theme: 'badlands', seed: 91, U: 42, bands: 5, orient: 'N', flip: true, start: 'warp', restBand: 1, extra: 'rival-4' },
-  { name: 'isle-oilshale', theme: 'oilshale', seed: 101, U: 46, bands: 6, orient: 'S', flip: true, start: 'dock' },
-  { name: 'isle-mammoth', theme: 'mammoth', seed: 111, U: 44, bands: 5, orient: 'W', flip: true, start: 'dock', onward: { side: 'far', seal: 11 } },
+  { name: 'isle-oilshale', theme: 'oilshale', seed: 101, U: 46, bands: 6, orient: 'S', flip: true, start: 'dock', extra: 'reza-talk' },
+  { name: 'isle-mammoth', theme: 'mammoth', seed: 111, U: 44, bands: 5, orient: 'W', flip: true, start: 'dock', extra: 'rival-d', onward: { side: 'far', seal: 11 } },
   { name: 'isle-mammoth-2', theme: 'glacier', seed: 121, U: 40, bands: 6, orient: 'W', start: 'warp', restBand: 1, extra: 'reza-fire' },
 ];
 const trails: Record<string, Built> = Object.fromEntries(SPECS.map(s => [s.name, genTrail(s)]));

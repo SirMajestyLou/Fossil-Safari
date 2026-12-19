@@ -101,6 +101,7 @@ export function buildWorld({ creatures, enc, trainers, dialogue, errors, facts }
     S[`${wid}-after`] = [say(W.after, wname), say(W.fact, wname)];
     // what the Warden says once the Seal is in your hand: the true fact, then where the story goes next
     const next: Step[] = [say(W.fact, wname)]; const opened = openedBy(t.n), nt = TRIALS[t.n];
+    if (t.n === 1) next.push(say('One more thing. Shipwright Sal in Marrow Creek sells trail bikes to Seal holders. Get one before you sail.', wname));
     if (t.n === 6) next.push(say('Next stop is back home: the Sundance Coast gate by the Morrison ferry dock is open.', wname));
     else if (opened) next.push(say(`The ferry now sails to ${opened.name}. ${nt.wardenTitle} ${nt.warden} is next. Go get it.`, wname));
     else if (nt) next.push(say(`The gate behind my hall is open. Next: ${nt.place} and the ${nt.seal}.`, wname));
@@ -114,7 +115,7 @@ export function buildWorld({ creatures, enc, trainers, dialogue, errors, facts }
     S[`medic-${t.trail}`] = [say(cast.medic.line, `Medic ${cast.medic.name}`), { heal: true }, say('All healed. If your team goes down, you wake up here.', `Medic ${cast.medic.name}`)];
     if (cast.ranger) {
       S[`ranger-${t.trail}`] = [say(cast.ranger.line, `Ranger ${cast.ranger.name}`), { heal: true }, say('All healed. Get back out there.', `Ranger ${cast.ranger.name}`)];
-      S[`shop-${t.trail}`] = [say('Outfitter Post. More Seals, more stock.', `Outfitter ${cast.outfitter}`), { shop: SHOP }];
+      S[`shop-${t.trail}`] = [say('Outfitter Post. Nets, tonics and fishing rods. More Seals, more stock.', `Outfitter ${cast.outfitter}`), { shop: SHOP }];
     }
     const k0 = TRIALS.filter(x => x.island === t.island && x.n < t.n).length * cast.locals.length;
     cast.locals.forEach((l, i) => { S[`local-${t.trail}-${i}`] = [say(i === 0 ? RUMOURS[(t.n - 1) % RUMOURS.length] : F?.facts?.length ? F.facts[(k0 + i) % F.facts.length] : l.line, l.name)]; });
@@ -122,17 +123,18 @@ export function buildWorld({ creatures, enc, trainers, dialogue, errors, facts }
     // four ranger supply caches per trail, tucked into side pockets; what is inside grows with the journey
     const tier = t.n <= 2 ? 0 : t.n <= 5 ? 1 : t.n <= 8 ? 2 : 3;
     const loot: [string, number][] = [[['amber-capsule', 'resin-capsule', 'copal-capsule', 'deep-amber-capsule'][tier], tier < 2 ? 3 : 2], [['fern-poultice', 'cycad-salve', 'horsetail-tonic', 'ginkgo-draught'][tier], tier < 2 ? 3 : 2], ['spring-flask', 2], ['reviving-root', tier < 2 ? 1 : 2]]; // four caches a trail since 0.4.0 (the player asked for more to find)
-    loot.forEach(([item, count], i) => { const f = `cache:${t.trail}:${i}`; S[`cache-${t.trail}-${i}`] = [{ ...say('The cache is empty.'), ifFlag: f }, { ...say('A ranger supply cache!'), ifNotFlag: f }, { give: item, count, ifNotFlag: f }, { setFlag: f }]; });
+    loot.forEach(([item, count], i) => { const f = `cache:${t.trail}:${i}`; S[`cache-${t.trail}-${i}`] = [{ ...say('The chest is empty.'), ifFlag: f }, { ...say('A buried treasure chest!'), ifNotFlag: f }, { give: item, count, ifNotFlag: f }, { setFlag: f }]; });
   }
   for (const i of ISLANDS) S[`ferry-${i.id}`] = [say('Rift ferry. Where to, ranger?', 'Captain Ode'), { ferry: true }];
 
   // ----- Reza, the rival: his partner (the one that beats your starter) plus the pick of the trail -----
   const rival = (id: string, n: number, extra: number) => {
-    const t = trialOf(n), pool = pools[n] ?? [], lv = t.level - 1; const below = pool.slice(0, Math.max(0, pool.length - t.team)).slice(-extra);
+    const t = trialOf(n), pool = pools[n] ?? [], lv = t.level - 1; const below = extra ? pool.slice(0, Math.max(0, pool.length - t.team)).slice(-extra) : [];
     trainers.trainers.push({ id, name: 'Reza', title: 'Rival', sprite: 'rival', reward: lv * 50, bg: t.island === 'marrow' ? 'battle-ferns' : `battle-${t.island}`,
       party: [...below.map((c, k) => ({ species: c.id, level: lv - (below.length - k) })), { species: '$rival', level: lv }], intro: `${id}-intro`, defeat: `${id}-lose`, victory: `${id}-win` });
   };
   rival('rival-2', 3, 1); rival('rival-3', 6, 2); rival('rival-4', 9, 3);
+  rival('rival-a', 1, 0); rival('rival-b', 4, 1); rival('rival-c', 7, 2); rival('rival-d', 11, 3);
   const R = 'Reza';
   Object.assign(S, {
     'rival-2-intro': [say('{player}! I have trained the whole way here. Battle me!', R)],
@@ -147,6 +149,30 @@ export function buildWorld({ creatures, enc, trainers, dialogue, errors, facts }
     'rival-4-lose': [say('Our best fight yet. Go get the Crown Seal.', R)],
     'rival-4-win': [say('I WON! Go heal. You still have to beat Regina.', R)],
     'rival-4-after': [say('See you on the ice, {player}.', R)],
+    'rival-a-intro': [say('{player}! First Trial is just ahead. Warm-up battle, right now!', R)],
+    'rival-a-lose': [say('Ugh. Fine. Bram is mine first anyway!', R)],
+    'rival-a-win': [say('Ha! Train harder or Bram will flatten you.', R)],
+    'rival-a-after': [say('I hear Sal builds bikes for Seal holders. I am getting one.', R)],
+    'rival-b-intro': [say('This swamp ate my boots. I need a win. Battle!', R)],
+    'rival-b-lose': [say('You keep getting better. So will I.', R)],
+    'rival-b-win': [say('That is one for me! Keep count, {player}.', R)],
+    'rival-b-after': [say('Ember hits hard. Bring water.', R)],
+    'rival-c-intro': [say('Home waters, {player}. Halfway there. Show me what the islands taught you!', R)],
+    'rival-c-lose': [say('Six Seals and still you win. Respect.', R)],
+    'rival-c-win': [say('Yes! Home turf! Go heal up.', R)],
+    'rival-c-after': [say('Isla is a Grand Warden. No easy fights from here.', R)],
+    'rival-d-intro': [say('Cold enough for you? One more battle before the last halls!', R)],
+    'rival-d-lose': [say('You are the real thing. Finish this, {player}.', R)],
+    'rival-d-win': [say('I got you! Now go beat Sigrid anyway.', R)],
+    'rival-d-after': [say('I will make camp up the pass. Find my fire.', R)],
+    'reza-talk-isle-cambria': [say('{player}! Nice bike. Mine is faster. Race you to Pearl!', R), say('An old sailor here swears he saw a chameleon the size of a horse. Sure he did.', R)],
+    'reza-talk-isle-lancebank': [say('Tyrant country. I saw a T. rex footprint bigger than my bike.', R), say('See you in the Badlands. Bring your best team.', R)],
+    'reza-talk-isle-oilshale': [say('Two islands left. I am not slowing down, and neither are you.', R), { ...say('Here. Found these in a wreck on the beach.', R), ifNotFlag: 'reza-wreck' }, { give: 'reviving-root', count: 2, ifNotFlag: 'reza-wreck' }, { setFlag: 'reza-wreck' }],
+    'town-chest': [{ ...say('The chest is empty.'), ifFlag: 'town-chest' }, { ...say('An old sea chest, half buried by the pond!'), ifNotFlag: 'town-chest' }, { give: 'amber-capsule', count: 3, ifNotFlag: 'town-chest' }, { setFlag: 'town-chest' }],
+    'shipwright': [{ ...say('I build trail bikes from old ship timber. Seal holders only. Win the Fern Seal and come back.', 'Shipwright Sal'), ifNotFlag: 'seal:1' },
+      { ...say('How does she ride? Press B or click BIKE to hop on and off.', 'Shipwright Sal'), ifFlag: 'bike' },
+      { ...say('A Fern Seal! Then you have earned a look. One trail bike, ship oak and brass. Twice as fast as running.', 'Shipwright Sal'), ifFlag: 'seal:1', ifNotFlag: 'bike' },
+      { buyBike: true, ifFlag: 'seal:1', ifNotFlag: 'bike' }],
     'reza-gift': [{ ...say('I bought too many of these. Take some.', R), ifNotFlag: 'reza-gift' }, { give: 'reviving-root', count: 2, ifNotFlag: 'reza-gift' }, { ...say('Sol is tough. Bring something that can take a hit.', R), ifFlag: 'reza-gift' }, { setFlag: 'reza-gift' }],
     'reza-fire': [{ ...say('You look frozen. Sit by my fire.', R), ifNotFlag: 'rift-mended' }, { heal: true, ifNotFlag: 'rift-mended' }, { ...say('Take these too.', R), ifNotFlag: 'reza-fire' }, { give: 'ginkgo-draught', count: 3, ifNotFlag: 'reza-fire' },
       { ...say('You should be the one to open that hall. Go finish it!', R), ifNotFlag: 'rift-mended' }, { setFlag: 'reza-fire' }],
@@ -163,4 +189,4 @@ export function buildWorld({ creatures, enc, trainers, dialogue, errors, facts }
   S['outfitter'][1] = { shop: SHOP };
 }
 /** Everything an Outfitter can ever sell; the game shows only what the player's Seals have unlocked (ItemDef.minSeals). */
-export const SHOP = ['amber-capsule', 'resin-capsule', 'copal-capsule', 'deep-amber-capsule', 'fern-poultice', 'cycad-salve', 'horsetail-tonic', 'ginkgo-draught', 'spring-flask', 'reviving-root', 'clay-wrap'];
+export const SHOP = ['amber-capsule', 'resin-capsule', 'copal-capsule', 'deep-amber-capsule', 'fern-poultice', 'cycad-salve', 'horsetail-tonic', 'ginkgo-draught', 'spring-flask', 'reviving-root', 'clay-wrap', 'bamboo-rod', 'oak-rod', 'steel-rod', 'golden-rod'];

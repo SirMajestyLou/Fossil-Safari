@@ -44,6 +44,23 @@ function light(c: Canvas) {
     k *= 0.97 + rnd() * 0.06;
     const warm = k > 1 ? (k - 1) * 30 : 0, cool = k < 1 ? (1 - k) * 22 : 0;
     p[i] = Math.max(0, Math.min(255, p[i] * k + warm - cool * 0.6)); p[i + 1] = Math.max(0, Math.min(255, p[i + 1] * k + warm * 0.7 - cool * 0.3)); p[i + 2] = Math.max(0, Math.min(255, p[i + 2] * k + cool * 0.5)); }
+  // 0.7.0 "epic" finish: treat the silhouette as a rounded relief (blurred alpha = height), light it from the upper left with a
+  // soft highlight, add a warm rim on the lit edge and a cool bounce on the far edge, then deepen colour and contrast.
+  const R = Math.max(3, Math.round(w * 0.028)), Hh = new Float32Array(w * h), tmp = new Float32Array(w * h);
+  for (let i = 0; i < w * h; i++) Hh[i] = p[i * 4 + 3] / 255;
+  for (let pass = 0; pass < 3; pass++) {
+    for (let y = 0; y < h; y++) { let acc = 0; for (let x = -R; x < w; x++) { if (x + R < w) acc += Hh[y * w + x + R]; if (x - R - 1 >= 0) acc -= Hh[y * w + x - R - 1]; if (x >= 0) tmp[y * w + x] = acc / (2 * R + 1); } }
+    for (let x = 0; x < w; x++) { let acc = 0; for (let y = -R; y < h; y++) { if (y + R < h) acc += tmp[(y + R) * w + x]; if (y - R - 1 >= 0) acc -= tmp[(y - R - 1) * w + x]; if (y >= 0) Hh[y * w + x] = acc / (2 * R + 1); } }
+  }
+  const L = [-0.48, -0.66, 0.58], HV = [-0.3, -0.42, 0.86], gain = R * 2.2;
+  for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) { const i = (y * w + x) * 4; if (p[i + 3] < 8) continue;
+    let nx = -(Hh[y * w + x + 1] - Hh[y * w + x - 1]) * gain, ny = -(Hh[(y + 1) * w + x] - Hh[(y - 1) * w + x]) * gain, nz = 1; const nl = Math.hypot(nx, ny, nz); nx /= nl; ny /= nl; nz /= nl;
+    const dif = nx * L[0] + ny * L[1] + nz * L[2], spec = Math.pow(Math.max(0, nx * HV[0] + ny * HV[1] + nz * HV[2]), 14) * 0.2, edge = 1 - Math.min(1, Math.max(0, (Hh[y * w + x] - 0.5) * 3.2));
+    const k = 0.74 + 0.5 * Math.max(-0.2, dif) + spec, rimW = edge * Math.max(0, -(nx * 0.6 + ny * 0.8)) * 46, rimC = edge * Math.max(0, nx * 0.75 + ny * 0.5) * 26;
+    let r = p[i] * k + rimW + rimC * 0.25, gg = p[i + 1] * k + rimW * 0.82 + rimC * 0.55, b = p[i + 2] * k + rimW * 0.45 + rimC;
+    const m = (r + gg + b) / 3; r = m + (r - m) * 1.2; gg = m + (gg - m) * 1.2; b = m + (b - m) * 1.2; // richer colour
+    const cv = (v: number) => { const t = Math.max(0, Math.min(1, v / 255)); return 255 * (t + 0.16 * (t - 0.5) * (1 - Math.abs(2 * t - 1))); }; // gentle S-curve
+    p[i] = Math.max(0, Math.min(255, cv(r))); p[i + 1] = Math.max(0, Math.min(255, cv(gg))); p[i + 2] = Math.max(0, Math.min(255, cv(b))); }
   g.putImageData(d, 0, 0);
 }
 const STAGE_SCALE = [0.72, 0.86, 1];
@@ -67,9 +84,9 @@ export function speciesSprite(id: string, st: number, size: number) {
   const big = createCanvas(size * SS, size * SS), x = big.getContext('2d') as unknown as Ctx;
   x.scale(SS, SS); x.translate((size - bw * k) / 2 - x0 * k, size - pad - bh * k - y0 * k); x.scale(k, k); x.lineJoin = 'round'; drawSpecies(x, id, st);
   light(big);
-  const lined = contour(big, size * SS / 256 * 0.9, '#1b130e', 0.22);
+  const lined = contour(big, size * SS / 256 * 1.0, '#140d08', 0.3);
   const out = createCanvas(size, size), o = out.getContext('2d'); o.imageSmoothingEnabled = true; o.imageSmoothingQuality = 'high'; o.drawImage(lined as never, 0, 0, size, size);
-  return pixelate(out, Number(process.env.CPIX ?? 1), { step: 6, dark: 50, colors: 48 }); // realistic drawing, then a crisp pixel finish (the player picked "Realistic but pixel art")
+  return pixelate(out, Number(process.env.CPIX ?? 1), { step: 6, dark: 50, colors: 64 }); // realistic drawing, then a crisp pixel finish (the player picked "Realistic but pixel art")
 }
 /** High-quality reduction of a frame (repeated halving), for the small-icon atlas. */
 export function shrink(c: Canvas, size: number) {

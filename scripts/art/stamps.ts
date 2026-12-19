@@ -7,6 +7,7 @@ function trunk(g: Ctx, x: number, y0: number, y1: number, w0: number, w1: number
   const p = new Path2D(); p.moveTo(x - w0 / 2 - 1.2, y0); p.quadraticCurveTo(x - w0 / 2, y0 - 1.6, x - w0 / 2, y0 - 3); p.lineTo(x - w1 / 2, y1); p.lineTo(x + w1 / 2, y1); p.lineTo(x + w0 / 2, y0 - 3); p.quadraticCurveTo(x + w0 / 2, y0 - 1.6, x + w0 / 2 + 1.2, y0); p.closePath();
   g.fillStyle = lin(g, x - w0 / 2, 0, x + w0 / 2, 0, 0, lt(col, 0.3), 0.4, col, 1, dk(col, 0.45)); g.fill(p); g.save(); g.clip(p); const r = rng(seed);
   for (let y = y1 + 1; y < y0; y += 2.2) curve(g, rgba(dk(col, 0.6), 0.4), 0.22, x - w0 / 2 + r() * w0 * 0.6, y, x + (r() - 0.5), y + 1, x - w0 / 2 + r() * w0 * 0.7, y + 2.2);
+  for (let y = y1 + 0.6; y < y0; y += 1.1) { const xx = x - w0 / 2 + r() * w0; line(g, rgba(dk(col, 0.75), 0.55), 0.2, xx, y, xx + (r() - 0.5) * 0.5, y + 1.2 + r()); if (r() > 0.6) line(g, rgba(lt(col, 0.55), 0.5), 0.16, xx - 0.5, y, xx - 0.4, y + 1); }
   g.restore(); g.strokeStyle = dk(col, 0.6); g.lineWidth = 0.3; g.stroke(p);
 }
 function treeShadow(g: Ctx, x: number, y: number, rx: number) { shadow(g, x + 1, y, rx, rx * 0.22, 0.36); }
@@ -18,6 +19,7 @@ function bough(g: Ctx, cx: number, y: number, hw: number, C: [string, string, st
   p.closePath(); g.fillStyle = rgba('#0a2010', 0.25); g.save(); g.translate(0.4, 1.1); g.fill(p); g.restore();
   g.fillStyle = lin(g, cx - hw, y - th * 1.5, cx + hw * 0.4, y + hw * 0.3 + 2, 0, C[2], 0.45, C[1], 1, C[0]); g.fill(p);
   g.save(); g.clip(p); for (let i = 0; i < n + 2; i++) { const x = cx - hw * 0.8 + r() * hw * 1.3, yy = y - th * (0.5 + r() * 0.8); ellipse(g, x, yy, 1.5 + r() * 1.2, 0.7 + r() * 0.4, rgba(lt(C[2], 0.3), 0.55), -0.2); }
+  for (let i = 0; i < hw * 9; i++) { const x = cx - hw + r() * hw * 2, yy = y - th * 1.4 + r() * (th * 1.5 + hw * 0.3), lit = x < cx + hw * 0.2 && yy < y - th * 0.3; line(g, lit ? rgba(lt(C[2], 0.35), 0.75) : rgba(dk(C[0], 0.45), 0.6), 0.22, x, yy, x + (x - cx) / hw * 0.9, yy + 1.1 + r() * 0.6); }
   g.fillStyle = lin(g, cx, 0, cx + hw, 0, 0, 'rgba(8,24,16,0)', 1, 'rgba(8,24,16,0.35)'); g.fillRect(cx, y - th * 2, hw + 1, th * 4 + hw); g.restore();
   g.strokeStyle = dk(C[0], 0.45); g.lineWidth = 0.3; g.stroke(p);
 }
@@ -45,16 +47,24 @@ function scaletree(g: Ctx) { // Lepidodendron: diamond-scarred trunk, forked cro
   const r = rng(4); for (const [x, y] of [[4.6, 5.4], [11, 4.4], [27.4, 5.4], [21, 4.4], [8, 8.4], [24, 8.4], [16, 14]] as const) { ellipse(g, x, y, 5.6, 4.6, rad(g, x, y, 5.6, 0, 'rgba(30,70,36,0.75)', 0.6, 'rgba(30,70,36,0.5)', 1, 'rgba(30,70,36,0)'));
     for (let i = 0; i < 20; i++) { const a = (i / 20) * TAU + r() * 0.3, L = 4.4 + r() * 2; blade(g, x, y, Math.cos(a) * L * 0.9 + 1.4, Math.sin(a) * L, 1.1, i % 3 === 0 ? '#84c26a' : i % 3 === 1 ? '#4f9146' : '#2f6a34'); } }
 }
-function palm(g: Ctx) {
-  treeShadow(g, 17, 45.6, 9); const p = new Path2D(); p.moveTo(14.4, 46.2); p.bezierCurveTo(15.4, 36, 13.4, 26, 15.2, 14); p.lineTo(17.6, 14); p.bezierCurveTo(16.6, 26, 18.6, 36, 19.4, 46.2); p.closePath();
-  g.fillStyle = lin(g, 13.5, 0, 19.5, 0, 0, '#b08a5a', 0.5, '#8a6638', 1, '#57391c'); g.fill(p); g.save(); g.clip(p); for (let y = 16; y < 46; y += 2) curve(g, 'rgba(50,30,12,0.5)', 0.26, 12, y, 16.5, y + 1.3, 21, y); g.restore(); g.strokeStyle = '#3f2812'; g.lineWidth = 0.3; g.stroke(p);
-  for (const [a, c, L] of [[-1.75, '#256a34', 13], [1.75, '#256a34', 13], [-1.25, '#2f7d3c', 14], [1.25, '#2f7d3c', 14], [-0.75, '#3f9447', 13.4], [0.75, '#3f9447', 13.4], [-0.3, '#55ab54', 12], [0.3, '#62b85c', 12]] as const) frond(g, 16.4, 14, 16.4 + Math.sin(a) * L, 14 - Math.cos(a) * L * 0.85 + Math.abs(a) * 3.6, a * 0.5, 3, dk(c, 0.4), c, 12, 0.34);
-  ellipse(g, 16.4, 14.4, 2, 1.6, lin(g, 14.4, 12.8, 18.4, 16, 0, '#9a7a44', 1, '#5a3e1e'));
+function palm(g: Ctx) { // coconut palm: ringed, leaning trunk and a full crown of feathered fronds (0.7.0 redraw)
+  treeShadow(g, 17, 45.6, 9.5); const p = new Path2D(); p.moveTo(13.6, 46.2); p.bezierCurveTo(15.6, 36, 12.6, 26, 14.9, 13.4); p.lineTo(17.9, 13.4); p.bezierCurveTo(16.4, 26, 19.2, 36, 20.2, 46.2); p.closePath();
+  g.fillStyle = lin(g, 13, 0, 20, 0, 0, '#c9a06a', 0.35, '#a37a48', 0.7, '#7a5630', 1, '#4a2f16'); g.fill(p); g.save(); g.clip(p);
+  for (let y = 14.6, k = 0; y < 47; y += 1.55, k++) { curve(g, 'rgba(48,28,10,0.75)', 0.34, 11.5, y, 16.5, y + 1.5, 21.5, y); curve(g, 'rgba(236,204,150,0.55)', 0.22, 11.5, y + 0.45, 16.5, y + 1.95, 21.5, y + 0.45); for (let x = 13 + (k % 2) * 0.9; x < 21; x += 1.8) line(g, 'rgba(60,36,14,0.45)', 0.16, x, y + 0.5, x + 0.15, y + 1.5); }
+  rect(g, 12, 13, 2.6, 34, lin(g, 12, 0, 14.6, 0, 0, 'rgba(255,236,190,0.35)', 1, 'rgba(255,236,190,0)')); g.restore(); g.strokeStyle = '#33200e'; g.lineWidth = 0.34; g.stroke(p);
+  const cx = 16.4, cy = 13.2;
+  const fr = (a: number, L: number, dark: string, mid: string, hiC: string) => { const tx = cx + Math.sin(a) * L, ty = cy - Math.cos(a) * L * 0.8 + Math.abs(a) * Math.abs(a) * 2.6; frond(g, cx, cy, tx, ty, a * 0.55, 3.3, dark, mid, 16, 0.36);
+    const mx = (cx + tx) / 2 + Math.sin(a) * 0.6, my = (cy + ty) / 2 - 1.6 - Math.abs(a) * 0.3; curve(g, hiC, 0.26, cx, cy, mx, my, tx, ty); };
+  for (const a of [-2.05, 2.05, -1.62, 1.62]) fr(a, 12.6, '#123f22', '#1f5f30', 'rgba(120,190,110,0.5)');
+  for (const a of [-1.22, 1.22, -0.84, 0.84]) fr(a, 14.2, '#18502a', '#2c7a3a', 'rgba(170,226,130,0.7)');
+  for (const a of [-0.46, 0.46, -0.1, 0.16]) fr(a, 12.8, '#236a34', '#46a04c', 'rgba(214,246,160,0.85)');
+  ellipse(g, cx, cy + 0.6, 2.3, 1.8, lin(g, cx - 2, cy - 1, cx + 2, cy + 2.4, 0, '#b08c50', 1, '#4f3418'));
+  for (const [x, y] of [[14.3, 15.6], [17.1, 16.4], [18.8, 15], [15.7, 17]]) { ellipse(g, x, y, 1.3, 1.25, lin(g, x - 1, y - 1, x + 1, y + 1, 0, '#9a6c3e', 1, '#35200e')); ellipse(g, x - 0.4, y - 0.42, 0.36, 0.28, 'rgba(255,232,190,0.6)'); }
 }
 function canopy(g: Ctx, parts: readonly (readonly [number, number, number, number])[], C: [string, string, string], seed: number) {
   const r = rng(seed);
   parts.forEach(([x, y, rx, ry], i) => { const p = blob(x, y, rx, ry, seed + i * 5, 0.1, 11); g.fillStyle = rgba('#081c10', 0.25); g.save(); g.translate(0.5, 1.2); g.fill(p); g.restore(); form(g, p, C[1], [x - rx, y - ry, rx * 2, ry * 2], { hi: 0.34, sh: 0.5, line: 0.6, lw: 0.32 });
-    g.save(); g.clip(p); for (let k = 0; k < 9; k++) { const a = r() * TAU, d = r() * 0.8, lx = x + Math.cos(a) * rx * d - rx * 0.12, ly = y + Math.sin(a) * ry * d - ry * 0.15; const lit = ly < y && lx < x + rx * 0.3; curve(g, lit ? rgba(C[2], 0.9) : rgba(C[0], 0.55), 0.45, lx - 1.3, ly + 0.3, lx, ly - 0.9, lx + 1.3, ly + 0.3); } g.restore(); });
+    g.save(); g.clip(p); for (let k = 0; k < 26; k++) { const a = r() * TAU, d = r() * 0.9, lx = x + Math.cos(a) * rx * d - rx * 0.12, ly = y + Math.sin(a) * ry * d - ry * 0.15; const lit = ly < y && lx < x + rx * 0.3; curve(g, lit ? rgba(C[2], 0.9) : rgba(C[0], 0.55), 0.45, lx - 1.3, ly + 0.3, lx, ly - 0.9, lx + 1.3, ly + 0.3); } g.restore(); });
 }
 function broadleaf(g: Ctx) { // an early flowering tree, magnolia-like
   treeShadow(g, 16, 45.6, 11); trunk(g, 16, 46.2, 22, 4, 2.6, '#6b4a2c', 7); for (const s of [-1, 1]) line(g, '#4a3018', 1.1, 16, 28, 16 + s * 6, 21);
@@ -115,19 +125,20 @@ function camp(g: Ctx) { // 80x64 log-built Ranger Camp with an amber shingle roo
   rect(g, 3, 28, 74, 3.6, lin(g, 0, 28, 0, 31.6, 0, 'rgba(40,22,8,0.45)', 1, 'rgba(40,22,8,0)'));
   windowB(g, 9, 37, 11, 10, true); windowB(g, 60, 37, 11, 10, true);
   rrect(g, 31, 59.4, 18, 2.6, 0.5, '#bdb5a2', STONE_D, 0.25); door(g, 34, 42.4, 12, 17, '#7a4a26');
-  const aw = new Path2D(); aw.moveTo(29, 36); aw.lineTo(51, 36); aw.lineTo(53.4, 42); aw.lineTo(26.6, 42); aw.closePath(); g.fillStyle = '#f7ecd0'; g.fill(aw); g.save(); g.clip(aw); for (let i = 0; i < 7; i++) polygon(g, '#e08a2a', 29 + i * 3.4, 36, 30.7 + i * 3.4, 36, 28.7 + i * 4.1, 42, 26.6 + i * 4.1, 42); rect(g, 26, 40.6, 28, 1.4, 'rgba(60,30,10,0.25)'); g.restore(); g.strokeStyle = '#6a3c14'; g.lineWidth = 0.3; g.stroke(aw);
-  const roof = new Path2D(); roof.moveTo(-2.4, 29.4); roof.lineTo(12, 6); roof.lineTo(68, 6); roof.lineTo(82.4, 29.4); roof.closePath(); roofRows(g, roof, 6, 29.4, -3, 83, '#d5842e');
+  const aw = new Path2D(); aw.moveTo(29, 36); aw.lineTo(51, 36); aw.lineTo(53.4, 42); aw.lineTo(26.6, 42); aw.closePath(); g.fillStyle = '#f7ecd0'; g.fill(aw); g.save(); g.clip(aw); for (let i = 0; i < 7; i++) polygon(g, '#1f8f86', 29 + i * 3.4, 36, 30.7 + i * 3.4, 36, 28.7 + i * 4.1, 42, 26.6 + i * 4.1, 42); rect(g, 26, 40.6, 28, 1.4, 'rgba(60,30,10,0.25)'); g.restore(); g.strokeStyle = '#6a3c14'; g.lineWidth = 0.3; g.stroke(aw);
+  const roof = new Path2D(); roof.moveTo(-2.4, 29.4); roof.lineTo(12, 6); roof.lineTo(68, 6); roof.lineTo(82.4, 29.4); roof.closePath(); roofRows(g, roof, 6, 29.4, -3, 83, '#1f8f86');
+  { const x = 40, y = 17; ellipse(g, x, y, 8.2, 8.2, '#1a0f06'); ellipse(g, x, y, 7.4, 7.4, lin(g, x - 7, y - 7, x + 7, y + 7, 0, '#ffe9a0', 0.5, '#e0aa3a', 1, '#8f5f18')); ellipse(g, x, y, 6, 6, '#f4efe2'); const h = new Path2D(); h.moveTo(x, y + 4.4); h.bezierCurveTo(x - 7, y - 0.8, x - 3, y - 5.4, x, y - 1.9); h.bezierCurveTo(x + 3, y - 5.4, x + 7, y - 0.8, x, y + 4.4); h.closePath(); g.fillStyle = lin(g, x - 4, y - 4, x + 4, y + 4, 0, '#ff8a7a', 1, '#c8352b'); g.fill(h); const l = new Path2D(); l.moveTo(x - 0.2, y + 2.2); l.quadraticCurveTo(x - 2.2, y - 0.6, x + 0.3, y - 1.6); l.quadraticCurveTo(x + 2.2, y + 0.3, x - 0.2, y + 2.2); g.fillStyle = '#8fe07a'; g.fill(l); }
   rect(g, 11, 4.6, 58, 2.2, lin(g, 0, 4.6, 0, 6.8, 0, '#f6b45e', 1, '#8f4f14')); rect(g, -2.6, 28, 85.2, 2.2, lin(g, 0, 28, 0, 30.2, 0, '#8a5a30', 1, '#4a2c12'));
   ellipse(g, 40, 17, 7.2, 7.2, '#3c2a1a'); ellipse(g, 40, 17, 6.2, 6.2, lin(g, 34, 11, 46, 23, 0, '#fff6dc', 1, '#e6d2a4')); polygon(g, lin(g, 36, 12, 44, 22, 0, '#ffd27a', 1, '#c8741a'), 40, 11.8, 44.2, 17, 40, 22.2, 35.8, 17); ellipse(g, 38.8, 15.2, 1.1, 0.7, 'rgba(255,255,240,0.8)', -0.6);
 }
-function house(g: Ctx) { // 64x48 researcher cottage
+function house(g: Ctx, heal = false) { // 64x48 researcher cottage
   groundShade(g, 4, 46.8, 56); stoneBlocks(g, 4, 43, 56, 4, '#9d9686', 4, 8);
   rect(g, 4, 18, 56, 25.2, lin(g, 0, 18, 0, 43, 0, '#f4ead2', 1, '#decfae')); rect(g, 4, 19.6, 56, 3.4, lin(g, 0, 19.6, 0, 23, 0, 'rgba(60,40,20,0.35)', 1, 'rgba(60,40,20,0)'));
   for (const a of [4, 57.4]) rect(g, a, 19, 2.6, 24.4, lin(g, a, 0, a + 2.6, 0, 0, '#a5713f', 1, '#5f3f22'));
   windowB(g, 11, 27, 12, 9.6); for (let i = 0; i < 4; i++) { ellipse(g, 11.6 + i * 3.6, 38.4, 1.5, 1.2, '#3f8a38'); ellipse(g, 11.4 + i * 3.6, 37.6, 0.6, 0.5, ['#f4b8c8', '#fbf6e6'][i % 2]); } rrect(g, 9.4, 38.6, 15.2, 2, 0.4, '#8a5a30', '#4a2c12', 0.25);
   rrect(g, 35, 44.6, 18, 2.4, 0.5, '#bdb5a2', STONE_D, 0.25); door(g, 38, 27.4, 12, 17.4, '#6f9060'); ellipse(g, 44, 24, 2, 2, rad(g, 44, 24, 2, 0, '#fff2b0', 1, '#e9a53c'));
   rrect(g, 46, 1.4, 6.4, 9, 0.5, lin(g, 46, 0, 52.4, 0, 0, '#c2b9a5', 1, '#857d6d'), STONE_D, 0.3); rrect(g, 45.2, 0.6, 8, 2, 0.5, '#d8d0bc', STONE_D, 0.3);
-  const roof = new Path2D(); roof.moveTo(-0.4, 20); roof.lineTo(10, 2.4); roof.lineTo(54, 2.4); roof.lineTo(64.4, 20); roof.closePath(); roofRows(g, roof, 2.4, 20, -1, 65, '#a55c44');
+  const roof = new Path2D(); roof.moveTo(-0.4, 20); roof.lineTo(10, 2.4); roof.lineTo(54, 2.4); roof.lineTo(64.4, 20); roof.closePath(); roofRows(g, roof, 2.4, 20, -1, 65, heal ? '#1f8f86' : '#a55c44');
   rect(g, 9, 1.2, 46, 2, lin(g, 0, 1.2, 0, 3.2, 0, '#d08a70', 1, '#6e3626')); rect(g, -0.6, 18.4, 65.2, 2.2, lin(g, 0, 18.4, 0, 20.6, 0, '#7a4a36', 1, '#42241a'));
 }
 function column(g: Ctx, x: number, y0: number, y1: number, w: number) {
@@ -163,7 +174,72 @@ function arch(g: Ctx) { // 48x32 stone arch: pillars in the outer cells, the spa
   g.fillStyle = lin(g, 0, 0, 0, 14, 0, '#f1ead8', 1, '#a79e8a'); g.fill(p); g.save(); g.clip(p); for (let i = 1; i < 10; i++) { const a = Math.PI + (i / 10) * Math.PI; line(g, 'rgba(90,82,66,0.5)', 0.3, 24 + Math.cos(a) * 9, 15 + Math.sin(a) * 9, 24 + Math.cos(a) * 30, 15 + Math.sin(a) * 30); } g.restore(); g.strokeStyle = STONE_D; g.lineWidth = 0.4; g.stroke(p);
   polygon(g, lin(g, 0, 1, 0, 9, 0, '#f4eedd', 1, '#b3aa96'), 20.6, 1.2, 27.4, 1.2, 26.4, 9.4, 21.6, 9.4); g.strokeStyle = STONE_D; g.lineWidth = 0.3; g.strokeRect(21, 1.4, 6, 0.01); sealEmblem(g, 24, 5.2, 2.1);
 }
+// ---------------- ships (0.7.0, the pirate islands) ----------------
+function hullPlanks(g: Ctx, p: Path2D, x0: number, x1: number, y0: number, y1: number, col: string) {
+  g.fillStyle = lin(g, 0, y0, 0, y1, 0, lt(col, 0.18), 0.5, col, 1, dk(col, 0.5)); g.fill(p); g.save(); g.clip(p);
+  for (let y = y0 + 2.4, k = 0; y < y1; y += 2.4, k++) { rect(g, x0, y, x1 - x0, 0.3, rgba(dk(col, 0.7), 0.6)); rect(g, x0, y + 0.3, x1 - x0, 0.2, rgba(lt(col, 0.5), 0.22)); for (let x = x0 + (k % 2) * 4 + 2; x < x1; x += 8) rect(g, x, y - 2.4, 0.25, 2.4, rgba(dk(col, 0.7), 0.4)); }
+  g.restore(); g.strokeStyle = dk(col, 0.7); g.lineWidth = 0.4; g.stroke(p);
+}
+function sail(g: Ctx, x0: number, y0: number, x1: number, y1: number, belly: number) {
+  const p = new Path2D(); p.moveTo(x0, y0); p.lineTo(x1, y0); p.quadraticCurveTo(x1 + belly, (y0 + y1) / 2, x1 + 1, y1); p.quadraticCurveTo((x0 + x1) / 2, y1 - 1.6, x0 - 1, y1); p.quadraticCurveTo(x0 + belly * 0.6, (y0 + y1) / 2, x0, y0); p.closePath();
+  g.fillStyle = rgba('#0a1420', 0.25); g.save(); g.translate(0.6, 1); g.fill(p); g.restore();
+  g.fillStyle = lin(g, x0, 0, x1 + belly, 0, 0, '#fff8e4', 0.55, '#efe2c2', 1, '#b9a67e'); g.fill(p); g.save(); g.clip(p);
+  for (let x = x0 + 3; x < x1 + belly; x += 3.4) curve(g, 'rgba(120,100,70,0.3)', 0.2, x, y0, x + belly * 0.5, (y0 + y1) / 2, x + 0.6, y1);
+  rect(g, x0 - 2, y1 - 3, x1 - x0 + 8, 3, lin(g, 0, y1 - 3, 0, y1, 0, 'rgba(90,70,40,0)', 1, 'rgba(90,70,40,0.3)')); g.restore(); g.strokeStyle = '#6a5a3c'; g.lineWidth = 0.3; g.stroke(p);
+  rect(g, x0 - 1.4, y0 - 0.7, x1 - x0 + 2.8, 1.1, lin(g, 0, y0 - 0.7, 0, y0 + 0.4, 0, '#9a6e40', 1, '#4f3218'));
+}
+function ship(g: Ctx) { // 64 x 64: a two-masted brig moored side-on, bow to the right
+  ellipse(g, 32, 58.6, 29, 3.6, 'rgba(8,40,60,0.38)');
+  for (const x of [22, 43]) { rect(g, x - 0.9, 5, 1.8, 36, lin(g, x - 0.9, 0, x + 0.9, 0, 0, '#b08456', 0.5, '#7a5230', 1, '#3f2812')); }
+  line(g, '#3f2812', 0.9, 54, 40, 63.4, 31); line(g, 'rgba(40,30,20,0.6)', 0.22, 43, 6, 63, 31.4); line(g, 'rgba(40,30,20,0.6)', 0.22, 22, 6, 4, 34); line(g, 'rgba(40,30,20,0.6)', 0.22, 22, 6, 43, 8); line(g, 'rgba(40,30,20,0.5)', 0.2, 43, 14, 58, 36);
+  sail(g, 12, 21, 31, 36, 2.6); sail(g, 14, 8.5, 29.4, 19.6, 2.2); sail(g, 33.6, 19, 52, 35.6, 2.8); sail(g, 35.4, 7, 50.4, 17.6, 2.4);
+  const jib = new Path2D(); jib.moveTo(45, 10); jib.lineTo(62, 31.6); jib.quadraticCurveTo(53, 31, 46.4, 34); jib.closePath(); g.fillStyle = lin(g, 45, 0, 62, 0, 0, '#f6ecd2', 1, '#c2b08a'); g.fill(jib); g.strokeStyle = '#6a5a3c'; g.lineWidth = 0.3; g.stroke(jib);
+  for (const x of [22, 43]) { const f = new Path2D(); f.moveTo(x, 1.4); f.quadraticCurveTo(x + 3.4, 0.6, x + 7, 2.4); f.quadraticCurveTo(x + 3.6, 3.4, x, 5); f.closePath(); g.fillStyle = x === 43 ? '#18181e' : '#b02a24'; g.fill(f); if (x === 43) ellipse(g, x + 2.8, 2.9, 0.75, 0.7, '#f1ece0'); }
+  const st = new Path2D(); st.moveTo(3, 31); st.lineTo(17, 31); st.lineTo(17, 40); st.lineTo(4.4, 40); st.closePath(); hullPlanks(g, st, 3, 17, 31, 40, '#7a4c26'); rect(g, 2.4, 30.2, 15.2, 1.3, lin(g, 0, 30.2, 0, 31.5, 0, '#ffe48a', 1, '#a8731f'));
+  for (const x of [5.6, 9.4, 13.2]) { rrect(g, x, 33.4, 2.2, 2.8, 0.3, lin(g, 0, 33.4, 0, 36.2, 0, '#fff0b0', 1, '#f0a23c'), '#3f2610', 0.25); rect(g, x + 1, 33.4, 0.2, 2.8, 'rgba(60,35,10,0.6)'); }
+  const h = new Path2D(); h.moveTo(3.4, 39); h.lineTo(58, 38); h.quadraticCurveTo(60.6, 38.4, 61.6, 37.2); h.quadraticCurveTo(59.6, 47, 53, 56.4); h.lineTo(11, 57); h.quadraticCurveTo(5, 50, 3.4, 39); h.closePath(); hullPlanks(g, h, 3, 62, 38, 57, '#6a3f1e');
+  g.save(); g.clip(h); rect(g, 0, 39.2, 64, 1.5, lin(g, 0, 39.2, 0, 40.7, 0, '#ffe48a', 1, '#a8731f')); rect(g, 0, 43.4, 64, 2.6, 'rgba(240,226,190,0.9)'); rect(g, 0, 45.6, 64, 0.4, 'rgba(60,35,10,0.5)'); rect(g, 0, 52.6, 64, 5, 'rgba(30,70,74,0.55)'); g.restore();
+  for (const x of [15, 23, 31, 39, 47]) { rrect(g, x, 47.2, 2.6, 2.4, 0.3, '#1a0f08', '#c2872a', 0.25); ellipse(g, x + 1.3, 48.4, 0.7, 0.7, '#3a3f46'); }
+  for (let x = 20; x < 54; x += 3) rect(g, x, 36.4, 0.5, 2, '#4f3218'); rect(g, 18, 36, 37, 0.6, '#8a5e34');
+  for (const [x, w] of [[6, 10], [20, 12], [36, 11], [50, 8]] as const) { curve(g, 'rgba(255,255,255,0.85)', 0.6, x, 57.4, x + w / 2, 55.8, x + w, 57.4); curve(g, 'rgba(190,240,245,0.6)', 0.4, x + 1, 59, x + w / 2, 58, x + w + 1, 59.2); }
+}
+function wreck(g: Ctx) { // 48 x 32: the ribs of a beached hull, half sunk in the sand
+  shadow(g, 24, 28.6, 22, 3, 0.34); const col = '#5c3a1e';
+  const k = new Path2D(); k.moveTo(2, 27); k.quadraticCurveTo(4, 16, 16, 15); k.lineTo(40, 17.6); k.quadraticCurveTo(46, 20, 46.4, 27.4); k.quadraticCurveTo(30, 30.6, 2, 27); k.closePath(); hullPlanks(g, k, 2, 47, 15, 30, col);
+  g.save(); g.clip(k); for (const [x, y, w] of [[18, 20, 5], [31, 22, 4]] as const) { ellipse(g, x, y, w, 2.2, '#0e0906'); } g.restore();
+  for (let i = 0; i < 6; i++) { const x = 9 + i * 6.2, top = 5 + Math.abs(i - 2.2) * 2.2 + (i % 2) * 1.4; for (const [c, w] of [[dk(col, 0.6), 2.1], [lt(col, 0.12), 1.3]] as const) curve(g, c, w, x, 19 + i * 0.3, x - 2.4, 12, x - 0.6, top); line(g, 'rgba(255,230,190,0.3)', 0.25, x - 1.6, 13, x - 0.9, top + 1); }
+  line(g, dk(col, 0.6), 2.2, 30, 20, 44, 3.4); line(g, '#7a5230', 1.4, 30, 20, 44, 3.4); line(g, '#3f2812', 1, 38.4, 8, 45.6, 11);
+  const rag = new Path2D(); rag.moveTo(40, 8.6); rag.quadraticCurveTo(36, 12, 37.4, 17); rag.lineTo(39.4, 14.4); rag.lineTo(40.4, 17.4); rag.lineTo(41.8, 13.4); rag.lineTo(43.8, 12.4); rag.closePath(); g.fillStyle = 'rgba(226,214,184,0.9)'; g.fill(rag);
+  for (const [x, y] of [[5, 28.6], [44, 28.8], [26, 29.6]]) ellipse(g, x, y, 4, 1.2, 'rgba(240,226,180,0.8)'); ellipse(g, 12.4, 26.4, 1.3, 0.9, '#e8743a');
+}
+function heartSign(g: Ctx, x: number, y: number, R: number) { ellipse(g, x, y, R, R, '#1a0f06'); ellipse(g, x, y, R * 0.9, R * 0.9, lin(g, x - R, y - R, x + R, y + R, 0, '#ffe9a0', 0.5, '#e0aa3a', 1, '#8f5f18')); ellipse(g, x, y, R * 0.73, R * 0.73, '#f4efe2'); const k = R / 8.2;
+  const h = new Path2D(); h.moveTo(x, y + 4.4 * k); h.bezierCurveTo(x - 7 * k, y - 0.8 * k, x - 3 * k, y - 5.4 * k, x, y - 1.9 * k); h.bezierCurveTo(x + 3 * k, y - 5.4 * k, x + 7 * k, y - 0.8 * k, x, y + 4.4 * k); h.closePath(); g.fillStyle = lin(g, x - 4 * k, y - 4 * k, x + 4 * k, y + 4 * k, 0, '#ff8a7a', 1, '#c8352b'); g.fill(h);
+  const l = new Path2D(); l.moveTo(x - 0.2 * k, y + 2.2 * k); l.quadraticCurveTo(x - 2.2 * k, y - 0.6 * k, x + 0.3 * k, y - 1.6 * k); l.quadraticCurveTo(x + 2.2 * k, y + 0.3 * k, x - 0.2 * k, y + 2.2 * k); g.fillStyle = '#8fe07a'; g.fill(l); }
+function healhouse(g: Ctx) { house(g, true); heartSign(g, 32, 11.4, 6.6); }
+/** A market stall, 48 x 32: striped awning with a round sign, two posts, goods on either side; the keeper stands in the gap. */
+function stall(g: Ctx, a: string, b: string, sign: (g: Ctx, x: number, y: number) => void, goods: (g: Ctx) => void) {
+  shadow(g, 24, 30.6, 22, 2, 0.3);
+  for (const x of [2.6, 43.4]) { rect(g, x, 12, 2, 19.4, lin(g, x, 0, x + 2, 0, 0, '#c9a06a', 0.5, '#8a5e34', 1, '#4a2f16')); for (let y = 14; y < 31; y += 2.4) rect(g, x, y, 2, 0.25, 'rgba(50,28,10,0.5)'); }
+  goods(g);
+  const aw = new Path2D(); aw.moveTo(3, 3); aw.lineTo(45, 3); aw.lineTo(47.4, 13); aw.lineTo(0.6, 13); aw.closePath(); g.fillStyle = rgba('#000000', 0.25); g.save(); g.translate(0, 1.2); g.fill(aw); g.restore();
+  g.save(); g.clip(aw); for (let i = 0; i < 8; i++) { const x0 = 0.6 + i * 5.85; polygon(g, lin(g, 0, 3, 0, 13, 0, lt(i % 2 ? a : b, 0.2), 1, dk(i % 2 ? a : b, 0.18)), 3 + i * 5.25, 3, 3 + (i + 1) * 5.25, 3, x0 + 5.85, 13, x0, 13); line(g, 'rgba(0,0,0,0.25)', 0.2, 3 + i * 5.25, 3, x0, 13); }
+  for (let y = 4.4; y < 13; y += 1.7) rect(g, 0, y, 48, 0.18, 'rgba(255,255,255,0.14)'); g.restore(); g.strokeStyle = dk(a, 0.6); g.lineWidth = 0.35; g.stroke(aw);
+  for (let i = 0; i < 8; i++) { const x0 = 0.6 + i * 5.85; const sc = new Path2D(); sc.moveTo(x0, 13); sc.quadraticCurveTo(x0 + 2.9, 17.2, x0 + 5.85, 13); sc.closePath(); g.fillStyle = dk(i % 2 ? a : b, 0.12); g.fill(sc); g.strokeStyle = dk(a, 0.6); g.lineWidth = 0.25; g.stroke(sc); }
+  rect(g, 2.4, 2.2, 43.2, 1.3, lin(g, 0, 2.2, 0, 3.5, 0, '#ffe48a', 1, '#a8731f'));
+  ellipse(g, 24, 7.2, 6.3, 6.3, '#1a0f06'); ellipse(g, 24, 7.2, 5.7, 5.7, lin(g, 18, 1.5, 30, 13, 0, '#ffe9a0', 0.5, '#e0aa3a', 1, '#8f5f18')); ellipse(g, 24, 7.2, 4.6, 4.6, '#1d1610'); sign(g, 24, 7.2);
+}
+function healpost(g: Ctx) { stall(g, '#1f8f86', '#f4efe2', (g, x, y) => { // a gold heart with a green leaf: the healing symbol
+    const h = new Path2D(); h.moveTo(x, y + 3.2); h.bezierCurveTo(x - 5.2, y - 0.6, x - 2.2, y - 4, x, y - 1.4); h.bezierCurveTo(x + 2.2, y - 4, x + 5.2, y - 0.6, x, y + 3.2); h.closePath(); g.fillStyle = lin(g, x - 3, y - 3, x + 3, y + 3, 0, '#ff8a7a', 1, '#c8352b'); g.fill(h); g.strokeStyle = '#ffe48a'; g.lineWidth = 0.4; g.stroke(h);
+    const l = new Path2D(); l.moveTo(x - 0.2, y + 1.6); l.quadraticCurveTo(x - 1.6, y - 0.4, x + 0.2, y - 1.2); l.quadraticCurveTo(x + 1.6, y + 0.2, x - 0.2, y + 1.6); g.fillStyle = '#8fe07a'; g.fill(l); },
+  g => { rrect(g, 5, 20, 9.6, 11, 0.6, lin(g, 0, 20, 0, 31, 0, '#f4efe2', 1, '#b9b2a2'), '#5a5348', 0.3); { const x = 9.8, y = 25.6; const h = new Path2D(); h.moveTo(x, y + 2.6); h.bezierCurveTo(x - 4.2, y - 0.5, x - 1.8, y - 3.2, x, y - 1.1); h.bezierCurveTo(x + 1.8, y - 3.2, x + 4.2, y - 0.5, x, y + 2.6); h.closePath(); g.fillStyle = '#c8352b'; g.fill(h); }
+    rrect(g, 33.4, 22, 9.6, 9, 0.6, lin(g, 0, 22, 0, 31, 0, '#9a6836', 1, '#5a3a1c'), '#3f2610', 0.3); for (const [x, c] of [[35, '#5fd0c0'], [37.6, '#f08a7a'], [40.2, '#8fe07a']] as const) { rrect(g, x, 17.8, 1.8, 4.2, 0.5, c, '#1d1610', 0.2); rect(g, x + 0.4, 17, 1, 1, '#c9a06a'); } }); }
+function shoppost(g: Ctx) { stall(g, '#b02a24', '#f1e2b6', (g, x, y) => { // a gold coin under a casting net: the Outfitter symbol
+    ellipse(g, x, y + 0.4, 2.9, 2.9, lin(g, x - 3, y - 3, x + 3, y + 3, 0, '#fff2b0', 0.5, '#f2c23c', 1, '#a8731f')); ellipse(g, x, y + 0.4, 1.9, 1.9, '#d9a23c'); rect(g, x - 0.3, y - 1, 0.6, 2.8, '#fff2b0');
+    for (const d of [-2.4, -1.2, 0, 1.2, 2.4]) line(g, 'rgba(244,239,226,0.8)', 0.2, x, y - 4.2, x + d * 1.6, y + 3.8); for (const k of [0.35, 0.6, 0.85]) curve(g, 'rgba(244,239,226,0.8)', 0.2, x - 3.9 * k, y - 4.2 + 8 * k, x, y - 4.2 + 8 * k + 0.9, x + 3.9 * k, y - 4.2 + 8 * k); },
+  g => { rrect(g, 5, 21, 9.6, 10, 0.5, '#b98a56', '#5a3c20', 0.35); for (let i = 1; i < 3; i++) rect(g, 5, 21 + i * 3.3, 9.6, 0.22, 'rgba(70,42,18,0.5)'); line(g, '#c9a06a', 0.6, 7, 21, 15.4, 12.6); line(g, 'rgba(244,239,226,0.9)', 0.2, 15.4, 12.6, 14.6, 19); ellipse(g, 14.6, 19.4, 0.6, 0.6, '#d8453a');
+    const p = new Path2D(); p.moveTo(34.4, 20.4); p.bezierCurveTo(32.6, 23, 32.6, 28.6, 34.4, 31); p.lineTo(42, 31); p.bezierCurveTo(43.8, 28.6, 43.8, 23, 42, 20.4); p.closePath(); form(g, p, '#9d6638', [33, 20.4, 10.4, 10.6]); for (const y of [22.4, 28.4]) rect(g, 33, y, 10.6, 0.9, '#5a5148'); for (const [x, y] of [[36, 19.6], [38.4, 18.8], [40.4, 19.8]]) ellipse(g, x, y, 1.3, 1.1, lin(g, x - 1, y - 1, x + 1, y + 1, 0, '#fff2b0', 1, '#c2872a')); }); }
 export const STAMP_ART: Record<string, (g: Ctx) => void> = {
+  ship, wreck, healpost, shoppost, healhouse,
   lab, camp, house, araucaria: g => araucaria(g), treefern, scaletree, palm, broadleaf, spruce, archaeo, trialhall, arch,
 };
 void mix; void rrectPath;

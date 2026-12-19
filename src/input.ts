@@ -1,8 +1,8 @@
 // Unified input: keyboard, gamepad and the on-screen touch pad all feed the same actions.
-export type Act = 'up' | 'down' | 'left' | 'right' | 'confirm' | 'back' | 'menu' | 'run';
+export type Act = 'up' | 'down' | 'left' | 'right' | 'confirm' | 'back' | 'menu' | 'run' | 'bike';
 const KEYS: Record<string, Act> = {
   ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right',
-  KeyZ: 'confirm', Enter: 'confirm', Space: 'confirm', KeyX: 'back', Escape: 'back', Backspace: 'back', KeyC: 'menu', Tab: 'menu', ShiftLeft: 'run', ShiftRight: 'run',
+  KeyZ: 'confirm', Enter: 'confirm', Space: 'confirm', KeyX: 'back', Escape: 'back', Backspace: 'back', KeyC: 'menu', Tab: 'menu', ShiftLeft: 'run', ShiftRight: 'run', KeyB: 'bike',
 };
 class InputHub {
   private held = new Map<string, Act>(); // source-id -> action
@@ -56,7 +56,7 @@ export function buildTouchPad(root: HTMLElement) {
     </div>
     <div class="pad abtn">
       <button data-a="back" class="b back" aria-label="Back">B</button><button data-a="confirm" class="b confirm" aria-label="Confirm">A</button>
-      <button data-a="menu" class="s menu" aria-label="Menu">MENU</button><button data-a="run" class="s run" aria-label="Run">RUN</button>
+      <button data-a="menu" class="s menu" aria-label="Menu">MENU</button><button data-a="run" class="s run" aria-label="Sprint">SPRINT</button>
     </div>`;
   root.querySelectorAll<HTMLButtonElement>('button').forEach(btn => {
     const a = btn.dataset.a as Act; const id = 't:' + a;

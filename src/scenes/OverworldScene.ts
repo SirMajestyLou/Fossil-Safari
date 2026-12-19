@@ -8,7 +8,7 @@ import { weighted, randInt } from '../core/rng';
 import { DialogBox, pump, runMenu, label, setLabel, tablet, W, H, applyCamera, View, INK, AMBER, primary } from '../ui/ui';
 import { DV, OPP, DIR_ROW, crTex, CR_STARTER, type Dir } from '../world/sprites';
 import { ISLANDS, islandOf } from '../world/islands';
-import { TRIAL_COUNT, trialOf, sealCount, hasSeal, ferryOpen, ferryLockText } from '../world/story';
+import { TRIAL_COUNT, trialOfMap, trialOf, sealCount, hasSeal, ferryOpen, ferryLockText } from '../world/story';
 import { SONGS } from '../audio/songs';
 import { fmtTime } from '../ui/ui';
 import type { Creature } from '../core/types';
@@ -22,7 +22,8 @@ const STARTER_COUNTER: Record<string, string> = { allosaurus: 'mammuthus', stego
 export interface BattleRequest { wild: boolean; foe: Creature[]; trainerId?: string; trainerName?: string; bg: string; canLose?: boolean; /** Battle song id; BattleScene picks the usual one when omitted. */ music?: string }
 /** A song id if the music set has it, otherwise a fallback that always exists. */
 const song = (id: string, fallback: string) => (SONGS[id] ? id : fallback);
-const WALK_MS = 200, RUN_MS = 115;
+const WALK_MS = 150, RUN_MS = 96, BIKE_MS = 62;
+export const BIKE_PRICE = 800;
 
 export class OverworldScene extends Phaser.Scene {
   constructor() { super('Overworld'); }
@@ -45,14 +46,52 @@ export class OverworldScene extends Phaser.Scene {
     if (data.fromSave) this.cameras.main.fadeIn(300);
     
   }
-  /** A small always-visible button so the pause menu is easy to find with a mouse or finger. */
+  /** Small always-visible buttons (MENU, SPRINT, and BIKE once owned), easy to hit with a mouse or finger. */
+  private chips: Record<string, { c: Phaser.GameObjects.Container; lit: Phaser.GameObjects.Graphics }> = {}; private sprintLock = false;
+  private chip(id: string, x: number, w: number, text: string, onTap: () => void) {
+    const g = this.add.graphics(); g.fillStyle(0x000000, 0.25).fillRoundedRect(x + 0.5, 3.75, w, 13, 4); g.fillStyle(INK, 0.85).fillRoundedRect(x, 3, w, 13, 4); g.lineStyle(0.75, AMBER, 1).strokeRoundedRect(x + 0.4, 3.4, w - 0.8, 12.2, 3.6);
+    const lit = this.add.graphics(); lit.fillStyle(AMBER, 0.55).fillRoundedRect(x + 1, 4, w - 2, 11, 3).setVisible(false);
+    const t = label(this, x + w / 2, 9.7, text, { light: true, size: 6.6, weight: 900, align: 'center', originY: 0.5 });
+    const z = this.add.zone(x, 3, w, 13).setOrigin(0).setScrollFactor(0).setInteractive({ useHandCursor: true });
+    z.on(Phaser.Input.Events.GAMEOBJECT_POINTER_UP, (p: Phaser.Input.Pointer, _x: any, _y: any, ev: Phaser.Types.Input.EventData) => { ev.stopPropagation(); if (!primary(p)) return; if (this.dlg.busy) { Input.tap('confirm'); return; } if (!this.busy) { this.path = []; onTap(); } });
+    const c = this.add.container(0, 0, [g, lit, t, z]).setDepth(450).setScrollFactor(0, 0, true); this.chips[id] = { c, lit }; return c;
+  }
   private buildMenuButton() {
-    const g = this.add.graphics(); g.fillStyle(0x000000, 0.25).fillRoundedRect(W - 37.5, 3.75, 34, 13, 4); g.fillStyle(INK, 0.85).fillRoundedRect(W - 38, 3, 34, 13, 4); g.lineStyle(0.75, AMBER, 1).strokeRoundedRect(W - 37.6, 3.4, 33.2, 12.2, 3.6);
-    for (let i = 0; i < 3; i++) g.fillStyle(0xfff7e6, 1).fillRoundedRect(W - 34, 6.5 + i * 2.5, 6, 1.1, 0.5);
-    const t = label(this, W - 26.5, 5, 'MENU', { light: true, size: 6.6, weight: 900 });
-    const z = this.add.zone(W - 38, 3, 34, 13).setOrigin(0).setScrollFactor(0).setInteractive({ useHandCursor: true });
-    z.on(Phaser.Input.Events.GAMEOBJECT_POINTER_UP, (p: Phaser.Input.Pointer, _x: any, _y: any, ev: Phaser.Types.Input.EventData) => { ev.stopPropagation(); if (!primary(p)) return; if (this.dlg.busy) { Input.tap('confirm'); return; } if (!this.busy) { this.path = []; this.openMenu(); } });
-    this.menuBtn = this.add.container(0, 0, [g, t, z]).setDepth(450).setScrollFactor(0, 0, true);
+    this.chips = {};
+    this.menuBtn = this.chip('menu', W - 38, 34, 'MENU', () => this.openMenu());
+    this.chip('sprint', W - 76, 36, 'SPRINT', () => { this.sprintLock = !this.sprintLock; Audio.sfxPlay('confirm'); this.toast(this.sprintLock ? 'Sprint on' : 'Sprint off', 600); });
+    this.chip('bike', W - 106, 28, 'BIKE', () => this.toggleBike());
+  }
+  // ---------------- the trail bike ----------------
+  private bikeG?: Phaser.GameObjects.Graphics; private bikeDir = '';
+  get riding() { return !!G.s.flags.bike && !!G.s.flags.riding && !this.mapProps.indoor; }
+  toggleBike() {
+    if (!G.s.flags.bike) return;
+    if (this.mapProps.indoor) { this.toast('No riding indoors.', 800); return; }
+    G.s.flags.riding = !G.s.flags.riding; Audio.sfxPlay('confirm'); this.toast(G.s.flags.riding ? 'You hop on the trail bike.' : 'You hop off the bike.', 800); this.syncHud();
+  }
+  /** Keep the chips and the bike drawing in step with the game state. Called every frame; cheap. */
+  private syncHud() {
+    const free = !this.busy && !this.dlg.busy, show = free || !!this.mv;
+    this.menuBtn.setVisible(show); this.chips.sprint.c.setVisible(show && !this.riding); this.chips.sprint.lit.setVisible(this.sprintLock);
+    this.chips.bike.c.setVisible(show && !!G.s.flags.bike && !this.mapProps.indoor); this.chips.bike.lit.setVisible(this.riding);
+    const r = this.riding;
+    if (!r) { if (this.bikeG) { this.bikeG.destroy(); this.bikeG = undefined; this.bikeDir = ''; this.player?.setOrigin(0.5, 2 / 3); } return; }
+    if (!this.player?.active) return;
+    if (!this.bikeG || !this.bikeG.active) { this.bikeG = this.add.graphics(); this.bikeDir = ''; this.player.setOrigin(0.5, 2 / 3 + 0.09); }
+    const g = this.bikeG; g.setPosition(this.player.x, this.player.y + 3).setDepth(this.player.depth + 0.01);
+    const spin = this.mv ? Math.floor(this.mv.t / 40) % 2 : 0, key = this.dir + spin; if (key === this.bikeDir) return; this.bikeDir = key; g.clear();
+    const tyre = 0x1c1a1a, rim = 0xb9c2c8, frame = 0xc8352b, steel = 0x3a3f46;
+    if (this.dir === 'left' || this.dir === 'right') {
+      const f = this.dir === 'right' ? 1 : -1;
+      for (const wx of [-4.6, 4.6]) { g.fillStyle(tyre, 1).fillCircle(wx, 2.2, 3.3); g.fillStyle(rim, 1).fillCircle(wx, 2.2, 2.2); g.fillStyle(0x8fd0e8, 0.25).fillCircle(wx, 2.2, 1.9); g.lineStyle(0.45, steel, 1); for (let a = 0; a < 4; a++) { const an = a * Math.PI / 4 + spin * Math.PI / 8; g.lineBetween(wx - Math.cos(an) * 2.1, 2.2 - Math.sin(an) * 2.1, wx + Math.cos(an) * 2.1, 2.2 + Math.sin(an) * 2.1); } g.fillStyle(steel, 1).fillCircle(wx, 2.2, 0.6); }
+      g.lineStyle(1.1, frame, 1); g.lineBetween(-4.6, 2.2, -1.2 * f, -2.2); g.lineBetween(-1.2 * f, -2.2, 3.4 * f, -2.6); g.lineBetween(3.4 * f, -2.6, 4.6 * f, 2.2); g.lineBetween(-1.2 * f, -2.2, 0.4 * f, 2.2); g.lineBetween(0.4 * f, 2.2, -4.6 * f, 2.2); g.lineBetween(0.4 * f, 2.2, 3.4 * f, -2.6);
+      g.lineStyle(0.9, steel, 1); g.lineBetween(3.4 * f, -2.6, 3.0 * f, -4.6); g.lineBetween(2.2 * f, -4.8, 4.2 * f, -4.4); g.fillStyle(0x2a1c12, 1).fillRoundedRect(-2.6 * f - 1.4, -3.4, 2.8, 1.1, 0.5);
+    } else {
+      g.fillStyle(tyre, 1).fillEllipse(0, 2.4, 2.6, 6.6); g.fillStyle(rim, 1).fillEllipse(0, 2.4, 1.0, 4.6);
+      g.lineStyle(1.1, frame, 1); g.lineBetween(-1.3, -1.6, -1.3, 2.2); g.lineBetween(1.3, -1.6, 1.3, 2.2);
+      g.lineStyle(0.9, steel, 1); g.lineBetween(-4.2, -2.4, 4.2, -2.4); g.fillStyle(0x2a1c12, 1).fillRect(-5, -3, 1.6, 1.2).fillRect(3.4, -3, 1.6, 1.2);
+    }
   }
   // ---------------- map loading ----------------
   loadMap(name: string, tx: number, ty: number, announce = true, runEnter = true) {
@@ -137,13 +176,14 @@ export class OverworldScene extends Phaser.Scene {
   setFacing(d: Dir) { this.dir = d; G.s.dir = d; this.player.anims.stop(); this.player.setFrame(DIR_ROW[d] * 3); }
   override update(time: number, dt: number) {
     this.updateNpcs(time);
-    const free = !this.busy && !this.dlg.busy; this.menuBtn.setVisible(free || !!this.mv);
-    if (free && !this.mv && G.s.flags.gotStarter && !G.s.flags.menuHintShown) { G.s.flags.menuHintShown = true; this.toast('Tip: click MENU or press Esc for the menu. Click the ground to walk, or a person to talk.', 4200); }
+    const free = !this.busy && !this.dlg.busy; this.syncHud();
+    if (free && !this.mv && G.s.flags.gotStarter && !G.s.flags.menuHintShown) { G.s.flags.menuHintShown = true; this.toast(matchMedia('(pointer: coarse)').matches ? 'Tip: hold SPRINT to run. Tap MENU for the menu. Tap the ground to walk, or water to fish.' : 'Tip: hold Shift or click SPRINT to run. Click MENU or press Esc for the menu. Click the ground to walk.', 4200); }
     if (this.mv) { this.advance(dt); this.updateCamera(); return; }
     this.updateCamera();
     if (this.busy || this.dlg.busy) return;
     if (Input.consume('menu') || Input.consume('back')) { this.path = []; this.openMenu(); return; }
     if (Input.consume('confirm')) { this.path = []; this.interact(); return; }
+    if (Input.consume('bike')) { this.toggleBike(); }
     this.tryStep(dt, 0);
   }
   /** Read input (or the tap path) and start the next step. Returns true if a step started. */
@@ -166,11 +206,12 @@ export class OverworldScene extends Phaser.Scene {
     const [dx, dy] = DV[d], nx = this.px + dx, ny = this.py + dy;
     if (this.blocked(nx, ny)) { this.setFacing(d); if (Input.pressed(d)) Audio.sfxPlay('bump'); this.path = []; return false; }
     if (fromPath) this.path.shift();
-    const run = Input.isHeld('run') || (fromPath && this.path.length > 3);
+    const ride = this.riding, run = ride || Input.isHeld('run') || this.sprintLock || (fromPath && this.path.length > 3);
     const key = `player-${G.s.player.look}-walk-${d}`;
-    if (this.player.anims.currentAnim?.key !== key || !this.player.anims.isPlaying) this.player.anims.play({ key, frameRate: run ? 13 : 8 }, true);
-    else this.player.anims.msPerFrame = 1000 / (run ? 13 : 8);
-    this.mv = { fx: this.px, fy: this.py, t: carry, dur: run ? RUN_MS : WALK_MS };
+    if (ride) { this.player.anims.stop(); this.player.setFrame(DIR_ROW[d] * 3); }
+    else if (this.player.anims.currentAnim?.key !== key || !this.player.anims.isPlaying) this.player.anims.play({ key, frameRate: run ? 14 : 10 }, true);
+    else this.player.anims.msPerFrame = 1000 / (run ? 14 : 10);
+    this.mv = { fx: this.px, fy: this.py, t: carry, dur: ride ? BIKE_MS : run ? RUN_MS : WALK_MS };
     this.px = nx; this.py = ny; G.s.x = nx; G.s.y = ny;
     this.setCovers([[this.mv.fx, this.mv.fy], [nx, ny]]); this.rustle(nx, ny);
     return true;
@@ -230,7 +271,7 @@ export class OverworldScene extends Phaser.Scene {
       if (wet && (landM || landD)) place(x, y, 'foam', landM, landD, 0.3);
       // tufty plants lean out over the edge of their patch, and open water glints
       const n = names[y * w + x]!, fr = TI.fringe[n]; if (fr) { const grp = n.replace(/2$/, ''), open = (X: number) => { const m = names[y * w + X], g = fam[y * w + X]; return m?.replace(/2$/, '') !== grp && (rank.get(g ?? '') ?? 99) >= r; }; if (x > 0 && open(x - 1)) put(x - 1, y, fr[0], 0.6); if (x < w - 1 && open(x + 1)) put(x + 1, y, fr[1], 0.6); } // not where the neighbour's ground overhangs this tile
-      if (wet && !pools.has(y * w + x)) { const hsh = ((x * 73856093) ^ (y * 19349663)) >>> 0; if (hsh % 100 < (f === 'water' ? 55 : 30)) { const gl = this.add.image(x * 16, y * 16, 'tilef', TI.glint + (hsh >> 8) % 4).setOrigin(0).setScale(K).setDepth(0.2).setAlpha(0.15); this.layers.push(gl); this.tweens.add({ targets: gl, alpha: 0.95, duration: 1300 + (hsh >> 4) % 1400, delay: (hsh >> 12) % 2200, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' }); } }
+      if (wet && !pools.has(y * w + x)) { const hsh = ((x * 73856093) ^ (y * 19349663)) >>> 0; if (hsh % 100 < (f === 'water' ? 55 : 30)) { const gl = this.add.image(x * 16, y * 16, 'tilef', TI.glint + (hsh >>> 8) % 4).setOrigin(0).setScale(K).setDepth(0.2).setAlpha(0.15); this.layers.push(gl); this.tweens.add({ targets: gl, alpha: 0.95, duration: 1300 + (hsh >>> 4) % 1400, delay: (hsh >>> 12) % 2200, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' }); } }
       [...over.entries()].sort((a, b) => (rank.get(b[0]) ?? 0) - (rank.get(a[0]) ?? 0)).forEach(([g, e], j) => place(x, y, g, e[0], e[1], 0.4 + j * 0.01)); // highest family last, so it ends on top
     }
   }
@@ -314,6 +355,7 @@ export class OverworldScene extends Phaser.Scene {
       if (goal) { this.path = goal; this.pathTarget = npc; if (!goal.length) { this.tryStep(0, 0); } }
       return;
     }
+    if (Math.abs(tx - this.px) + Math.abs(ty - this.py) === 1) { const wt = this.map.getTileAt(tx, ty, true, 'ground'); if (wt && String(this.tileInfo().names[wt.index - 1] ?? '').startsWith('water')) { this.setFacing(tx > this.px ? 'right' : tx < this.px ? 'left' : ty > this.py ? 'down' : 'up'); this.fish(tx, ty); return; } }
     if (this.blocked(tx, ty)) return;
     const route = this.bfs(this.px, this.py, (x, y) => x === tx && y === ty); if (route) { this.path = route; this.pathTarget = null; }
   }
@@ -338,7 +380,7 @@ export class OverworldScene extends Phaser.Scene {
     const [dx, dy] = DV[this.dir]; let n = this.npcAt(this.px + dx, this.py + dy);
     const tile = this.map.getTileAt(this.px + dx, this.py + dy, true, 'ground');
     if (!n && tile && tile.index - 1 === 34 /* counter */) n = this.npcAt(this.px + dx * 2, this.py + dy * 2);
-    if (!n) return;
+    if (!n) { if (tile && String(this.tileInfo().names[tile.index - 1] ?? '').startsWith('water')) await this.fish(this.px + dx, this.py + dy); return; }
     this.busy = true; this.player.anims.stop();
     if (n.sprite) { n.dir = OPP[this.dir]; n.sprite.setFrame(DIR_ROW[n.dir] * 3); n.nextWander = this.time.now + 4000; }
     if (n.kind === 'gate') await this.dlg.say(this.gateText(n.props));
@@ -374,6 +416,9 @@ export class OverworldScene extends Phaser.Scene {
       if (st.setFlag) G.s.flags[st.setFlag] = true;
       if (st.heal) { G.s.lastCamp = { map: this.mapName, x: this.px, y: this.py }; Audio.duck(1500); Audio.sfxPlay('heal'); healParty(); this.cameras.main.flash(G.options.reducedFlashing ? 0 : 400, 255, 240, 200); await this.wait(1300); }
       if (st.shop) { this.dlg.hide(); await this.openMenu('shop', { stock: (st.shop as string[]).filter(id => C.items[id] && !C.items[id].storyOnly && (C.items[id].minSeals ?? 0) <= sealCount(G.s)) }); }
+      if (st.buyBike) { const ok = await runMenu(this, [{ label: `Buy the bike (${BIKE_PRICE}g)`, value: true, disabled: G.s.money < BIKE_PRICE }, { label: 'Not now', value: false }], { x: 110, y: 72, w: 126, depth: 370 }); this.dlg.hide();
+        if (ok) { G.s.money -= BIKE_PRICE; G.s.flags.bike = true; G.s.flags.riding = true; Audio.sfxPlay('caught'); await this.dlg.say(`${G.s.player.name} got the Trail Bike! Click BIKE or press B to hop on and off.`); await this.dlg.say('Fresh off the slip. She flies. Your friend Reza bought one an hour ago and tore off for the ferry.', 'Shipwright Sal'); }
+        else await this.dlg.say(G.s.money < BIKE_PRICE ? `It is ${BIKE_PRICE}g. Win a few battles and come back.` : 'She will be here when you are ready.', 'Shipwright Sal'); }
       if (st.archive) { this.dlg.hide(); await this.openMenu('archive'); }
       if (st.ferry) { this.dlg.hide(); if (await this.ferry()) return; }
       if (st.battle) { this.dlg.hide(); const tr = C.trainers[st.battle]; const npcR = this.npcs.find(n => n.props.sprite === tr.sprite) ?? npc; await this.trainerBattle(npcR ?? { name: tr.id, x: 0, y: 0, dir: 'down', props: {}, kind: 'npc' }, true, tr.id); }
@@ -428,6 +473,30 @@ export class OverworldScene extends Phaser.Scene {
       this.scene.launch('Battle', { ...req, onEnd: (r: 'win' | 'lose' | 'run' | 'caught') => { this.scene.stop('Battle'); this.scene.resume(); this.menuBtn.setVisible(true); this.cameras.main.fadeIn(250); res(r); } });
       this.scene.pause();
     });
+  }
+  /** Fishing: cast the best rod you own at the water you face. Better rods bite more often and pull up rarer, stronger organisms. */
+  private async fish(wx: number, wy: number) {
+    const rod = Object.keys(G.s.bag).filter(k => G.s.bag[k] > 0 && C.items[k]?.kind === 'rod').map(k => C.items[k]).sort((a, b) => (b.rodTier ?? 0) - (a.rodTier ?? 0))[0];
+    this.busy = true; this.player.anims.stop();
+    if (!rod) { await this.dlg.say('The water is full of life. A fishing rod from an Outfitter shop would let you fish here.'); this.dlg.hide(); this.busy = false; return; }
+    if (!G.s.party.some(c => c.hp > 0)) { this.busy = false; return; }
+    const tier = rod.rodTier ?? 0, bx = wx * 16 + 8, by = wy * 16 + 9;
+    const lineG = this.add.graphics().setDepth(200); const bob = this.add.container(this.player.x, this.player.y - 6).setDepth(201); const bg = this.add.graphics(); bg.fillStyle(0x1a0f06, 1).fillCircle(0, 0, 1.9).fillStyle(0xf4efe2, 1).fillCircle(0, 0.2, 1.4).fillStyle([0xd8453a, 0x3f8fd8, 0x9a5fd0, 0xf2c23c][tier], 1).fillRect(-1.4, -1.5, 2.8, 1.5); bob.add(bg);
+    const draw = () => { lineG.clear().lineStyle(0.5, 0xf4efe2, 0.9).lineBetween(this.player.x + (this.dir === 'left' ? -4 : 4), this.player.y - 9, bob.x, bob.y); };
+    await new Promise<void>(r => this.tweens.add({ targets: bob, x: bx, duration: 380, ease: 'Sine.easeOut', onUpdate: draw, onComplete: () => r() }));
+    bob.setPosition(bx, by); draw(); Audio.sfxPlay('select');
+    const ring = (big = false) => { const e = this.add.ellipse(bx, by + 1, 5, 2).setStrokeStyle(0.6, 0xffffff, 0.9).setDepth(199); this.tweens.add({ targets: e, scaleX: big ? 4 : 2.6, scaleY: big ? 3.4 : 2.2, alpha: 0, duration: big ? 520 : 700, onComplete: () => e.destroy() }); };
+    ring(); const bobT = this.tweens.add({ targets: bob, y: by + 1, duration: 420, yoyo: true, repeat: -1, ease: 'Sine.easeInOut', onUpdate: draw });
+    this.toast(`You cast the ${rod.name}...`, 900); await this.wait(900 + Math.random() * 1100); ring();
+    const bite = G.rng() < [0.55, 0.7, 0.85, 1][tier]; const done = () => { bobT.stop(); bob.destroy(); lineG.destroy(); };
+    if (!bite) { await this.wait(500); done(); await this.dlg.say('Nothing is biting. Cast again!'); this.dlg.hide(); this.busy = false; return; }
+    bobT.stop(); this.tweens.add({ targets: bob, y: by + 3, duration: 90, yoyo: true, repeat: 3, onUpdate: draw }); ring(true); ring(true); Audio.sfxPlay('encounter');
+    const ex = label(this, this.player.x, this.player.y - 26, '!', { size: 14, weight: 900, color: 0xffd23a, align: 'center', depth: 220 }).setScrollFactor(1); await this.wait(650); ex.destroy(); done();
+    const zoneId = (trialOfMap(this.mapName)?.trail ?? 'morrison-trail') + '-w', zone = C.zones[zoneId]; if (!zone) { this.busy = false; return; }
+    const pool = zone.entries.map(e => ({ ...e, weight: Math.pow(e.weight, 1 - 0.25 * tier) })); const e = weighted(G.rng, pool);
+    const foe = spawn(e.species, Math.min(60, randInt(G.rng, e.minLevel, e.maxLevel) + tier));
+    await this.dlg.say('A bite! You haul in the line!'); this.dlg.hide();
+    const r = await this.startBattle({ wild: true, foe: [foe], bg: zone.bg ?? 'battle-coast' }); if (r === 'lose') await this.blackout(); else this.busy = false;
   }
   private async wildEncounter(zoneId: string) {
     const zone = C.zones[zoneId]; const e = weighted(G.rng, zone.entries); const foe = spawn(e.species, randInt(G.rng, e.minLevel, e.maxLevel));

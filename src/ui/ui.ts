@@ -8,7 +8,17 @@ import { C } from '../core/content';
 
 export const W = 240, H = 160;
 export const INK = 0x2b1d12, PARCH = 0xf6ecd4, AMBER = 0xd98e2b, DEEP = 0x22402c;
-export const FONT = 'Nunito, "Segoe UI", system-ui, sans-serif';
+export const FONT = 'Cinzel, Nunito, Georgia, serif';
+/** 0.7.0 look: dark ship-timber panels with carved gold lettering. Light panel colours asked for by older code are mapped to dark stained wood. */
+export const GOLD = 0xf1dfb0, PANEL = 0x1d1610;
+const mixN = (a: number, b: number, t: number) => { const ch = (s: number) => Math.round(((a >> s) & 255) + (((b >> s) & 255) - ((a >> s) & 255)) * t); return (ch(16) << 16) | (ch(8) << 8) | ch(0); };
+const lum = (c: number) => ((c >> 16) & 255) * 0.3 + ((c >> 8) & 255) * 0.59 + (c & 255) * 0.11;
+const inkFor = (c?: number, light?: boolean) => (c === undefined ? (light ? 0xfff4d8 : GOLD) : lum(c) < 150 ? mixN(c, 0xffe9c0, 0.55) : c);
+/** Carved-gold fill for headings: bright at the top edge, deep at the foot. */
+function gild(t: Phaser.GameObjects.Text) {
+  if (!t.getData('gild') || !t.height) return; const g = t.context.createLinearGradient(0, 0, 0, t.height);
+  g.addColorStop(0.1, '#fff6cf'); g.addColorStop(0.42, '#f3cf72'); g.addColorStop(0.62, '#d9a23c'); g.addColorStop(0.95, '#a8731f'); t.setFill(g as any);
+}
 const hexN = (h: string) => parseInt(h.slice(1), 16);
 const css = (n: number) => '#' + n.toString(16).padStart(6, '0');
 
@@ -57,7 +67,7 @@ export interface TextOpts {
 export const LH = 1.32;
 interface Fitted { size: number; lines: string[] }
 export function fit(s: string, o: TextOpts): Fitted {
-  const size = (o.size ?? 9) * (G.options.textScale ?? 1), min = o.min ?? Math.min(size, 6.5), weight = o.weight ?? 700, maxLines = o.lines ?? 1;
+  const size = (o.size ?? 9) * (G.options.textScale ?? 1) * 0.9, min = o.min ?? Math.min(size, 6.5), weight = o.weight ?? 700, maxLines = o.lines ?? 1;
   if (!o.w) return { size, lines: s.split('\n') };
   for (let sz = size; sz >= min - 0.001; sz -= 0.25) {
     const lines = maxLines === 1 ? [s.replace(/\n/g, ' ')] : wrapText(s, o.w, sz, weight);
@@ -76,10 +86,11 @@ export function fit(s: string, o: TextOpts): Fitted {
 /** Text that always fits its box. Use setLabel() to change it later so it re-fits. */
 export function label(scene: Phaser.Scene, x: number, y: number, s: string, o: TextOpts = {}) {
   const t = scene.add.text(x, y, '', {
-    fontFamily: FONT, fontSize: '9px', fontStyle: String(o.weight ?? 700), color: css(o.color ?? (o.light ? 0xfff7e6 : INK)),
+    fontFamily: FONT, fontSize: '9px', fontStyle: String(o.weight ?? 700), color: css(inkFor(o.color, o.light)),
     align: o.align ?? 'left', resolution: View.R, padding: { top: 1, bottom: 1 },
   }).setDepth(o.depth ?? 101).setScrollFactor(0);
-  if (o.shadow) t.setShadow(0, 0.75, '#00000099', 0, false, true);
+  if ((o.weight ?? 700) >= 900 && o.color === undefined) { t.setData('gild', true); t.setStroke('#1a0f06', 1.1); t.setShadow(0, 0.6, '#000000aa', 0, true, true); }
+  else t.setShadow(0, 0.6, '#000000aa', 0, false, true);
   t.setOrigin(o.originX ?? (o.align === 'right' ? 1 : o.align === 'center' ? 0.5 : 0), o.originY ?? 0);
   t.setData('fit', o); setLabel(t, s);
   return t;
@@ -91,9 +102,10 @@ export function setLabel(t: Phaser.GameObjects.Text, s: string) {
   const min = o.min ?? Math.min(o.size ?? 9, 6.5);
   const scale = G.options.textScale ?? 1;
   while (o.h && o.w && t.height > o.h + 2 && f.size > min) { f = fit(s, { ...o, size: (f.size - 0.25) / scale }); t.setFontSize(f.size + 'px'); t.setText(f.lines.join('\n')); }
+  gild(t);
   // Labels with no height box sit in rows laid out for the normal text size. The "large text" option must never
   // push one row into the next, so such a label only grows as far as its own row allows.
-  if (!o.h && scale > 1) { const base = (o.size ?? 9) * LH; let guard = 0; while (t.height - 2 > f.lines.length * base + 0.6 && f.size > min && guard++ < 40) { f = fit(s, { ...o, size: (f.size - 0.25) / scale }); t.setFontSize(f.size + 'px'); t.setText(f.lines.join('\n')); } }
+  if (!o.h && scale > 1) { const _g = () => gild(t); const base = (o.size ?? 9) * LH; let guard = 0; while (t.height - 2 > f.lines.length * base + 0.6 && f.size > min && guard++ < 40) { f = fit(s, { ...o, size: (f.size - 0.25) / scale }); t.setFontSize(f.size + 'px'); t.setText(f.lines.join('\n')); } _g(); }
   return t;
 }
 /** Short helper kept for simple one-liners: 9-unit text, dark or light ink. */
@@ -107,6 +119,7 @@ export function wrap(_scene: Phaser.Scene, s: string, maxW: number, size = 9): s
 const lumOf = (c: number) => ((c >> 16) & 255) * 0.3 + ((c >> 8) & 255) * 0.59 + (c & 255) * 0.11;
 /** Carved stone tablet with amber trim: soft drop shadow, a trim that is lit from above, and a face with a gentle top-to-bottom gradient. */
 export function tablet(scene: Phaser.Scene, x: number, y: number, w: number, h: number, fill = PARCH, depth = 100) {
+  if (lum(fill) >= 120) fill = mixN(PANEL, fill, 0.1);
   const g = scene.add.graphics().setDepth(depth).setScrollFactor(0);
   const r = Math.min(4, h / 3, w / 3), R = (k: number) => Math.max(0, r - k);
   g.fillStyle(0x000000, 0.1).fillRoundedRect(x - 0.25, y + 1.75, w + 0.5, h + 0.25, r + 0.5);
@@ -138,7 +151,7 @@ export function typeBadge(scene: Phaser.Scene, x: number, y: number, type: strin
   g.fillStyle(0x000000, 0.2).fillRoundedRect(x + 0.25, y + 0.6, w, 10, 2.5);
   g.fillStyle(INK, 1).fillRoundedRect(x, y, w, 10, 2.5); g.fillStyle(col, 1).fillRoundedRect(x + 0.75, y + 0.75, w - 1.5, 8.5, 2);
   g.fillStyle(0xffffff, 0.3).fillRoundedRect(x + 1.5, y + 1.25, w - 3, 2.6, 1.2); g.fillStyle(0x000000, 0.14).fillRoundedRect(x + 1.25, y + 6.6, w - 2.5, 2.2, 1.1);
-  const t = label(scene, x + w / 2, y + 0.4, type, { light: true, depth: depth + 1, w: w - 3, size: 7, min: 4.5, align: 'center', shadow: true });
+  const t = label(scene, x + w / 2, y + 5.1, type, { light: true, depth: depth + 1, w: w - 3, size: 7, min: 4.5, align: 'center', shadow: true, originY: 0.5 });
   const objs: Phaser.GameObjects.GameObject[] = [g, t];
   if (G.options.colorBlindIcons) { // pattern marks so types never rely on colour alone
     const i = C.types.types.indexOf(type); const m = scene.add.graphics().setDepth(depth + 2).setScrollFactor(0); m.fillStyle(0xffffff, 0.9);
@@ -164,9 +177,9 @@ export function primary(p: Phaser.Input.Pointer) { return p.wasTouch || p.button
 /** A small clickable Back button. It feeds the same Back action as Esc / B. */
 export function backButton(scene: Phaser.Scene, x: number, y: number, depth: number, text = 'Back', w = 26, act: 'back' | 'menu' = 'back') {
   const g = scene.add.graphics().setDepth(depth).setScrollFactor(0);
-  const draw = (on: boolean) => g.clear().fillStyle(0x000000, 0.22).fillRoundedRect(x + 0.25, y + 0.75, w, 11, 3).fillStyle(INK, 1).fillRoundedRect(x, y, w, 11, 3).fillStyle(0xa9661c, 1).fillRoundedRect(x + 0.75, y + 0.75, w - 1.5, 9.5, 2.4).fillStyle(on ? 0xffd77a : AMBER, 1).fillRoundedRect(x + 0.75, y + 0.75, w - 1.5, 8.6, 2.4).fillStyle(0xffffff, on ? 0.45 : 0.3).fillRoundedRect(x + 1.5, y + 1.25, w - 3, 3, 1.4);
+  const draw = (on: boolean) => g.clear().fillStyle(0x000000, 0.22).fillRoundedRect(x + 0.25, y + 0.75, w, 11, 3).fillStyle(INK, 1).fillRoundedRect(x, y, w, 11, 3).fillStyle(0xa9661c, 1).fillRoundedRect(x + 0.75, y + 0.75, w - 1.5, 9.5, 2.4).fillStyle(on ? 0x5a3f1c : 0x2a1d12, 1).fillRoundedRect(x + 1.5, y + 1.5, w - 3, 8, 2).fillStyle(0xffffff, on ? 0.12 : 0.06).fillRoundedRect(x + 1.5, y + 1.25, w - 3, 3, 1.4);
   draw(false);
-  const t = label(scene, x + w / 2, y + 0.9, text, { size: 6.8, weight: 900, align: 'center', w: w - 3, depth: depth + 1 });
+  const t = label(scene, x + w / 2, y + 5.6, text, { size: 6.8, weight: 900, align: 'center', w: w - 3, depth: depth + 1, originY: 0.5 });
   const z = scene.add.zone(x - 1, y - 1, w + 2, 13).setOrigin(0).setScrollFactor(0).setDepth(depth + 2).setInteractive({ useHandCursor: true });
   z.on(Phaser.Input.Events.GAMEOBJECT_POINTER_OVER, () => draw(true)); z.on(Phaser.Input.Events.GAMEOBJECT_POINTER_OUT, () => draw(false));
   z.on(Phaser.Input.Events.GAMEOBJECT_POINTER_UP, (p: Phaser.Input.Pointer) => { if (primary(p)) Input.tap(act); });
@@ -191,10 +204,10 @@ export class Menu<T> {
     this.more = scene.add.graphics().setDepth(d + 3).setScrollFactor(0); this.objs.push(this.more);
     for (let r = 0; r < rows * cols; r++) {
       const cx = o.x + this.pad + (r % cols) * this.colW, cy = o.y + this.pad + Math.floor(r / cols) * this.rowH;
-      const ty = cy + (this.rowH - (o.size ?? 9) * LH) / 2;
-      const t = o.grid ? label(scene, cx + this.colW / 2, ty, '', { depth: d + 2, light: o.light, size: o.size ?? 9, w: this.colW - 3, align: 'center' })
-        : label(scene, cx + 9, ty, '', { depth: d + 2, light: o.light, size: o.size ?? 9, w: this.colW - 12 }); this.rows.push(t); this.objs.push(t);
-      const rt = label(scene, cx + this.colW - 3, ty, '', { depth: d + 2, light: o.light, size: o.size ?? 9, align: 'right', w: this.colW * 0.45 }); this.rights.push(rt); this.objs.push(rt);
+      const ty = cy + this.rowH / 2 + 0.2;
+      const t = o.grid ? label(scene, cx + this.colW / 2, ty, '', { depth: d + 2, light: o.light, size: o.size ?? 9, w: this.colW - 3, align: 'center', originY: 0.5 })
+        : label(scene, cx + 9, ty, '', { depth: d + 2, light: o.light, size: o.size ?? 9, w: this.colW - 12, originY: 0.5 }); this.rows.push(t); this.objs.push(t);
+      const rt = label(scene, cx + this.colW - 3, ty, '', { depth: d + 2, light: o.light, size: o.size ?? 9, align: 'right', w: this.colW * 0.45, originY: 0.5 }); this.rights.push(rt); this.objs.push(rt);
       const z = scene.add.zone(cx, cy, o.hitW ?? this.colW, this.rowH).setOrigin(0).setScrollFactor(0).setDepth(d + 4).setInteractive({ useHandCursor: true });
       const point = (silent = false) => { const idx = this.top * cols + r; if (!this.active || idx >= this.items.length) return false; if (this.cursor !== idx) { this.cursor = idx; this.render(); if (!silent) Audio.sfxPlay('select'); o.onMove?.(idx); return true; } return false; };
       // Mouse: hovering highlights an option and one click chooses it. Touch: one tap chooses, except in lists
@@ -234,7 +247,7 @@ export class Menu<T> {
     const { x, y } = this.hl, h = this.rowH; const it = this.items[this.cursor];
     this.cur.clear().fillStyle(this.o.light ? 0xffffff : AMBER, this.o.light ? 0.16 : 0.3).fillRoundedRect(x + 1, y + 0.5, this.colW - 2, h - 1, 2.5).fillStyle(0xffffff, this.o.light ? 0.08 : 0.3).fillRoundedRect(x + 1.6, y + 1, this.colW - 3.2, Math.min(3, h * 0.3), 1.4).fillStyle(this.o.light ? 0xffffff : 0xa9661c, this.o.light ? 0.2 : 0.3).fillRoundedRect(x + 1.6, y + h - 1.3, this.colW - 3.2, 0.5, 0.25);
     if (this.o.grid) { this.cur.lineStyle(1, INK, 0.8).strokeRoundedRect(x + 1, y + 0.5, this.colW - 2, h - 1, 2.5); return; }
-    const cy = y + h / 2; this.cur.fillStyle(it?.disabled ? 0x8a7a66 : INK, 1).fillTriangle(x + 3, cy - 3, x + 3, cy + 3, x + 7, cy).fillStyle(AMBER, 1).fillTriangle(x + 3.8, cy - 1.6, x + 3.8, cy + 1.6, x + 5.8, cy);
+    const cy = y + h / 2; this.cur.fillStyle(it?.disabled ? 0x8a7a66 : 0x120a04, 1).fillTriangle(x + 3, cy - 3, x + 3, cy + 3, x + 7, cy).fillStyle(0xffd77a, 1).fillTriangle(x + 3.6, cy - 2.1, x + 3.6, cy + 2.1, x + 6.2, cy);
   }
   choose(): Promise<T | null> { this.active = true; ActiveMenus.add(this); return new Promise(res => (this.resolve = res)); }
   update() {
@@ -263,7 +276,7 @@ export class DialogBox {
   constructor(public scene: Phaser.Scene, public depth = 300) {
     this.box = tablet(scene, 1, BOX_Y, W - 2, H - BOX_Y - 1, PARCH, depth);
     this.nameBox = scene.add.graphics().setDepth(depth).setScrollFactor(0);
-    this.name = label(scene, 10, BOX_Y - 11.5, '', { light: true, depth: depth + 1, size: 8.5, w: 110, weight: 900 });
+    this.name = label(scene, 10, BOX_Y - 6.3, '', { light: true, depth: depth + 1, size: 8.5, w: 110, weight: 900, originY: 0.5 });
     this.body = label(scene, 8, BOX_Y + 4, '', { depth: depth + 1, size: 9 });
     this.arrow = scene.add.graphics().setDepth(depth + 1).setScrollFactor(0);
     // The tap-to-advance area sits under everything else that can be clicked, so a menu or button shown
@@ -283,7 +296,7 @@ export class DialogBox {
   /** Show text, three lines per page; resolves after the last page is dismissed. */
   async say(s: string, speaker?: string, keepOpen = false, auto = 0) {
     this.auto = auto; this.show();
-    const pages = wrapText(s, TEXT_W, 9 * (G.options.textScale ?? 1));
+    const pages = wrapText(s, TEXT_W, 9 * 0.9 * (G.options.textScale ?? 1));
     if (speaker) {
       const w = Math.min(120, Math.max(36, measure(speaker, 8.5, 900) + 14));
       this.nameBox.clear().fillStyle(0x000000, 0.25).fillRoundedRect(3.5, BOX_Y - 12.25, w, 13, 3).fillStyle(INK, 1).fillRoundedRect(3, BOX_Y - 13, w, 13, 3).fillStyle(0x7a4a26, 1).fillRoundedRect(3.75, BOX_Y - 12.25, w - 1.5, 11.5, 2.5);

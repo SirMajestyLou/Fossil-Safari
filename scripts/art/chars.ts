@@ -4,11 +4,11 @@ import { pixelate } from './pixel';
 import { S, canvas, dk, lt, rgba, ellipse, polygon, rect, rrect, rrectPath, line, curve, lin, shadow, Path2D, type Ctx } from './smooth';
 
 type Hair = 'short' | 'long' | 'bun' | 'spiky' | 'thin' | 'bob';
-type Hat = 'brim' | 'cap' | 'captain' | 'band';
+type Hat = 'brim' | 'cap' | 'captain' | 'band' | 'tricorn' | 'bandana';
 export interface Look {
   skin: string; hair: string; top: string; legs: string; boots: string; style?: Hair; hat?: Hat; hatCol?: string;
   /** long open coat (lab coat, captain's coat) */ coat?: string; /** floor-length robe */ robe?: string; sash?: string; apron?: string; vest?: string; scarf?: string; pack?: string;
-  glasses?: boolean; beard?: string; size?: number; cane?: boolean; trim?: string;
+  glasses?: boolean; patch?: boolean; beard?: string; size?: number; cane?: boolean; trim?: string;
   // kept so older code that reads these still type-checks
   skinD?: string; hairD?: string; topD?: string; long?: boolean;
 }
@@ -166,6 +166,9 @@ function pixFrame(dir: number, frame: number, L: Look): Grid {
     if (L.hat === 'cap') { const c = L.hatCol ?? '#5f8a4e'; R(5, 1 + hy, 10, 1 + hy, c); R(4, 2 + hy, 11, 3 + hy, c); R(3, 4 + hy, 12, 4 + hy, c); if (!back) R(4, 5 + hy, 11, 5 + hy, sh(c)); R(6, 2 + hy, 7, 2 + hy, hi(c)); }
     if (L.hat === 'captain') { const c = L.hatCol ?? '#26304a'; R(4, 1 + hy, 11, 2 + hy, '#f1ede4'); R(3, 3 + hy, 12, 4 + hy, c); if (!back) { R(4, 5 + hy, 11, 5 + hy, '#1c1a1a'); R(7, 3 + hy, 8, 3 + hy, L.trim ?? '#ffd66a'); } }
     if (L.hat === 'band') R(3, 4 + hy, 12, 4 + hy, L.hatCol ?? '#d8453a');
+    if (L.hat === 'tricorn') { const c = L.hatCol ?? '#2a2630', t = L.trim ?? '#e9b84a'; R(5, 1 + hy, 10, 1 + hy, c); R(4, 2 + hy, 11, 3 + hy, c); R(6, 2 + hy, 7, 2 + hy, hi(c)); R(1, 4 + hy, 14, 4 + hy, c); R(2, 5 + hy, 13, 5 + hy, t); P(1, 3 + hy, c); P(14, 3 + hy, c); P(2, 3 + hy, c); P(13, 3 + hy, c); if (!back) { P(7, 3 + hy, '#f1ece0'); P(8, 3 + hy, '#f1ece0'); } }
+    if (L.hat === 'bandana') { const c = L.hatCol ?? '#c8352b'; R(5, 2 + hy, 10, 2 + hy, c); R(4, 3 + hy, 11, 3 + hy, c); R(3, 4 + hy, 12, 5 + hy, c); R(3, 5 + hy, 12, 5 + hy, sh(c)); R(6, 3 + hy, 7, 3 + hy, hi(c)); P(5, 4 + hy, '#f6e9d0'); P(9, 3 + hy, '#f6e9d0'); P(11, 4 + hy, '#f6e9d0'); if (back) { R(7, 6 + hy, 8, 6 + hy, c); P(6, 7 + hy, c); P(9, 8 + hy, sh(c)); P(8, 7 + hy, c); } else P(13, 6 + hy, c); }
+    if (L.patch && !back) { R(9, 8 + hy, 11, 9 + hy, '#16120e'); R(3, 7 + hy, 12, 7 + hy, '#16120e'); }
   } else { // facing left
     R(5, 2 + hy, 11, 2 + hy, hair); R(4, 3 + hy, 12, 3 + hy, hair); R(3, 4 + hy, 12, 5 + hy, hair); R(6, 3 + hy, 8, 3 + hy, hH);
     R(3, 6 + hy, 12, 9 + hy, skin); R(4, 10 + hy, 11, 10 + hy, skin); R(5, 11 + hy, 9, 11 + hy, skD);
@@ -182,6 +185,8 @@ function pixFrame(dir: number, frame: number, L: Look): Grid {
     if (L.hat === 'cap') { const c = L.hatCol ?? '#5f8a4e'; R(5, 1 + hy, 11, 1 + hy, c); R(4, 2 + hy, 12, 3 + hy, c); R(3, 4 + hy, 12, 4 + hy, c); R(1, 5 + hy, 6, 5 + hy, sh(c)); }
     if (L.hat === 'captain') { const c = L.hatCol ?? '#26304a'; R(4, 1 + hy, 12, 2 + hy, '#f1ede4'); R(3, 3 + hy, 12, 4 + hy, c); R(1, 5 + hy, 6, 5 + hy, '#1c1a1a'); }
     if (L.hat === 'band') R(3, 4 + hy, 12, 4 + hy, L.hatCol ?? '#d8453a');
+    if (L.hat === 'tricorn') { const c = L.hatCol ?? '#2a2630', t = L.trim ?? '#e9b84a'; R(5, 1 + hy, 11, 1 + hy, c); R(4, 2 + hy, 12, 3 + hy, c); R(0, 4 + hy, 14, 4 + hy, c); R(1, 5 + hy, 13, 5 + hy, t); P(0, 3 + hy, c); P(14, 3 + hy, c); R(6, 2 + hy, 7, 2 + hy, hi(c)); }
+    if (L.hat === 'bandana') { const c = L.hatCol ?? '#c8352b'; R(5, 2 + hy, 11, 2 + hy, c); R(4, 3 + hy, 12, 3 + hy, c); R(3, 4 + hy, 12, 5 + hy, c); R(3, 5 + hy, 12, 5 + hy, sh(c)); P(6, 4 + hy, '#f6e9d0'); P(10, 3 + hy, '#f6e9d0'); R(13, 5 + hy, 13, 7 + hy, c); P(14, 7 + hy, sh(c)); }
   }
   // ---------------- ink outline: every empty dot touching the figure ----------------
   const INKC = '#2a1c14', out: [number, number][] = [];
@@ -208,15 +213,16 @@ export const LOOKS: Record<string, Look> = {
   'player-2': { skin: sk(2), hair: '#221712', top: '#3f73a8', legs: '#7a6040', boots: '#4a2e1a', hat: 'cap', hatCol: '#5f8a4e', pack: '#b9863e' },
   'player-3': { skin: sk(3), hair: '#7a2f44', top: '#8f4f96', legs: '#3f3f4a', boots: '#2a1c14', style: 'bob', vest: '#e9b548', pack: '#3f8f86' },
   professor: { skin: sk(1), hair: '#e9e5dc', top: '#3f8f86', legs: '#5f4e3e', boots: '#3a2414', style: 'bun', coat: '#f6f2e8', glasses: true },
-  rival: { skin: sk(2), hair: '#2f1e15', top: '#2f62a8', legs: '#3f3f4a', boots: '#2a1c14', style: 'spiky', hat: 'band', hatCol: '#d8453a', vest: '#24477c' },
+  rival: { skin: sk(2), hair: '#2f1e15', top: '#f1e2b6', legs: '#3f3f4a', boots: '#2a1c14', hat: 'bandana', hatCol: '#2f62a8', vest: '#24477c', sash: '#d8453a' },
   ranger: { skin: sk(0), hair: '#a8552e', top: '#5f7f38', legs: '#7a6040', boots: '#4a2e1a', style: 'long', hat: 'brim', hatCol: '#8f7038', scarf: '#d8453a' },
   student: { skin: sk(3), hair: '#1f1414', top: '#e0aa3a', legs: '#3f4f72', boots: '#2a1c14', style: 'bob', glasses: true, pack: '#8a4a3a' },
   kid: { skin: sk(1), hair: '#c9742a', top: '#d2433f', legs: '#3f4f72', boots: '#2a1c14', size: 0.84, hat: 'cap', hatCol: '#f1e2b6' },
-  hiker: { skin: sk(2), hair: '#5f5f5f', top: '#96643a', legs: '#52643f', boots: '#2a1c14', hat: 'brim', hatCol: '#5a4632', pack: '#3f6f8f', beard: '#6f6f6f' },
-  outfitter: { skin: sk(0), hair: '#5f3d26', top: '#a8402e', legs: '#4f3f2e', boots: '#2a1c14', apron: '#f1e2b6' },
+  hiker: { skin: sk(2), hair: '#5f5f5f', top: '#96643a', legs: '#52643f', boots: '#2a1c14', hat: 'bandana', hatCol: '#2f6f8f', sash: '#c8352b', pack: '#3f6f8f', beard: '#6f6f6f' },
+  outfitter: { skin: sk(0), hair: '#5f3d26', top: '#a8402e', legs: '#4f3f2e', boots: '#2a1c14', hat: 'bandana', hatCol: '#e0aa3a', apron: '#f1e2b6' },
   assistant: { skin: sk(1), hair: '#1f1414', top: '#5f8fb8', legs: '#3f4f72', boots: '#2a1c14', style: 'bob', coat: '#f6f2e8' },
-  hunter: { skin: sk(0), hair: '#b9b5ac', top: '#7a6a44', legs: '#4f3f2e', boots: '#2a1c14', hat: 'brim', hatCol: '#8a6636', vest: '#5a4c30', beard: '#c9c5bc' },
+  hunter: { skin: sk(0), hair: '#b9b5ac', top: '#7a6a44', legs: '#4f3f2e', boots: '#2a1c14', hat: 'tricorn', hatCol: '#4a3420', patch: true, vest: '#5a4c30', beard: '#c9c5bc' },
   warden: { skin: sk(2), hair: '#2a2430', top: '#3a5f8a', robe: '#35527c', legs: '#35527c', boots: '#2a1c14', style: 'bun', sash: '#e9a53c', trim: '#f6c66a' },
-  captain: { skin: sk(0), hair: '#8a8a8a', top: '#f1e2b6', legs: '#2c3550', boots: '#1c1a1a', hat: 'captain', hatCol: '#26304a', coat: '#2f3c5e', trim: '#ffd66a', beard: '#d8d4cc' },
+  captain: { skin: sk(0), hair: '#8a8a8a', top: '#f1e2b6', legs: '#2c3550', boots: '#1c1a1a', hat: 'tricorn', hatCol: '#22283c', coat: '#7a1f24', patch: true, trim: '#ffd66a', beard: '#d8d4cc' },
+  shipwright: { skin: sk(2), hair: '#3a2a1e', top: '#e8dcc0', legs: '#5a4630', boots: '#2a1c14', hat: 'bandana', hatCol: '#c8352b', vest: '#6a4a2a', apron: '#8a6a44' },
   elder: { skin: sk(3), hair: '#e9e5dc', top: '#7a5a8a', robe: '#74508a', legs: '#74508a', boots: '#3a2414', style: 'thin', beard: '#f1ede4', cane: true, trim: '#d9c08a', size: 0.94 },
 };
