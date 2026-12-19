@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { C } from '../core/content';
-import { CHAR_KEYS, CR_FRAME, CR_PER_SHEET } from '../world/sprites';
+import { CHAR_KEYS, loadCreatureArt, smoothCreatureArt } from '../world/sprites';
 import { applyCamera } from '../ui/ui';
 
 import { ISLANDS } from '../world/islands';
@@ -20,7 +20,7 @@ export class BootScene extends Phaser.Scene {
     this.load.image('battle-ferns', 'assets/battle-ferns.png'); for (const i of ISLANDS) if (i.id !== 'marrow') this.load.image('battle-' + i.id, `assets/battle-${i.id}.png`); this.load.image('battle-marsh', 'assets/battle-marsh.png');
     this.load.image('capsule', 'assets/capsule.png');
     for (const k of CHAR_KEYS) this.load.spritesheet('char-' + k, `assets/chars/${k}.png`, { frameWidth: 16, frameHeight: 16 });
-    for (let sh = 0; sh * CR_PER_SHEET < C.creatureList.length; sh++) this.load.spritesheet(`crs-${sh}`, `assets/creatures/sheet-${sh}.png`, { frameWidth: CR_FRAME, frameHeight: CR_FRAME });
+    loadCreatureArt(this, C.creatureList.length);
     for (const m of MAPS) this.load.tilemapTiledJSON('map-' + m, `maps/${m}.tmj`);
   }
   async create() {
@@ -29,6 +29,7 @@ export class BootScene extends Phaser.Scene {
     for (const k of CHAR_KEYS) ['down', 'up', 'left', 'right'].forEach((d, row) => {
       this.anims.create({ key: `${k}-walk-${d}`, frames: this.anims.generateFrameNumbers('char-' + k, { frames: [row * 3 + 1, row * 3, row * 3 + 2, row * 3] }), frameRate: 8, repeat: -1 });
     });
+    smoothCreatureArt(this, C.creatureList.length);
     this.scene.start('Title');
   }
 }

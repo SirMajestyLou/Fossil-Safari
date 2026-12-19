@@ -17,8 +17,8 @@ export function headAt(x: Ctx, px: number, py: number, k: number, draw: () => vo
 /** Surface patterns drawn inside a part's clip. */
 export function pattern(x: Ctx, K: Kit, kind: string | undefined, x0: number, y0: number, x1: number, y1: number, seed = 1) {
   const r = rng(seed * 97 + 13), w = x1 - x0, h = y1 - y0;
-  if (!kind || kind === 'none') { // fine scale texture for definition
-    x.globalAlpha = 0.45; for (let i = 0; i < w * h / 14; i++) { F(x, r() < 0.5 ? K.B[2] : K.B[4]); x.fillRect(x0 + r() * w, y0 + r() * h, 0.9, 0.9); } x.globalAlpha = 1; return;
+  if (!kind || kind === 'none') { // fine skin texture for definition
+    for (let i = 0; i < w * h / 9; i++) { x.globalAlpha = 0.1 + r() * 0.16; dot(x, r() < 0.55 ? K.B[1] : K.B[5], x0 + r() * w, y0 + r() * h, 0.22 + r() * 0.3); } x.globalAlpha = 1; return;
   }
   if (kind === 'stripes') { x.globalAlpha = 0.6; F(x, K.A[2]); for (let sx = x0 + 3; sx < x1; sx += 5.5) { x.beginPath(); x.moveTo(sx, y0); x.lineTo(sx + 2.6, y0); x.lineTo(sx + 0.8, y0 + h * 0.7); x.closePath(); x.fill(); } x.globalAlpha = 1; }
   if (kind === 'spots') { for (let i = 0; i < w * h / 40; i++) { dot(x, r() < 0.6 ? K.A[2] : K.A[4], x0 + r() * w, y0 + r() * h * 0.8, 1 + r() * 1.3, 0.8 + r()); } }

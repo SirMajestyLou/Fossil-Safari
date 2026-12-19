@@ -127,10 +127,15 @@ export function arthropod(x: Ctx, st: number, s: Spec) {
       part(x, ell(80, 18, 5.4, 6), K.A, { fn: x => { for (let i = 0; i < 10; i++) tri(x, '#efe6d0', 76 + (i % 4) * 2.4, 14 + Math.floor(i / 4) * 3, 77 + (i % 4) * 2.4, 14 + Math.floor(i / 4) * 3, 78 + (i % 4) * 2.4, 11.6 + Math.floor(i / 4) * 3); } });
       return;
     }
-    case 'ammonoid': {
-      for (let i = 0; i < 7; i++) curve(x, K.A[2], 1.4, 60, 44, 66 + i * 2.6, 52 + (i % 2) * 2, 70 + i * 3, 50 + i * 1.6);
-      part(x, ell(44, 36, 22, 22), K.B, { fn: x => { for (let r0 = 18; r0 > 2; r0 -= 4.6) { x.strokeStyle = K.B[1]; x.lineWidth = 0.9; x.beginPath(); x.arc(44 - (18 - r0) * 0.2, 36, r0, 0, 7); x.stroke(); } for (let a = 0; a < 6.28; a += 0.35) line(x, K.B[2], 0.7, 44 + Math.cos(a) * 12, 36 + Math.sin(a) * 12, 44 + Math.cos(a) * 21, 36 + Math.sin(a) * 21); pattern(x, K, s.pat, 22, 14, 66, 58, 3); } });
-      part(x, ell(64, 44, 6, 6.6), K.A); eye(x, 65, 42, 1.8 * K.er, K.AD[0], '#c8b060');
+    case 'ammonoid': { // coiled shell with the animal reaching out of the opening: eye, hood and arms
+      const cx = 40, cy = 34, R0 = 23 * (0.8 + 0.2 * ad), sp = (t: number): Pt => { const r = R0 * Math.exp(-0.2 * t); return [cx + Math.cos(0.55 - t) * r, cy + Math.sin(0.55 - t) * r]; };
+      for (let i = 0; i < 8; i++) { const a = -0.5 + i * 0.16, l = (17 - Math.abs(i - 3.5) * 1.6) * (0.7 + 0.3 * ad); part(x, tube([[cx + R0 * 0.82, cy + R0 * 0.58, 1.5], [cx + R0 * 0.82 + Math.cos(a) * l * 0.5, cy + R0 * 0.62 + Math.sin(a) * l * 0.5 + 1.4, 1.1], [cx + R0 * 0.82 + Math.cos(a + 0.25) * l, cy + R0 * 0.62 + Math.sin(a + 0.25) * l, 0.35]], 0.8, 0.3), i % 2 ? K.A : K.AD, { lw: 0.4 }); }
+      part(x, tubeLoop([[cx + R0 * 0.5, cy + R0 * 0.3], [cx + R0 * 0.98, cy + R0 * 0.26], [cx + R0 * 1.14, cy + R0 * 0.52], [cx + R0 * 0.94, cy + R0 * 0.84], [cx + R0 * 0.52, cy + R0 * 0.8]]), K.A, { lw: 0.5 });
+      part(x, ell(cx, cy, R0, R0), K.B, { soft: 1.3, fn: x => {
+        for (let i = 0; i < 64; i++) { const t = i * 0.19, r = R0 * Math.exp(-0.2 * t), r2 = R0 * Math.exp(-0.2 * (t + 6.283)), a = 0.55 - t; if (r < 2.4) break; x.globalAlpha = i % 2 ? 0.5 : 0.28; const q = (rr: number, da: number): Pt => [cx + Math.cos(a + da) * rr, cy + Math.sin(a + da) * rr]; part(x, tubeLoop([q(r, 0), q(r, -0.1), q((r + r2) / 2, -0.2), q(r2, -0.12), q(r2, -0.02), q((r + r2) / 2, -0.08)]), K.AD, { line: false, flat: true }); }
+        x.globalAlpha = 1; const P: Pt[] = []; for (let t = 0; t < 15; t += 0.25) P.push(sp(t)); x.strokeStyle = K.B[0]; x.lineWidth = 0.7; x.globalAlpha = 0.8; x.beginPath(); x.moveTo(P[0][0], P[0][1]); for (const p of P) x.lineTo(p[0], p[1]); x.stroke(); x.globalAlpha = 1;
+        pattern(x, K, 'none', cx - R0, cy - R0, cx + R0, cy + R0, 3); } });
+      eye(x, cx + R0 * 0.9, cy + R0 * 0.46, 2 * K.er, K.AD[0], '#d8c060');
       return;
     }
     case 'tully': {
