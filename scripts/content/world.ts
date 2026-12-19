@@ -11,7 +11,7 @@ export interface WorldIn { creatures: Cr[]; enc: { zones: Record<string, any> };
 /** How strong a creature is, for ordering: base stats, nudged up when it is hard to catch. */
 /** Battle balance (see scripts/sim-balance.ts): how many levels each Warden's team sits below the trial level. The late Wardens lead the
  *  strongest animals in the game, so they give up a few levels to stay beatable by a team caught along the way. */
-const WARDEN_EASE: number[] = (process.env.WEASE ?? '1,-1,-2,-2,0,-1,0,3,5,8,4,7').split(',').map(Number);
+const WARDEN_EASE: number[] = (process.env.WEASE ?? '1,-1,-2,-2,0,-1,-2,1,3,4,7,7').split(',').map(Number);
 export const strength = (c: Cr) => Object.values(c.baseStats).reduce((a, b) => a + b, 0) + (255 - c.catchRate) * 0.5;
 const isWater = (c: Cr) => (c.habitat ? c.habitat === 'water' || c.habitat === 'shore' : c.types.includes('Water'));
 const hash = (s: string) => { let h = 2166136261; for (const ch of s) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0; return h; };

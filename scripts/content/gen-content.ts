@@ -214,6 +214,17 @@ const dialogue = base('dialogue.json');
 // true era facts for locals and signs come from the roster (scripts/content/island-facts.ts) when it provides them
 let ISLAND_FACTS: Record<string, { sign: string; facts: string[] }> | undefined;
 try { ISLAND_FACTS = (await import('./island-facts' as string)).ISLAND_FACTS; } catch { ISLAND_FACTS = undefined; }
+// 0.5.0: island people only talk about organisms that still live on their island. Lines about removed animals are dropped,
+// and the new living animals, plants and fungi add their own Journal fact.
+if (ISLAND_FACTS) {
+  const gone = [...ROSTER_1, ...ROSTER_2, ...ROSTER_3].filter(r => CUT.has(r.id)).flatMap(r => [r.cn, r.g]).concat(['Dryosaurus', 'Ornitholestes', 'Megalania', 'Steppe bison', 'steppe bison']);
+  const mentions = (line: string, n: string) => new RegExp(`\\b${n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`, 'i').test(line);
+  for (const [isl, F] of Object.entries(ISLAND_FACTS)) {
+    const kept = F.facts.filter(l => !gone.some(n => mentions(l, n)));
+    const fresh = [...ROSTER_4A, ...ROSTER_4B, ...ROSTER_4C].filter(r => r.isl === isl).map(r => r.fact.split(/(?<=[.!?])\s/)[0]).filter(l => l.length <= 140);
+    ISLAND_FACTS[isl] = { sign: F.sign, facts: [...kept, ...fresh] };
+  }
+}
 buildWorld({ creatures, enc, trainers, dialogue, errors, facts: ISLAND_FACTS });
 
 if (errors.length) { console.error('Content generation failed:\n  ' + errors.join('\n  ')); process.exit(1); }

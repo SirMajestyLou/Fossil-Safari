@@ -189,12 +189,13 @@ export function titleBg(): Canvas {
 }
 /** 48px Amber Capsule: polished amber with a seam and a tiny fern frond caught inside. */
 export function capsule(): Canvas {
+  // 0.5.0: the thrown catching net (the player asked for nets instead of capsules). A round hoop with a woven mesh.
   const { c, g } = unitCanvas(12, 12);
-  ellipse(g, 6, 6, 5.6, 5.6, '#5a300c'); ellipse(g, 6, 6, 5.2, 5.2, rad(g, 4.4, 4, 7, 0, '#ffe9a0', 0.35, '#f6b040', 0.8, '#c8741a', 1, '#8f4c10'));
-  g.save(); g.beginPath(); g.arc(6, 6, 5.2, 0, TAU); g.clip(); frond(g, 6.6, 8.6, 5.2, 3.6, 0.2, 1.1, 'rgba(96,52,10,0.8)', 'rgba(120,70,16,0.7)', 5, 0.16);
-  rect(g, 0, 5.55, 12, 0.9, 'rgba(90,48,12,0.85)'); rect(g, 0, 5.55, 12, 0.25, 'rgba(255,225,150,0.6)'); g.restore();
-  ellipse(g, 6, 6, 1.25, 1.25, '#5a300c'); ellipse(g, 6, 6, 0.9, 0.9, rad(g, 5.7, 5.7, 1, 0, '#fffbe6', 1, '#f2c66a'));
-  ellipse(g, 4.1, 3.5, 1.7, 1, 'rgba(255,255,240,0.75)', -0.6); ellipse(g, 8.2, 8.6, 1.2, 0.6, 'rgba(255,235,170,0.35)', -0.6);
+  ellipse(g, 6, 6, 5.7, 5.7, '#3a2a14'); ellipse(g, 6, 6, 5, 5, 'rgba(240,232,208,0.35)');
+  g.save(); g.beginPath(); g.arc(6, 6, 5, 0, TAU); g.clip();
+  for (let i = -6; i <= 6; i++) { rect(g, 6 + i * 1.5 - 0.14, 0, 0.28, 12, '#f2ead0'); rect(g, 0, 6 + i * 1.5 - 0.14, 12, 0.28, '#f2ead0'); }
+  g.restore();
+  g.lineWidth = 0.9; g.strokeStyle = '#b8823a'; g.beginPath(); g.arc(6, 6, 5.2, 0, TAU); g.stroke(); g.lineWidth = 0.3; g.strokeStyle = '#f0d090'; g.beginPath(); g.arc(6, 6, 5.5, 3.4, 5); g.stroke();
   return c;
 }
 void S; void canvas;

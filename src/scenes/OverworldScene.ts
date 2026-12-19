@@ -420,7 +420,7 @@ export class OverworldScene extends Phaser.Scene {
     }
     objs.forEach(o => o.destroy());
     const c = spawn(pick, 5, 'field-station'); addCreature(c); G.s.starter = pick; G.s.rivalStarter = STARTER_COUNTER[pick];
-    Audio.sfxPlay('caught'); await this.dlg.say(`${G.s.player.name} received the ${C.creatures[pick].genus} hatchling!`);
+    Audio.sfxPlay('caught'); await this.dlg.say(`${G.s.player.name} received a ${C.creatures[pick].commonName} ${C.creatures[pick].stages[0].name.toLowerCase()}!`);
   }
   // ---------------- battles ----------------
   startBattle(req: BattleRequest): Promise<'win' | 'lose' | 'run' | 'caught'> {

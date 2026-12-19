@@ -84,3 +84,14 @@ The player asked for softer super effective hits, more fun, calmer and better mu
 - **Battles.** `src/scenes/battleFx.ts`: particles, colours and motion per move type, a charge-and-volley for Special moves, slash marks for Physical ones, a backdrop jolt and a damage number on impact. Battle text advances faster.
 - **Rewards.** Wild wins give a little funding and sometimes an item; four supply caches per trail instead of two; trainer funds up by half.
 - **World.** Cloud shadows everywhere and drifting snow, leaves, dust, spores or sea sparkle by island. In 0.4.1 the station, camp, cottage and Trial Halls stand one row taller than their footprint (`STAMP_LIFT`); the extra row is roof that people walk behind, and the map builder keeps signs and people out from under it.
+
+## Round 9 (0.5.0): famous living things, evolutions, plain types, nets
+The player said there were too many dinosaurs, approved a new list of 150 organisms, and asked for evolutions, plain damage types, stronger moves with level, a level cap of 60 and nets.
+- **Roster.** 99 animals were cut (`scripts/content/cut.ts`) and 99 added (`roster-4a/b/c.ts`): 16 dinosaurs remain, with living mammals, birds, reptiles, fish, insects, 20 plants and 10 fungi. Living organisms have `period: 'Today'`; the validator skips the fossil span check for them. They are placed on the era island whose habitat suits them, as guests of the reserve. This is a game simplification, not a claim that they lived in that era.
+- **Evolutions.** Each organism keeps its three true life stages (for example tadpole, froglet, frog). Reaching the next stage is now shown as an evolution with a stat rise: `rules.json` `stageMul` 0.8 / 0.9 / 1.0. They do not turn into a different species, because the game only shows real organisms.
+- **Types.** Renamed to plain words: Fire, Water, Ground, Ice, Wind, Poison, Plant, Fungus, Bug (Primordial, Fang, Armor, Titan, Swift kept). The chart itself is unchanged.
+- **Levels and moves.** `MAX_LEVEL = 60`. Moves are learned weakest first at levels 4, 8, 13, 19, 26, 34, 43, 52. Wild and trainer levels rise island by island (9 at the first Trial to 53 at the last).
+- **Nets.** The catching items are Common, Rare (1.5x), Epic (2x), Legendary (2.5x) and Master (never fails) Nets. Item ids are unchanged so old saves keep their stock.
+- **Balance.** `WARDEN_EASE` retuned with `scripts/sim-balance.ts`: a careful player wins each Trial first try 80-100% of the time, a careless one 38-100%.
+- **Art.** People are hand-pixelled on a 16x24 grid; creatures get a daylight shading pass and smaller eyes; ground tiles are flat. New painters for plants, fungi, insects and sea life are in `scripts/art/plans-h.ts`. Still weak: sloth, koala, chameleon, manta ray, water lily, owl.
+- **Open.** Facts for the 99 new organisms were written from general knowledge and not checked against sources one by one.

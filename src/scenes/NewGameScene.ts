@@ -26,7 +26,7 @@ export class NewGameScene extends Phaser.Scene {
     d.hide(); prof.setVisible(false); glow.setVisible(false);
     const look = await this.lookPick();
     prof.setVisible(true); glow.setVisible(true);
-    await d.say(`Your Field ID is ready, ${name}. Come to the Field Station: three hatchlings are waiting to meet you.`, P);
+    await d.say(`Your Field ID is ready, ${name}. Come to the Field Station: three young animals are waiting to meet you.`, P);
     off(); d.destroy();
     newGame(name, look, data.slot); await saveGame();
     this.cameras.main.fadeOut(400); this.time.delayedCall(420, () => this.scene.start('Overworld', { fromSave: true }));

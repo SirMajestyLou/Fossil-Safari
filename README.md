@@ -1,10 +1,10 @@
-# Fossil Safari (0.4.1)
+# Fossil Safari (0.5.0)
 
 An original creature-collecting RPG about real prehistoric life, set in the Strata Isles.
 Phaser 4 + TypeScript + Vite, packaged with Capacitor (Android/iOS) and Tauri (desktop).
 
 ## What is in the game
-- 150 real, well known prehistoric and Ice Age animals (everyday name large, scientific name under it), each with its own ability, moves, three growth stages and a sourced Field Journal entry.
+- 150 real, well known organisms: famous living animals, prehistoric and Ice Age animals, plants and fungi (everyday name large, scientific name under it), each with its own ability, moves, three evolving growth stages and a Field Journal entry.
 - A story in 12 Strata Trials across 9 era islands, from the Cambrian seas to the Ice Age. Winding trails, trail trainers, Trial Gates, Wardens, Seals and a ferry that opens island by island.
 - Pixel art, drawn by code (painted smooth at 4x, then reduced to hard pixels by `scripts/art/pixel.ts`); lo-fi music while roaming and phonk in battles, generated in code.
 - Mouse, keyboard and touch. Pause menu with save, load and options. Text that scales and fits.

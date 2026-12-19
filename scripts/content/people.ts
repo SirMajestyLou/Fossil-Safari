@@ -28,7 +28,7 @@ export const CAST: Record<string, TrailCast> = {
     trainers: [
       T('student-ines', 'Student', 'Ines', 'student', 'Quick quiz! Did grass grow in the Jurassic? No! Now battle me!', 'You know your ferns from your grasses.', 'Better luck next time. The Ranger Camp in town will patch you up.', 'Ferns, horsetails, cycads and conifers. That was the Jurassic menu.'),
       T('hiker-otto', 'Hiker', 'Otto', 'hiker', 'I have walked this trail for forty years. Let us see if you can keep up!', 'Ha! Young legs win.', 'Slow and steady, kid.', 'Rows of sauropod footprints run side by side in the rock. That is how we know the long-necks walked in herds.'),
-      T('kid-wren', 'Kid', 'Wren', 'kid', 'My partner is small, but it bites! Go!', 'Aww. It was nap time anyway.', 'Told you it bites!', 'Not all dinosaurs were giants. Compsognathus weighed about as much as a chicken.'),
+      T('kid-wren', 'Kid', 'Wren', 'kid', 'My partner is small, but it bites! Go!', 'Aww. It was nap time anyway.', 'Told you it bites!', 'Not all dinosaurs were giants. Archaeopteryx was only about the size of a crow.'),
       T('hunter-gus', 'Fossil Hunter', 'Gus', 'hunter', 'Shh! I was following tracks. Well, now you have to battle me.', 'The tracks say you are the better trainer. Fair enough.', 'Back to my tracks.', 'Allosaurus teeth have tiny saw edges, like a steak knife.', true),
     ],
     locals: [
@@ -44,12 +44,12 @@ export const CAST: Record<string, TrailCast> = {
     medic: { name: 'Sal', line: 'Halfway there! Dry off and let me look at your team.' },
     trainers: [
       T('cambria-lin', 'Diver', 'Lin', 'student', 'I dive here every day. Ready to meet the first animals with eyes?', 'Wow. You and your team really work together.', 'The Cambrian seas are tough!', 'Trilobites had eyes of crystal. Their lenses were made of the mineral calcite.'),
-      T('cambria-ash', 'Fossil Hunter', 'Ash', 'hunter', 'The animals here look like nothing alive today. Let me show you!', 'Strange and wonderful, and beaten.', 'Strange wins!', 'Opabinia had five eyes and a claw on the end of a long trunk. When scientists first showed a drawing of it, the room laughed.'),
-      T('cambria-tam', 'Tide Pooler', 'Tam', 'kid', 'I found these in a tide pool! Battle me, battle me!', 'They are still the best ones.', 'Tide pool power!', 'Hallucigenia was first drawn upside down! Scientists thought its spines were legs.'),
+      T('cambria-ash', 'Fossil Hunter', 'Ash', 'hunter', 'The animals here look like nothing alive today. Let me show you!', 'Strange and wonderful, and beaten.', 'Strange wins!', 'Anomalocaris was the top hunter of its sea. Its grasping arms were first mistaken for the bodies of shrimp.'),
+      T('cambria-tam', 'Tide Pooler', 'Tam', 'kid', 'I found these in a tide pool! Battle me, battle me!', 'They are still the best ones.', 'Tide pool power!', 'An octopus has three hearts and blue blood!'),
       T('cambria-petra', 'Geologist', 'Petra', 'hiker', 'These rocks are my whole life. My team is a close second.', 'You are solid as a rock.', 'Rock solid!', 'Anomalocaris was the giant hunter of its day, and it was only about as long as your arm.', true),
     ],
     locals: [
-      { name: 'Researcher', sprite: 'assistant', line: 'Pikaia had a stiff rod running along its back, an early step toward a backbone. It is one of our very distant cousins.' },
+      { name: 'Researcher', sprite: 'assistant', line: 'Horseshoe crabs have barely changed in hundreds of millions of years. They are closer cousins of spiders than of crabs.' },
       { name: 'Tide Pooler', sprite: 'kid', line: 'No trees, no grass, no bugs on the land. In the Cambrian all the animals lived in the sea.' },
     ],
     hints: ['The shimmer on the water is the Rift. It grows calmer near a Seal.', 'Warden Pearl likes quiet. Walk softly near her hall.', 'Trial Gate ahead. Unbeaten trail trainers keep it shut.'],
@@ -61,7 +61,7 @@ export const CAST: Record<string, TrailCast> = {
     medic: { name: 'Bree', line: 'The reef is long. Take a breath here and let me tend your team.' },
     trainers: [
       T('devonia-bo', 'Angler', 'Bo', 'hiker', 'Armoured fish are the best fish. Let me prove it.', 'You cut right through the armour!', 'Armour wins again!', 'Dunkleosteus had no teeth. It sliced its food with sharp blades of bone.'),
-      T('devonia-priya', 'Student', 'Priya', 'student', 'I study how fish first walked onto land. Battle me, for science!', 'Fascinating! Your team adapted better.', 'Fins to feet!', 'Acanthostega had eight fingers on each hand. Five fingers came later.'),
+      T('devonia-priya', 'Student', 'Priya', 'student', 'I study how fish first walked onto land. Battle me, for science!', 'Fascinating! Your team adapted better.', 'Fins to feet!', 'Tiktaalik had a flat head, a neck and sturdy fins it could prop itself up on. It was a fish that could almost walk.'),
       T('devonia-nell', 'Reef Guide', 'Nell', 'assistant', 'Welcome to the reef tour! First stop: a battle.', 'And that ends the tour. Well fought.', 'Please keep your hands inside the boat!', 'Devonian reefs were built by sponges and corals of kinds that no longer exist.'),
       T('devonia-milo', 'Kid', 'Milo', 'kid', 'I can hold my breath for ages. Can your team?', 'Okay. I need air.', 'Blub blub! I win!', 'Sea scorpions were not real scorpions. The biggest grew longer than a grown-up is tall.', true),
     ],
@@ -80,10 +80,10 @@ export const CAST: Record<string, TrailCast> = {
       T('coalmire-max', 'Bug Catcher', 'Max', 'kid', 'My bugs are the biggest bugs ever. Want to see?', 'Even giant bugs can lose. Who knew?', 'Big bugs rule!', 'Meganeura looked like a dragonfly, with wings about 70 centimetres across.'),
       T('coalmire-iggy', 'Coal Miner', 'Iggy', 'hiker', 'Every lump of coal was once a forest like this one. Let us battle under the scale trees.', 'You dig deep, friend.', 'Back to the pit with you!', 'The scale trees here are giant club mosses. Their tiny cousins still grow on forest floors today.'),
       T('coalmire-dara', 'Naturalist', 'Dara', 'assistant', 'Hush! You will scare the millipede. Oh well. Battle?', 'What a fine specimen of a trainer you are.', 'Noted in my book: I won.', 'Arthropleura was a millipede as long as a small car. It is the biggest creepy-crawly ever known to walk on land.'),
-      T('coalmire-bog', 'Fossil Hunter', 'Bog', 'hunter', 'I lost my boot in the mire. Then I lost my temper. Fight me!', 'Now I have lost a battle as well.', 'I found my pride, at least.', 'Hylonomus, one of the first reptiles, was found inside fossil tree stumps in Nova Scotia, Canada.', true),
+      T('coalmire-bog', 'Fossil Hunter', 'Bog', 'hunter', 'I lost my boot in the mire. Then I lost my temper. Fight me!', 'Now I have lost a battle as well.', 'I found my pride, at least.', 'A scale tree could grow about thirty metres tall, and its bark was patterned like snakeskin.', true),
     ],
     locals: [
-      { name: 'Kid', sprite: 'kid', line: 'Megarachne was once called the biggest spider ever. Then scientists found out it was a sea scorpion!' },
+      { name: 'Kid', sprite: 'kid', line: 'Leafcutter ants do not eat the leaves they carry. They use them to grow a fungus, and eat that!' },
       { name: 'Researcher', sprite: 'assistant', line: 'Nobody is sure what the Tully Monster was. Some say it had a backbone, some say it did not. The journal marks it Contested.' },
     ],
     hints: ['The mire hums at night. The Rift is thin here.', 'Warden Ember says: take a deep breath first.', 'Trial Gate ahead. Unbeaten trail trainers keep it shut.'],
@@ -95,13 +95,13 @@ export const CAST: Record<string, TrailCast> = {
     medic: { name: 'Wick', line: 'Shade! Water! And a medic. You found all three.' },
     trainers: [
       T('redbed-okafor', 'Professor', 'Okafor', 'professor', 'Dimetrodon is NOT a dinosaur. Let me teach you why, in battle.', 'Lesson learned, by me!', 'Class dismissed.', 'Dimetrodon is closer kin to you than to any dinosaur. It died out about 40 million years before the first dinosaurs appeared.'),
-      T('redbed-rusty', 'Trail Ranger', 'Rusty', 'ranger', 'Out here everything is built to take the heat. Is your team?', 'Tough team. You would do fine out here.', 'Drink some water and try again.', 'Diplocaulus had a head shaped like a boomerang, and it grew wider as the animal grew up.'),
-      T('redbed-jo', 'Artist', 'Jo', 'student', 'Hold still, I am sketching you. No? Then battle!', 'I will draw you as the winner.', 'A masterpiece of a win!', 'Moschops had a skull roof about ten centimetres thick. It may have butted heads with its rivals.'),
-      T('redbed-pip', 'Kid', 'Pip', 'kid', 'Buzz, buzz! That is the sound of a saw-tooth shark!', 'The saw got stuck.', 'Buzz! I win!', 'Helicoprion kept its teeth in a spiral, like a buzz saw. For a hundred years nobody knew where in its mouth the spiral sat.', true),
+      T('redbed-rusty', 'Trail Ranger', 'Rusty', 'ranger', 'Out here everything is built to take the heat. Is your team?', 'Tough team. You would do fine out here.', 'Drink some water and try again.', 'A saguaro cactus can live for more than 150 years, and may be over 50 before it grows its first arm.'),
+      T('redbed-jo', 'Artist', 'Jo', 'student', 'Hold still, I am sketching you. No? Then battle!', 'I will draw you as the winner.', 'A masterpiece of a win!', 'Dimetrodon was not a dinosaur. It lived long before them and is a closer cousin of mammals.'),
+      T('redbed-pip', 'Kid', 'Pip', 'kid', 'Snip, snap! That is the sound of a scorpion!', 'The claws got stuck.', 'Snap! I win!', 'Scorpions glow blue-green under ultraviolet light. Nobody is quite sure why.', true),
     ],
     locals: [
       { name: 'Explorer', sprite: 'hiker', line: 'In the Permian the continents were joined in one giant land called Pangaea.' },
-      { name: 'Researcher', sprite: 'assistant', line: 'Lystrosaurus lived through the worst extinction of all time. Afterwards its fossils turn up across much of the world.' },
+      { name: 'Researcher', sprite: 'assistant', line: 'A ginkgo is a living fossil. Trees much like it grew before the dinosaurs, and one kind is still alive today.' },
     ],
     hints: ['Dust devils dance where the Rift is thin. Keep to the trail.', 'Warden Sol says: learn to last.', 'Trial Gate ahead. Unbeaten trail trainers keep it shut.'],
   },
@@ -111,14 +111,14 @@ export const CAST: Record<string, TrailCast> = {
     ranger: { name: 'Amira', line: 'Dunewater oasis camp. Sand in everything. Rest here a while.' }, outfitter: 'Zaid',
     medic: { name: 'Tumble', line: 'An oasis, a tent and a medic. Lucky you! Let me see your team.' },
     trainers: [
-      T('dunewater-kai', 'Dune Runner', 'Kai', 'student', 'The first dinosaurs were small and fast. Just like me!', 'Outrun at last.', 'Too slow!', 'Hundreds of Coelophysis skeletons were found together at Ghost Ranch in New Mexico.'),
-      T('dunewater-noor', 'Lagoon Diver', 'Noor', 'hiker', 'The lagoon is full of reptiles that went back to the sea. Dive in!', 'You swim with the best.', 'Washed out!', 'Tanystropheus had a neck longer than its body and tail put together, with only 13 neck bones.'),
-      T('dunewater-zed', 'Fossil Hunter', 'Zed', 'hunter', 'I dig up giants for a living. Now, dig this!', 'Buried!', 'I dug you a hole.', 'Shonisaurus was a sea reptile about 15 metres long. It is the state fossil of Nevada.'),
+      T('dunewater-kai', 'Dune Runner', 'Kai', 'student', 'The first dinosaurs were small and fast. Just like me!', 'Outrun at last.', 'Too slow!', 'A red kangaroo can cover about eight metres in a single bound.'),
+      T('dunewater-noor', 'Lagoon Diver', 'Noor', 'hiker', 'The lagoon is full of reptiles that went back to the sea. Dive in!', 'You swim with the best.', 'Washed out!', 'Green sea turtles swim back to the beach where they hatched to lay their own eggs.'),
+      T('dunewater-zed', 'Fossil Hunter', 'Zed', 'hunter', 'I dig up giants for a living. Now, dig this!', 'Buried!', 'I dug you a hole.', 'A Nile crocodile mother carries her hatchlings to the water gently in her mouth.'),
       T('dunewater-sandy', 'Kid', 'Sandy', 'kid', 'I built a sand castle and you stepped on it! Battle!', 'Fine. It was a small castle.', 'Castle avenged!', 'Pterosaurs were the first animals with backbones to fly. The earliest ones we know lived in the Triassic.', true),
     ],
     locals: [
-      { name: 'Hiker', sprite: 'hiker', line: 'Postosuchus looked a lot like a dinosaur, but it was a cousin of crocodiles.' },
-      { name: 'Researcher', sprite: 'assistant', line: 'Cynognathus fossils turn up in Africa, South America and Antarctica. The animals walked between them when the lands were joined.' },
+      { name: 'Hiker', sprite: 'hiker', line: 'A platypus is a mammal that lays eggs. The male has a venomous spur on each back leg.' },
+      { name: 'Researcher', sprite: 'assistant', line: 'A koala eats almost nothing but eucalyptus leaves, and sleeps for most of the day.' },
     ],
     hints: ['Footprints in the sand: sneakers, running. Reza is ahead of you.', 'Warden Dawn says: be quick to change.', 'Trial Gate ahead. Unbeaten trail trainers keep it shut.'],
   },
@@ -129,7 +129,7 @@ export const CAST: Record<string, TrailCast> = {
     trainers: [
       T('coast-mara', 'Sailor', 'Mara', 'hunter', 'The Jurassic sea is no pond. Sea reptiles rule it. Ready?', 'You sail well.', 'Overboard with you!', 'Plesiosaurs swam with four big flippers, a little like a sea turtle with a very long neck.'),
       T('coast-dex', 'Climber', 'Dex', 'hiker', 'I climbed a cliff to look a long-neck in the eye. Worth it. Now you!', 'What a view from down here.', 'Top of the world!', 'Brachiosaurus had front legs longer than its back legs, so its back sloped up like a giraffe\'s.'),
-      T('coast-tia', 'Student', 'Tia', 'student', 'Liopleurodon could smell its prey under water. Can you smell defeat?', 'I smell my own defeat.', 'Smells like victory.', 'Scientists think Liopleurodon smelled its prey by letting sea water flow through its snout as it swam.'),
+      T('coast-tia', 'Student', 'Tia', 'student', 'Ichthyosaurus had huge eyes for hunting in dim water. Did you see this coming?', 'I smell my own defeat.', 'Smells like victory.', 'Ichthyosaurus looked like a dolphin but was a reptile. It gave birth to live young at sea.'),
       T('coast-bea', 'Kid', 'Bea', 'kid', 'I am the queen of this beach! Bow or battle!', 'The queen will have an ice cream now.', 'Long live me!', 'Some ichthyosaurs had eyes as big as dinner plates, for seeing in deep, dark water.', true),
     ],
     locals: [
@@ -145,7 +145,7 @@ export const CAST: Record<string, TrailCast> = {
     medic: { name: 'Clover', line: 'Petals in your hair and scratches on your team. Sit down, dear.' },
     trainers: [
       T('lancebank-june', 'Birdwatcher', 'June', 'student', 'Did you know birds are living dinosaurs? Meet their cousins!', 'Your team flew higher.', 'Feathers win!', 'Velociraptor had feathers and was about the size of a turkey.'),
-      T('lancebank-hank', 'Rancher', 'Hank', 'hiker', 'I herd duckbills for a living. Yee-haw, battle!', 'Round me up and call me beaten.', 'Git along now!', 'Maiasaura means "good mother lizard". It was found beside nests full of babies.'),
+      T('lancebank-hank', 'Rancher', 'Hank', 'hiker', 'I herd duckbills for a living. Yee-haw, battle!', 'Round me up and call me beaten.', 'Git along now!', 'Parasaurolophus had a long hollow crest. It may have worked like a horn to make deep calls.'),
       T('lancebank-vi', 'Botanist', 'Vi', 'assistant', 'Careful of the flowers! Oh, you want a battle? Lovely.', 'You have grown on me.', 'Nipped in the bud.', 'Triceratops had a beak like a parrot at the front, and hundreds of teeth packed at the back for slicing plants.'),
       T('lancebank-rory', 'Kid', 'Rory', 'kid', 'RAWR! I am a dinosaur!', 'Rawr. A very small rawr.', 'RAWR means I win!', 'Pachycephalosaurus had a dome of solid bone on its head, about 25 centimetres thick.', true),
     ],
@@ -183,8 +183,8 @@ export const CAST: Record<string, TrailCast> = {
       T('oilshale-fern', 'Kid', 'Fern', 'kid', 'My tooth fell out! A Megalodon tooth is way bigger. Battle!', 'I want my tooth back.', 'Chomp!', 'A Megalodon tooth can be as big as a grown-up\'s hand.', true),
     ],
     locals: [
-      { name: 'Researcher', sprite: 'assistant', line: 'Whales came from four-legged land animals. Ambulocetus, the "walking whale", could both walk and swim.' },
-      { name: 'Hiker', sprite: 'hiker', line: 'Paraceratherium was a rhino with no horn, and one of the biggest land mammals ever. It browsed in the treetops.' },
+      { name: 'Researcher', sprite: 'assistant', line: 'Whales came from four-legged land animals. Basilosaurus, an early whale, still had tiny back legs.' },
+      { name: 'Hiker', sprite: 'hiker', line: 'Bamboo is a grass, and some kinds can grow almost a metre in a single day.' },
     ],
     hints: ['The lake is too still. Even the Rift seems to be holding its breath.', 'Warden Moss says: quiet patience wins in the end.', 'Trial Gate ahead. Unbeaten trail trainers keep it shut.'],
   },
@@ -195,7 +195,7 @@ export const CAST: Record<string, TrailCast> = {
     medic: { name: 'Ember', line: 'Come in out of the wind. Hot soup, and a look at your team.' },
     trainers: [
       T('mammoth-anya', 'Tracker', 'Anya', 'hunter', 'I follow tracks in the snow. Yours led straight to a battle.', 'I lost the trail on that one.', 'Tracked and caught!', 'The antlers of the Irish Elk were about 3.6 metres across, and it grew a new pair every year.'),
-      T('mammoth-ward', 'Explorer', 'Ward', 'hiker', 'I have come from the far south, where the giants have pouches. Battle me!', 'Well played, friend.', 'That was close!', 'Diprotodon was the biggest marsupial ever: a wombat cousin as big as a rhino.'),
+      T('mammoth-ward', 'Explorer', 'Ward', 'hiker', 'I have come from the far south, where the giants have pouches. Battle me!', 'Well played, friend.', 'That was close!', 'The Tasmanian tiger was not a cat at all. It was a marsupial, and it carried its young in a pouch.'),
       T('mammoth-tuva', 'Herder', 'Tuva', 'student', 'Cold toes, warm heart, strong team. Ready?', 'You warmed me right up.', 'Brr. Better luck next time.', 'Woolly mammoths had small ears and a thick coat to keep the heat in. Whole frozen ones have been found in the ground.'),
       T('mammoth-ollie', 'Kid', 'Ollie', 'kid', 'Snowball fight! Wait, no. Creature fight!', 'My hands are cold anyway.', 'Splat! I win!', 'The sabre teeth of Smilodon grew up to 28 centimetres long.', true),
     ],
@@ -250,7 +250,7 @@ export const WARDENS: Record<number, WardenText> = {
     pre: ['Sit. Drink. Then we battle. I am Sol, Warden of the red lands.', 'This layer ends in the worst die-off the world has ever known. What I teach is how to last.', 'Show me you can last.'],
     lose: ['Hm. You last longer than I do. Good.', 'Take the {seal}. The dust storms will settle now.'],
     fact: 'Know this: at the end of the Permian, most kinds of living things died out. It is called the Great Dying. The few that lived on gave rise to everything after. You included.',
-    win: 'You wilted. Drink, rest, return.', after: 'When it gets hard, be a Lystrosaurus. Keep going.' },
+    win: 'You wilted. Drink, rest, return.', after: 'When it gets hard, be a cactus. Keep going.' },
   6: { sprite: 'student', reward: ['copal-capsule', 3],
     pre: ['You made it! I am Dawn, Warden of the first dinosaurs. I ran three laps while I waited.', 'My layer is all about new starts. Small, quick, and ready to change!', 'On your marks. Get set. Battle!'],
     lose: ['Whew! You were quicker to change than I was.', 'The {seal}! Look, the sand has stopped sliding about. Six layers steady. That is half the Rift!'],

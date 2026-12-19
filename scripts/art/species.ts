@@ -1,6 +1,7 @@
 // Art spec for every round-2 species: body plan, colours [body, belly, accent], features, and body-part tags.
 // Tags decide which shared moves a species can learn (for example only animals with teeth learn biting moves).
 import type { Spec } from './plans-a';
+import { SPEC_NEW } from './species-new';
 const S = (p: string, c: [string, string, string], tg: string, o: Record<string, any> = {}): Spec => ({ p, c, tg, ...o });
 const THERO = 'jaws teeth legs tail claws', SAURO = 'jaws teeth legs tail neck herb', ORNI = 'beak legs tail herb grind';
 
@@ -361,3 +362,4 @@ function deriveTags(s: Spec): string {
   return t.join(' ');
 }
 for (const [id, s] of Object.entries(SPEC)) if (!s.tg) s.tg = OLD_TG[id] || deriveTags(s);
+Object.assign(SPEC, SPEC_NEW); // 0.5.0 organisms
