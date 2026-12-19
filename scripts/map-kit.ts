@@ -28,6 +28,8 @@ export class MapB {
   npc(name: string, x: number, y: number, props: Record<string, any>) { this.obj('npcs', name, x, y, props, 1, 1, props.gate ? 'gate' : props.trainer ? 'trainer' : props.sprite ? 'npc' : 'sign'); }
   trigger(name: string, x: number, y: number, w: number, h: number, props: Record<string, any>) { this.obj('triggers', name, x, y, props, w, h); }
   toTmj() {
+    // 0.9.0: nobody may stand hidden under a tree crown or a roof
+    for (const o of this.objs.npcs) { if (o.type === 'sign') continue; const x = o.x / 16, y = o.y / 16; if (this.above[this.i(x, y)]) throw new Error(`npc ${o.name} at ${x},${y} is hidden under a crown or roof`); }
     const nameOf: Record<number, string> = {}; for (const n of Object.keys(TILE)) nameOf[TILE[n]] ??= n;
     for (let k = 0; k < this.w * this.h; k++) { for (const L of [this.ground, this.decor]) if (L[k] && COLLIDE.has(nameOf[L[k]])) this.coll[k] = 1; }
     // encounter rectangles: merge runs per row

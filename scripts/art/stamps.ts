@@ -10,7 +10,7 @@ function trunk(g: Ctx, x: number, y0: number, y1: number, w0: number, w1: number
   for (let y = y1 + 0.6; y < y0; y += 1.1) { const xx = x - w0 / 2 + r() * w0; line(g, rgba(dk(col, 0.75), 0.55), 0.2, xx, y, xx + (r() - 0.5) * 0.5, y + 1.2 + r()); if (r() > 0.6) line(g, rgba(lt(col, 0.55), 0.5), 0.16, xx - 0.5, y, xx - 0.4, y + 1); }
   g.restore(); g.strokeStyle = dk(col, 0.6); g.lineWidth = 0.3; g.stroke(p);
 }
-function treeShadow(g: Ctx, x: number, y: number, rx: number) { shadow(g, x + 1, y, rx, rx * 0.22, 0.36); }
+function treeShadow(g: Ctx, x: number, y: number, rx: number) { shadow(g, x + 4.5, y + 0.3, rx * 1.05, rx * 0.3, 0.3); shadow(g, x + 1, y, rx, rx * 0.22, 0.4); } // 0.9.0: a broad shadow thrown to the right by the afternoon sun
 /** One drooping conifer bough tier with needle clumps. */
 function bough(g: Ctx, cx: number, y: number, hw: number, C: [string, string, string], seed: number) {
   const r = rng(seed), th = 2.6 + hw * 0.2, p = new Path2D();
@@ -80,20 +80,30 @@ function spruce(g: Ctx) {
 }
 
 // ---------------- buildings ----------------
-function windowB(g: Ctx, x: number, y: number, w: number, h: number, warm = false) {
+function windowB(g: Ctx, x: number, y: number, w: number, h: number, warm = false, shutters = false) {
   rrect(g, x - 0.8, y - 0.8, w + 1.6, h + 1.6, 0.6, WOODD); rect(g, x, y, w, h, warm ? lin(g, 0, y, 0, y + h, 0, '#fff0b0', 1, '#f0a23c') : lin(g, 0, y, 0, y + h, 0, '#b4e2f4', 1, '#4f93c2'));
   polygon(g, 'rgba(255,255,255,0.4)', x + w * 0.08, y + h, x + w * 0.42, y, x + w * 0.66, y, x + w * 0.32, y + h); rect(g, x + w / 2 - 0.3, y, 0.6, h, WOODD); rect(g, x, y + h * 0.45, w, 0.6, WOODD);
   rrect(g, x - 1.4, y + h + 0.6, w + 2.8, 1.3, 0.4, '#efe6cf', '#8a7e64', 0.2);
+  // 0.9.0: curtains, a lintel, glass glints and (on cottages) slatted shutters
+  if (!warm) { polygon(g, 'rgba(250,240,214,0.85)', x, y, x + w * 0.34, y, x, y + h * 0.5); polygon(g, 'rgba(250,240,214,0.85)', x + w, y, x + w * 0.66, y, x + w, y + h * 0.5); }
+  rrect(g, x - 1.6, y - 2.2, w + 3.2, 1.5, 0.4, lin(g, 0, y - 2.2, 0, y - 0.7, 0, '#c9a06a', 1, '#7a5330'), '#3a2412', 0.2);
+  rect(g, x + w * 0.62, y + h * 0.14, 1.4, 0.5, 'rgba(255,255,255,0.85)'); rect(g, x + w * 0.62, y + h * 0.14, 0.5, 1.4, 'rgba(255,255,255,0.85)'); rect(g, x + w * 0.12, y + h * 0.62, 1, 0.4, 'rgba(255,255,255,0.6)');
+  if (shutters) for (const sx of [x - 3.6, x + w + 1]) { rrect(g, sx, y - 0.6, 2.6, h + 1.2, 0.3, lin(g, sx, 0, sx + 2.6, 0, 0, '#3aa096', 1, '#1c5f58'), '#0f3a36', 0.22); for (let k = 0; k < 5; k++) rect(g, sx + 0.4, y + 0.4 + k * (h / 5), 1.8, 0.35, 'rgba(8,40,36,0.6)'); }
 }
 function roofRows(g: Ctx, p: Path2D, y0: number, y1: number, x0: number, x1: number, col: string) {
   g.fillStyle = lin(g, 0, y0, 0, y1, 0, lt(col, 0.22), 1, dk(col, 0.25)); g.fill(p); g.save(); g.clip(p);
   for (let y = y0 + 3, k = 0; y < y1 + 2; y += 3, k++) { rect(g, x0, y - 0.5, x1 - x0, 0.55, rgba(dk(col, 0.6), 0.55)); rect(g, x0, y + 0.05, x1 - x0, 0.3, rgba(lt(col, 0.5), 0.35)); for (let x = x0 + (k % 2) * 2.5; x < x1; x += 5) rect(g, x, y - 3, 0.3, 2.6, rgba(dk(col, 0.6), 0.35)); }
+  for (let y = y0, k = 0; y < y1 + 2; y += 3, k++) for (let x = x0 + (k % 2) * 2.5, j = 0; x < x1; x += 5, j++) { const hsh = ((k * 73 + j * 151 + Math.round(x1)) * 2654435761) >>> 0, t = (hsh % 100) / 100;
+    rect(g, x + 0.3, y, 4.7, 2.5, t < 0.3 ? rgba(lt(col, 0.6), 0.16) : t > 0.72 ? rgba(dk(col, 0.7), 0.2) : 'rgba(0,0,0,0)'); curve(g, rgba(dk(col, 0.7), 0.55), 0.3, x + 0.2, y + 2.3, x + 2.65, y + 3.3, x + 5.1, y + 2.3); if (hsh % 17 === 0) line(g, rgba(dk(col, 0.8), 0.6), 0.2, x + 2, y + 0.4, x + 2.8, y + 2); }
+  for (const [mx, my, mr] of [[x0 + (x1 - x0) * 0.24, y1 - 2.5, 3.2], [x0 + (x1 - x0) * 0.7, y1 - 1.8, 2.6], [x0 + (x1 - x0) * 0.52, y0 + (y1 - y0) * 0.45, 1.8]]) { ellipse(g, mx, my, mr, mr * 0.5, 'rgba(70,120,50,0.55)'); ellipse(g, mx - mr * 0.3, my - 0.3, mr * 0.45, mr * 0.25, 'rgba(140,190,90,0.6)'); }
   g.fillStyle = lin(g, x0, 0, x1, 0, 0, 'rgba(255,250,230,0.14)', 0.5, 'rgba(0,0,0,0)', 1, 'rgba(10,10,30,0.25)'); g.fillRect(x0, y0, x1 - x0, y1 - y0); g.restore(); g.strokeStyle = dk(col, 0.6); g.lineWidth = 0.35; g.stroke(p);
 }
 function door(g: Ctx, x: number, y: number, w: number, h: number, col: string, arch = false) {
   const p = new Path2D(); if (arch) { p.moveTo(x, y + h); p.lineTo(x, y + w / 2); p.arc(x + w / 2, y + w / 2, w / 2, Math.PI, 0); p.lineTo(x + w, y + h); p.closePath(); } else p.rect(x, y, w, h);
   g.fillStyle = '#2e1e10'; g.save(); g.translate(0, 0); g.lineWidth = 1.4; g.strokeStyle = '#2e1e10'; g.stroke(p); g.restore();
   g.fillStyle = lin(g, x, 0, x + w, 0, 0, lt(col, 0.2), 1, dk(col, 0.3)); g.fill(p); g.save(); g.clip(p); for (let k = 1; k < 4; k++) rect(g, x + (w / 4) * k - 0.12, y, 0.24, h, rgba(dk(col, 0.7), 0.5)); rect(g, x, y + h * 0.55, w, 0.7, rgba(dk(col, 0.7), 0.5)); g.restore();
+  if (!arch) for (const k of [0.14, 0.56]) { rrect(g, x + w * k, y + h * 0.1, w * 0.3, h * 0.2, 0.3, lin(g, 0, y, 0, y + h * 0.3, 0, '#cfeefa', 1, '#5f9ec4'), '#2e1e10', 0.2); rect(g, x + w * k + 0.4, y + h * 0.13, 0.9, 0.35, 'rgba(255,255,255,0.8)'); }
+  for (const k of [0.2, 0.82]) rect(g, x, y + h * k, w * 0.22, 0.6, '#2a2620');
   ellipse(g, x + w * 0.78, y + h * 0.6, 0.6, 0.6, '#f6c66a'); ellipse(g, x + w * 0.76, y + h * 0.58, 0.22, 0.22, '#fff6d0');
 }
 function groundShade(g: Ctx, x: number, y: number, w: number) { g.fillStyle = lin(g, 0, y - 1.4, 0, y + 2.4, 0, 'rgba(20,14,8,0.42)', 1, 'rgba(20,14,8,0)'); g.fillRect(x, y - 1.4, w, 3.8); }
@@ -102,11 +112,21 @@ function stoneBlocks(g: Ctx, x: number, y: number, w: number, h: number, col: st
   for (let yy = y, k = 0; yy < y + h; yy += bh, k++) { rect(g, x, yy, w, 0.3, rgba(dk(col, 0.6), 0.5)); rect(g, x, yy + 0.3, w, 0.25, 'rgba(255,250,235,0.3)'); for (let xx = x + (k % 2 ? 3 : 7); xx < x + w; xx += 8) rect(g, xx, yy, 0.3, bh, rgba(dk(col, 0.6), 0.45)); if (r() < 0.6) rrect(g, x + r() * (w - 5), yy + 0.9, 3 + r() * 2, bh - 1.6, 0.3, 'rgba(255,250,235,0.12)'); }
   g.restore();
 }
+/** 0.9.0: lived-in plaster: hairline cracks, patches of bare brick, damp at the foot and ivy climbing one corner. */
+function plaster(g: Ctx, x: number, y: number, w: number, h: number, seed: number, ivySide = 1) {
+  const r = rng(seed), R = (a: number, b: number) => a + r() * (b - a);
+  rect(g, x, y + h - 4, w, 4, lin(g, 0, y + h - 4, 0, y + h, 0, 'rgba(110,96,60,0)', 1, 'rgba(110,96,60,0.3)'));
+  for (let i = 0; i < 4; i++) { let cx = R(x + 3, x + w - 6), cy = R(y + 4, y + h - 8); g.strokeStyle = 'rgba(110,90,60,0.55)'; g.lineWidth = 0.22; g.beginPath(); g.moveTo(cx, cy); for (let k = 0; k < 3; k++) { cx += R(-1.4, 1.6); cy += R(1, 2.2); g.lineTo(cx, cy); } g.stroke(); }
+  for (let i = 0; i < 2; i++) { const bx = i ? x + w * 0.62 + R(-2, 2) : x + R(1, 4), by = i ? y + R(3, 6) : y + h - R(9, 12); for (let k = 0; k < 4; k++) rrect(g, bx + (k % 2) * 2.7 + (k > 1 ? 1.2 : 0), by + Math.floor(k / 2) * 1.5, 2.4, 1.2, 0.2, k % 3 ? '#b8664a' : '#9c4f38', 'rgba(70,30,20,0.6)', 0.15); }
+  const ix = ivySide > 0 ? x + w - 2 : x + 2; let px = ix, py = y + h; g.strokeStyle = '#2c5a26'; g.lineWidth = 0.4; g.beginPath(); g.moveTo(px, py); const pts: number[][] = [];
+  for (let k = 0; k < 9; k++) { px = ix + Math.sin(k * 1.3 + seed) * 2.2 - ivySide * k * 0.35; py -= h / 9.5; g.lineTo(px, py); pts.push([px, py]); } g.stroke();
+  pts.forEach(([a, b], k) => { for (const s of [-1, 1]) { ellipse(g, a + s * 1.3, b + 0.3, 1.25, 0.8, k % 2 ? '#3f8a38' : '#2f6f2e', s * 0.6); ellipse(g, a + s * 1.1, b, 0.5, 0.3, 'rgba(160,220,120,0.8)', s * 0.6); } if (k % 3 === 1) ellipse(g, a - ivySide * 1.8, b - 0.6, 0.55, 0.55, '#f2584a'); });
+}
 function lab(g: Ctx) { // 96x64 field station: plaster and timber on a stone footing, slate roof, a glass observatory dome
   groundShade(g, 2, 62.6, 92); stoneBlocks(g, 2, 55, 92, 8, '#9d9686', 4, 3); rect(g, 2, 55, 92, 0.5, 'rgba(255,250,235,0.5)');
   rect(g, 4, 29, 88, 26.4, lin(g, 0, 29, 0, 55, 0, '#f7efd9', 1, '#e3d6b6')); rect(g, 4, 31, 88, 3.4, lin(g, 0, 31, 0, 34.4, 0, 'rgba(60,40,20,0.35)', 1, 'rgba(60,40,20,0)'));
   for (const a of [4, 39, 71, 89.4]) rect(g, a, 30, 2.6, 25.4, lin(g, a, 0, a + 2.6, 0, 0, '#a5713f', 1, '#5f3f22')); rect(g, 4, 52.6, 88, 2.6, lin(g, 0, 52.6, 0, 55.2, 0, '#a5713f', 1, '#6b4526'));
-  windowB(g, 12, 37, 12, 10); windowB(g, 26, 37, 9, 10); windowB(g, 75, 37, 11, 10);
+  plaster(g, 6.6, 31, 32, 21.6, 43, -1); plaster(g, 73.6, 31, 15.8, 21.6, 59, 1); windowB(g, 12, 37, 12, 10); windowB(g, 26, 37, 9, 10); windowB(g, 75, 37, 11, 10);
   rrect(g, 44.6, 58.4, 23, 3, 0.5, '#bdb5a2', STONE_D, 0.25); rrect(g, 46.6, 56.4, 19, 2.4, 0.5, '#d0c8b4', STONE_D, 0.25); door(g, 49.6, 39.6, 12.8, 17, '#8a5a32', true);
   ellipse(g, 56, 36.4, 2.4, 2.4, '#3c2a1a'); ellipse(g, 56, 36.4, 1.9, 1.9, lin(g, 54, 34.4, 58, 38.4, 0, '#ffe08a', 1, '#c47a1c'));
   const roof = new Path2D(); roof.moveTo(-0.5, 31); roof.lineTo(11, 8); roof.lineTo(85, 8); roof.lineTo(96.5, 31); roof.closePath(); roofRows(g, roof, 8, 31, -1, 97, '#4e7191');
@@ -135,8 +155,12 @@ function house(g: Ctx, heal = false) { // 64x48 researcher cottage
   groundShade(g, 4, 46.8, 56); stoneBlocks(g, 4, 43, 56, 4, '#9d9686', 4, 8);
   rect(g, 4, 18, 56, 25.2, lin(g, 0, 18, 0, 43, 0, '#f4ead2', 1, '#decfae')); rect(g, 4, 19.6, 56, 3.4, lin(g, 0, 19.6, 0, 23, 0, 'rgba(60,40,20,0.35)', 1, 'rgba(60,40,20,0)'));
   for (const a of [4, 57.4]) rect(g, a, 19, 2.6, 24.4, lin(g, a, 0, a + 2.6, 0, 0, '#a5713f', 1, '#5f3f22'));
-  windowB(g, 11, 27, 12, 9.6); for (let i = 0; i < 4; i++) { ellipse(g, 11.6 + i * 3.6, 38.4, 1.5, 1.2, '#3f8a38'); ellipse(g, 11.4 + i * 3.6, 37.6, 0.6, 0.5, ['#f4b8c8', '#fbf6e6'][i % 2]); } rrect(g, 9.4, 38.6, 15.2, 2, 0.4, '#8a5a30', '#4a2c12', 0.25);
+  plaster(g, 6.6, 20, 50.8, 23, heal ? 31 : 17, -1); windowB(g, 11, 27, 12, 9.6, false, true); for (let i = 0; i < 4; i++) { ellipse(g, 11.6 + i * 3.6, 38.4, 1.5, 1.2, '#3f8a38'); ellipse(g, 11.4 + i * 3.6, 37.6, 0.6, 0.5, ['#f4b8c8', '#fbf6e6'][i % 2]); } rrect(g, 9.4, 38.6, 15.2, 2, 0.4, '#8a5a30', '#4a2c12', 0.25);
   rrect(g, 35, 44.6, 18, 2.4, 0.5, '#bdb5a2', STONE_D, 0.25); door(g, 38, 27.4, 12, 17.4, '#6f9060'); ellipse(g, 44, 24, 2, 2, rad(g, 44, 24, 2, 0, '#fff2b0', 1, '#e9a53c'));
+  // lantern bracket, a water barrel and a clay pot of herbs by the step
+  line(g, '#2a2620', 0.4, 31.6, 26, 34, 26); rrect(g, 30.6, 26, 2, 3, 0.4, lin(g, 0, 26, 0, 29, 0, '#fff2b0', 1, '#f0a23c'), '#2a2620', 0.25); ellipse(g, 31.6, 27.5, 3.2, 3.2, 'rgba(255,220,130,0.22)');
+  rrect(g, 27.4, 37.6, 5.6, 6.8, 1, lin(g, 27.4, 0, 33, 0, 0, '#a8743e', 1, '#5c3a1c'), '#2e1e10', 0.25); rect(g, 27.4, 39.2, 5.6, 0.6, '#3a3630'); rect(g, 27.4, 42.4, 5.6, 0.6, '#3a3630'); ellipse(g, 30.2, 37.8, 2.5, 0.8, '#3f93b8');
+  rrect(g, 53.4, 40.6, 3.6, 3.8, 0.6, '#b8664a', '#5a2c1c', 0.22); for (const a of [-0.6, 0, 0.6]) line(g, '#3f8a38', 0.5, 55.2, 40.8, 55.2 + a * 2.6, 37.6); ellipse(g, 54.4, 37.6, 0.5, 0.5, '#f4b8c8'); ellipse(g, 56.2, 38, 0.5, 0.5, '#ffd24a');
   rrect(g, 46, 1.4, 6.4, 9, 0.5, lin(g, 46, 0, 52.4, 0, 0, '#c2b9a5', 1, '#857d6d'), STONE_D, 0.3); rrect(g, 45.2, 0.6, 8, 2, 0.5, '#d8d0bc', STONE_D, 0.3);
   const roof = new Path2D(); roof.moveTo(-0.4, 20); roof.lineTo(10, 2.4); roof.lineTo(54, 2.4); roof.lineTo(64.4, 20); roof.closePath(); roofRows(g, roof, 2.4, 20, -1, 65, heal ? '#1f8f86' : '#a55c44');
   rect(g, 9, 1.2, 46, 2, lin(g, 0, 1.2, 0, 3.2, 0, '#d08a70', 1, '#6e3626')); rect(g, -0.6, 18.4, 65.2, 2.2, lin(g, 0, 18.4, 0, 20.6, 0, '#7a4a36', 1, '#42241a'));

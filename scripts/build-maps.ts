@@ -30,7 +30,7 @@ function town(trail: Built) {
   m.set(16, 3, 'sign', 'decor'); m.npc('town-sign', 16, 3, { script: 'sign-town' });
   m.set(10, 10, 'sign', 'decor'); m.npc('plaque', 10, 10, { script: 'plaque' });
   m.npc('kid', 11, 14, { sprite: 'kid', dir: 'down', script: 'kid-town', wander: true });
-  m.npc('hunter', 18, 16, { sprite: 'elder', dir: 'left', script: 'elder-town' });
+  m.npc('hunter', 16, 16, { sprite: 'elder', dir: 'left', script: 'elder-town' });
   m.set(12, 15, 'crate', 'decor'); m.set(13, 16, 'barrel', 'decor'); m.npc('shipwright', 12, 16, { sprite: 'shipwright', dir: 'up', script: 'shipwright' });
   m.stamp('palm', 25, 17); m.stamp('palm', 17, 15); m.set(17, 5, 'cannon', 'decor'); m.set(11, 4, 'jolly', 'decor'); m.set(9, 14, 'anchor', 'decor'); m.set(11, 15, 'jolly', 'decor'); m.set(24, 12, 'shells', 'decor'); m.set(5, 14, 'chest', 'decor'); m.npc('town-chest', 5, 14, { script: 'town-chest' });
   m.npc('gate-ranger', 13, 4, { sprite: 'ranger', dir: 'right', script: 'need-starter', hideIfFlag: 'gotStarter' });

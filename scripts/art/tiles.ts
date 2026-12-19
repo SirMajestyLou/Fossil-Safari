@@ -415,7 +415,7 @@ export function buildTilesetPlain() { return drawSheet(); }
 
 // ---------------- effect frames: soft edges between ground families, foot covers, sway overlays ----------------
 const N = 1, E = 2, So = 4, Wd = 8;
-const R0 = 3.1; // overhang depth at tile corners, where neighbouring edge pieces must meet
+const R0 = 4.3; // overhang depth at tile corners, where neighbouring edge pieces must meet
 // Two edge shapes (v) so a long border does not repeat every tile. Both leave a corner at the same depth and slope, so any two pieces join smoothly.
 const profPlain = (t: number, k: number, v: number) => { const a = t / 16 * TAU, s = k === 1 || k === 2 ? -1 : 1; return R0 + s * (v ? 0.3 * Math.sin(a) + 0.2 * Math.sin(2 * a) : 0.5 * Math.sin(a) + 0.1 * Math.sin(2 * a)) /* 0.7.4: gentle waves, so path borders run clean */; };
 /** Signed depth inside the overhang (positive = covered) for a pixel at unit coords (x,y). mask = edges with the higher family; corner = lone diagonal (0 NE, 1 SE, 2 SW, 3 NW) or -1. */

@@ -43,7 +43,7 @@ export class NewGameScene extends Phaser.Scene {
       made.push(label(this, 50, 19, 'NAME', { size: 6.5, weight: 900, color: 0x8a6a46 }));
       const shown = label(this, 50, 27, '', { size: 11, weight: 900, w: 160 }); made.push(shown);
       const line = this.add.graphics().setDepth(101).setScrollFactor(0).fillStyle(INK, 0.5).fillRect(50, 41, 160, 0.6); made.push(line);
-      const hint = label(this, W / 2, 148, 'Type on your keyboard, or click the letters. Click OK when you are done.', { light: true, align: 'center', size: 7.5, w: 232, shadow: true }); made.push(hint);
+      const hint = label(this, W / 2, 148, 'Type or click the letters, then click OK.', { light: true, align: 'center', size: 7.5, w: 232, shadow: true }); made.push(hint);
       const plain = "ABCDEFGHIJKLMNOPQRSTUVWXYZ-' .abcdefghijklmnopqrstuvwxyz", accents = 'ÁÉÍÓÚÑÇÜÀÈÂÊÔÆØáéíóúñçüàèâêôæø';
       const keys = (set: string) => [...set].map(c => ({ label: c === ' ' ? 'Space' : c, value: c })).concat([{ label: 'Del', value: '\b' }, { label: 'OK', value: '\n' }, { label: acc ? 'ABC' : 'Àé', value: '§' }]);
       const m = new Menu(this, keys(plain), { x: 8, y: 49, w: 224, cols: 10, rowH: 14, cancel: true, size: 9, grid: true }); const off = pump(this, m);
@@ -51,7 +51,7 @@ export class NewGameScene extends Phaser.Scene {
       const upd = () => { setLabel(shown, name + (name.length < max && blink < 0.5 ? '|' : '')); };
       const tick = this.time.addEvent({ delay: 450, loop: true, callback: () => { blink = blink ? 0 : 1; upd(); } });
       const finish = () => { done = true; Input.textSink = null; off(); m.destroy(); tick.remove(); made.forEach(o => o.destroy()); res(name.trim()); };
-      const warn = () => { Audio.sfxPlay('bump'); setLabel(hint, 'Your name needs at least one letter.'); this.time.delayedCall(1600, () => !done && setLabel(hint, 'Type on your keyboard, or click the letters. Click OK when you are done.')); };
+      const warn = () => { Audio.sfxPlay('bump'); setLabel(hint, 'Your name needs at least one letter.'); this.time.delayedCall(1600, () => !done && setLabel(hint, 'Type or click the letters, then click OK.')); };
       const handle = (k: string) => {
         if (k === '\n' || k === 'Enter') { if (name.trim()) { Audio.sfxPlay('confirm'); finish(); } else warn(); return; }
         if (k === '\b' || k === 'Backspace') { name = name.slice(0, -1); upd(); return; }
