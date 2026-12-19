@@ -64,3 +64,13 @@ Asked for by the player: animals people recognise, 100% real; better graphics an
 - **Story.** 12 Strata Trials ("gym" never appears in the game) on 9 islands; Marrow, Lancebank and Mammoth hold two each. Each trail is a long winding map with trainers, a rest spot and a Trial Gate that opens when the trail's trainers are beaten. The ferry opens island by island as Seals are earned. Save format is version 3; older saves are repaired on load.
 - **Balance.** `scripts/sim-balance.ts` plays the whole story with a plain player. Tuned so a careful player beats each Warden on the first try about 65-95% of the time and the last one about half the time. Changes: base stats pulled halfway toward the middle (order of strength unchanged) so early partners stay useful; the three starters have equal totals; everyone who fights gets full XP and the rest of the team half; XP per foe raised; late trail trainers and late Wardens sit a few levels under the trial level; foes use stat moves less often; the rival now picks the partner yours beats, so the first battle is winnable (it was not).
 - **Fixed on the way.** A fainted creature was announced twice; type badges were too narrow for "Primordial" and "Arthropod"; long source lists ran off the Journal page.
+
+## Round 6 (0.3.1): quieter, chill music
+The player heard "static in the background" and found the music loud and overpowering. The vinyl crackle layer is off, noise-based effects are much quieter, the overall music level is about half, the saturation is lighter, battle songs are darker in tone and 20% slower, and sound effects are a little quieter.
+Options also gained drag sliders (text speed, music volume, sound volume, text size); Enter on a row still steps the value for keyboard play.
+
+## Round 7 (0.3.2): back to pixel art, nothing cut off
+The player found the smooth 0.3.0 art "too far removed" from the earlier versions and saw trees cut off square.
+- **Pixel pass.** The smooth painters stay, but every picture now goes through `scripts/art/pixel.ts`: one flat colour per map pixel for the world and backdrops (16 pixels to a tile), 128-pixel creatures, 32-pixel people with an inked rim, and a reduced palette per sheet. This keeps the 150 new likenesses while restoring the crisp look of 0.2.
+- **Trees.** Two crowns could land on the same map cell and the later one erased part of the earlier one. Forests are now planted from the front row back and a tree is skipped where its crown would hit another; the map builder stops with an error if any crown or roof would overwrite another.
+- **Props and buildings.** Anything that poked past its own cells (lamp glow, eaves, banners, the scale tree) is drawn slightly smaller until it fits; `fit()` in `scripts/art/tiles.ts` does this automatically.

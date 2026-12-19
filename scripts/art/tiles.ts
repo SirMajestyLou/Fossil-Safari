@@ -1,6 +1,8 @@
 // Tileset: 16-unit tiles drawn at 4x (64px) with smooth shading, 16 columns. Shared by the art generator and the map builder.
 // In tiles.png every tile sits in a 68px pitch: 64px of art plus its own edge pixels repeated 2px outward (margin 2, spacing 4),
 // so linear filtering can never pull in a neighbour. The game reads names, families and effect frames from tiles.json.
+import { pixelate } from './pixel';
+const PIX = Number(process.env.PIX ?? 4);
 import { S, canvas, unitCanvas, extrude, paint, fbm, ramp3, rng, mix, dk, lt, rgba, rgb, smooth, clamp, TAU, ellipse, polygon, rect, rrect, rrectPath, line, curve, lin, rad, shadow, blob, form, blade, frond, stone, plank, Path2D, type Ctx, type Canvas } from './smooth';
 import { STAMP_ART } from './stamps';
 
@@ -299,15 +301,33 @@ function drawSingle(D: Draw, name: string) {
 }
 
 // ---------------- tileset ----------------
+// Nothing may be cut off at the edge of its own cells. Props and buildings that would poke past the top or sides (a lamp's
+// glow, a roof's eaves, a wide crown) are drawn a little smaller, anchored at the middle of their base, until they fit.
+const FIT_SINGLES = new Set(['lamp', 'log', 'banner', 'torch', 'flag']);
+function fit(w: number, h: number, draw: (g: Ctx) => void): [number, number] {
+  let sx = 1, sy = 1;
+  for (let n = 0; n < 14; n++) {
+    const c = canvas(w * TILE_PX, h * TILE_PX), t = c.getContext('2d'); t.lineJoin = 'round'; t.lineCap = 'round'; t.scale(S, S); t.translate(w * 8, h * 16); t.scale(sx, sy); t.translate(-w * 8, -h * 16); draw(t);
+    const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data, at = (x: number, y: number) => d[(y * c.width + x) * 4 + 3] > 24; let side = false, top = false;
+    for (let y = 0; y < c.height; y++) for (let k = 0; k < PIX; k++) if (at(k, y) || at(c.width - 1 - k, y)) side = true;
+    for (let x = 0; x < c.width; x++) for (let k = 0; k < PIX; k++) if (at(x, k)) top = true;
+    if (!side && !top) break; if (side) sx -= 0.025; if (top) sy -= 0.025;
+  }
+  return [sx, sy];
+}
 /** Draw every tile on a plain 64px grid (no padding). */
 function drawSheet() {
   const rows = TILE_COUNT / COLS, c = canvas(COLS * TILE_PX, rows * TILE_PX), raw = c.getContext('2d');
   const g = c.getContext('2d'); g.lineJoin = 'round'; g.lineCap = 'round';
-  SINGLES.forEach((n, i) => { const px = (i % COLS) * TILE_PX, py = Math.floor(i / COLS) * TILE_PX; g.save(); g.translate(px, py); g.scale(S, S); g.beginPath(); g.rect(0, 0, 16, 16); g.clip(); drawSingle({ raw, g, px, py }, n); g.restore(); });
-  for (const [k, s] of Object.entries(STAMPS)) { const o = STAMP_ORIGIN[k]; g.save(); g.translate((o % COLS) * TILE_PX, Math.floor(o / COLS) * TILE_PX); g.scale(S, S); g.beginPath(); g.rect(0, 0, s.w * 16, s.h * 16); g.clip(); STAMP_ART[k]?.(g); g.restore(); }
+  SINGLES.forEach((n, i) => { const px = (i % COLS) * TILE_PX, py = Math.floor(i / COLS) * TILE_PX; g.save(); g.translate(px, py); g.scale(S, S); g.beginPath(); g.rect(0, 0, 16, 16); g.clip();
+    if (FIT_SINGLES.has(n)) { const [sx, sy] = fit(1, 1, t => drawSingle({ raw: t, g: t, px: 0, py: 0 }, n)); g.translate(8, 16); g.scale(sx, sy); g.translate(-8, -16); }
+    drawSingle({ raw, g, px, py }, n); g.restore(); });
+  for (const [k, s] of Object.entries(STAMPS)) { const o = STAMP_ORIGIN[k]; g.save(); g.translate((o % COLS) * TILE_PX, Math.floor(o / COLS) * TILE_PX); g.scale(S, S); g.beginPath(); g.rect(0, 0, s.w * 16, s.h * 16); g.clip();
+    const [sx, sy] = fit(s.w, s.h, t => STAMP_ART[k]?.(t)); g.translate(s.w * 8, s.h * 16); g.scale(sx, sy); g.translate(-s.w * 8, -s.h * 16); STAMP_ART[k]?.(g); g.restore(); }
   return c;
 }
 function pad(src: Canvas, cols: number, count: number) {
+  src = pixelate(src, PIX, { step: 6, colors: Number(process.env.PCOL ?? 160) }); // hard pixels, one per map pixel (16 to a tile)
   const rows = Math.ceil(count / cols), out = canvas(cols * TILE_PITCH, rows * TILE_PITCH), x = out.getContext('2d'); x.imageSmoothingEnabled = false;
   for (let i = 0; i < count; i++) extrude(x, src, (i % cols) * TILE_PX, Math.floor(i / cols) * TILE_PX, TILE_PX, TILE_PX, TILE_MARGIN + (i % cols) * TILE_PITCH, TILE_MARGIN + Math.floor(i / cols) * TILE_PITCH, TILE_MARGIN);
   return out;
@@ -376,6 +396,6 @@ export function buildTileFx() {
 export function buildMottle() {
   const n = 512, c = canvas(n, n), g = c.getContext('2d');
   paint(g, 0, 0, n, n, (u, v) => { const t = (fbm(u, v, 3, 501) * 2 + fbm(u, v, 7, 733)) / 3 - 0.5, a = clamp(Math.abs(t) * 2.6, 0, 1) * 0.6; return t > 0 ? [255, 250, 220, a * 255] : [20, 40, 30, a * 255]; });
-  return c;
+  return pixelate(c, PIX, { step: 16 });
 }
 export { rgb, mix, lt, dk };

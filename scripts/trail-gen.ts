@@ -276,12 +276,15 @@ export function genTrail(sp: TrailSpec): Built {
     else if (!m.decor[i]) m.set(x, y, T.rocks[(x + y * 3) % T.rocks.length], 'decor');
   }
   // forests: trunks in pairs, canopies overlapping upward; a tree is not planted where its crown would hide a person, sign or door
-  for (let y = 0; y < H; y++) for (let x = y % 2; x < W - 1; x++) {
-    if (!wantTree[I(x, y)] || !wantTree[I(x + 1, y)] || trunk[I(x, y)] || trunk[I(x + 1, y)]) continue;
+  // Planted from the bottom row up, and never where a crown would land on another tree's crown: two crowns cannot share a
+  // map cell, so an overlap would cut one of them off square. The front edge of a forest therefore always gets whole trees.
+  const crownFree = (x: number, y: number) => { for (let dy = 1; dy <= 2; dy++) for (let dx = 0; dx < 2; dx++) if (inb(x + dx, y - dy) && m.above[I(x + dx, y - dy)]) return false; return true; };
+  for (let y = H - 1; y >= 2; y--) for (let x = 0; x < W - 1; x++) {
+    if (!wantTree[I(x, y)] || !wantTree[I(x + 1, y)] || trunk[I(x, y)] || trunk[I(x + 1, y)] || !crownFree(x, y)) continue;
     let hides = false; for (let dy = 1; dy <= 2; dy++) for (let dx = 0; dx < 2; dx++) if (inb(x + dx, y - dy) && show[I(x + dx, y - dy)]) hides = true; if (hides) continue;
     m.stamp(T.trees[(x * 3 + y * 5 + ((x * y) >> 1)) % T.trees.length], x, y - 2); trunk[I(x, y)] = trunk[I(x + 1, y)] = 1; x++;
   }
-  for (let i = 0; i < W * H; i++) if (wantTree[i]) { m.coll[i] = 1; if (!trunk[i]) m.decor[i] = 0, m.set(i % W, Math.floor(i / W), T.rocks[(i % W + Math.floor(i / W)) % T.rocks.length], 'decor'); }
+  for (let i = 0; i < W * H; i++) if (wantTree[i]) { m.coll[i] = 1; if (!trunk[i]) { m.decor[i] = 0; if (!m.above[i]) m.set(i % W, Math.floor(i / W), T.rocks[(i % W + Math.floor(i / W)) % T.rocks.length], 'decor'); } } // forest floor under a crown stays bare; only uncovered gaps get a rock
   // a few lone rocks on open ground
   for (let n = 0, tries = 0; n < (W * H) / 90 && tries < 600; tries++) { const x = ri(2, W - 3), y = ri(2, H - 3); if (!isolated(x, y, 1, 1)) continue; KR[I(x, y)] = ROCKS; m.set(x, y, T.rocks[n % T.rocks.length], 'decor'); n++; }
   for (const p of startWarps) keep(p.x, p.y);

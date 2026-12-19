@@ -1,4 +1,5 @@
 // Draws any species from its spec, auto-fitted into a square frame. Smooth path: no quantising, no dithering.
+import { pixelate } from './pixel';
 import { createCanvas, type Canvas } from '@napi-rs/canvas';
 import { type Ctx } from './lib';
 import { SPEC } from './species';
@@ -49,7 +50,7 @@ export function speciesSprite(id: string, st: number, size: number) {
   x.scale(SS, SS); x.translate((size - bw * k) / 2 - x0 * k, size - pad - bh * k - y0 * k); x.scale(k, k); x.lineJoin = 'round'; drawSpecies(x, id, st);
   const lined = contour(big, size * SS / 256 * 1.5, '#1b130e', 0.2);
   const out = createCanvas(size, size), o = out.getContext('2d'); o.imageSmoothingEnabled = true; o.imageSmoothingQuality = 'high'; o.drawImage(lined as never, 0, 0, size, size);
-  return out;
+  return pixelate(out, Math.max(1, Math.round(size / 128)), { step: 6, dark: 50, colors: 24 });
 }
 /** High-quality reduction of a frame (repeated halving), for the small-icon atlas. */
 export function shrink(c: Canvas, size: number) {

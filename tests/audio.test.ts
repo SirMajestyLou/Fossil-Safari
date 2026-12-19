@@ -54,7 +54,7 @@ describe('song specs', () => {
       for (const p of s.bass) expect(p, `${id} bass "${p}"`).toMatch(/^[xholuaXHOLU._]{16}$/);
       expect(s.hook.length).toBeGreaterThanOrEqual(2); expect(parseBars(s.hook).length).toBeGreaterThan(3);
       if (s.style === 'lofi') { expect(s.bpm, id).toBeGreaterThanOrEqual(70); expect(s.bpm, id).toBeLessThanOrEqual(90); expect(s.answer).toHaveLength(2); }
-      if (s.style === 'phonk') { expect(s.bpm, id).toBeGreaterThanOrEqual(130); expect(s.bpm, id).toBeLessThanOrEqual(160); expect(s.lead).toBe('cowbell'); expect(s.scale[2] - s.scale[0], `${id} is minor`).toBe(3); }
+      if (s.style === 'phonk') { expect(s.bpm, id).toBeGreaterThanOrEqual(105); expect(s.bpm, id).toBeLessThanOrEqual(130); expect(s.lead).toBe('cowbell'); expect(s.scale[2] - s.scale[0], `${id} is minor`).toBe(3); }
       for (const c of s.comp) for (const [st, l] of c) { expect(st).toBeLessThan(16); expect(l).toBeGreaterThan(0); }
     }
   });

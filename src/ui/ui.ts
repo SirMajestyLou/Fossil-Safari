@@ -246,6 +246,10 @@ export class Menu<T> {
     else if (Input.consume('back') && this.o.cancel !== false) { Audio.sfxPlay('back'); this.finish(null); }
   }
   private pick() { const it = this.items[this.cursor]; if (!it || it.disabled) { Audio.sfxPlay('bump'); return; } Audio.sfxPlay('confirm'); this.finish(it.value); }
+  /** End the menu from outside with a value (used by widgets drawn over a menu, such as the Options sliders). */
+  close(v: T | null) { if (this.active) this.finish(v); }
+  /** Move the highlight to a row from outside. */
+  pointAt(i: number) { if (this.active && this.cursor !== i && i >= 0 && i < this.items.length) { this.cursor = i; this.render(); this.o.onMove?.(i); } }
   private finish(v: T | null) { this.active = false; ActiveMenus.delete(this); const r = this.resolve; this.resolve = undefined; r?.(v); }
   destroy() { this.active = false; ActiveMenus.delete(this); this.hlTween?.stop(); this.scene.input.off(Phaser.Input.Events.POINTER_WHEEL, this.onWheel); this.objs.forEach(o => o.destroy()); }
 }

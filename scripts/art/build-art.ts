@@ -8,6 +8,7 @@ import { titleBg, battleBackdrop, BATTLE_KEYS, capsule } from './backdrops';
 import { buildFont } from './font';
 import { flipH, mk } from './lib';
 import { speciesSprite, hasSpec, shrink } from './render';
+import { pixelate } from './pixel';
 
 const root = path.resolve(import.meta.dirname, '../..');
 const out = path.join(root, 'public/assets');
@@ -28,7 +29,7 @@ for (let sh = 0; sh * PER < dex.length; sh++) {
   const atlas = mk(FR * 15, FR * Math.ceil(PER * 3 / 15)), ax = atlas.getContext('2d');
   dex.slice(sh * PER, sh * PER + PER).forEach((c, i) => { if (!hasSpec(c.id)) return; for (let st = 0; st < 3; st++) { const f = i * 3 + st, g = (c.number - 1) * 3 + st;
     const spr = speciesSprite(c.id, st, FR);
-    ax.drawImage(spr as never, (f % 15) * FR, Math.floor(f / 15) * FR); smx.drawImage(shrink(spr, SM) as never, (g % SMC) * SM, Math.floor(g / SMC) * SM); } });
+    ax.drawImage(spr as never, (f % 15) * FR, Math.floor(f / 15) * FR); smx.drawImage(pixelate(shrink(spr, SM), 1, { step: 6 }) as never, (g % SMC) * SM, Math.floor(g / SMC) * SM); } });
   save(`creatures/sheet-${sh}.png`, atlas);
 }
 save('creatures/small.png', small);
@@ -36,8 +37,8 @@ save('creatures/small.png', small);
 save('tiles.png', buildTileset()); save('mottle.png', buildMottle());
 { const fx = buildTileFx(); save('tilefx.png', fx.canvas); fs.writeFileSync(path.join(out, 'tiles.json'), JSON.stringify(fx.info)); }
 for (const [k, look] of Object.entries(LOOKS)) save(`chars/${k}.png`, charSheet(look));
-save('title.png', titleBg()); save('capsule.png', capsule());
-for (const k of BATTLE_KEYS) save(`battle-${k}.png`, battleBackdrop(k));
+save('title.png', pixelate(titleBg(), 4, { step: 6, colors: 72 })); save('capsule.png', capsule());
+for (const k of BATTLE_KEYS) save(`battle-${k}.png`, pixelate(battleBackdrop(k), 4, { step: 6, colors: 56 }));
 const f = buildFont(import.meta.dirname); fs.writeFileSync(path.join(out, 'font.xml'), f.xml);
 // two ink colours so text stays readable even in the Canvas renderer, where tinting is unavailable
 for (const [name, rgb] of [['font-light', [255, 250, 236]], ['font-dark', [43, 29, 18]]] as const) {

@@ -9,7 +9,7 @@ import { effectiveness } from '../core/typeChart';
 import { useItemOn } from '../core/items';
 import { exportSave, importSave } from '../core/save';
 import { downloadText, pickTextFile } from '../platform/storage';
-import { fit, tablet, label, setLabel, runMenu, DialogBox, pump, typeBadge, hpBar, W, H, INK, AMBER, fmtTime, applyCamera, chip, popIn, DEEP, backButton, primary } from '../ui/ui';
+import { fit, tablet, label, setLabel, runMenu, DialogBox, pump, typeBadge, hpBar, W, H, INK, AMBER, fmtTime, applyCamera, chip, popIn, DEEP, backButton, primary, ActiveMenus } from '../ui/ui';
 import { crTex } from '../world/sprites';
 import { ISLANDS, islandOf } from '../world/islands';
 import type { Creature } from '../core/types';
@@ -345,21 +345,47 @@ export class MenuScene extends Phaser.Scene {
     for (;;) {
       this.backdrop('Options'); const o = G.options; const pct = (v: number) => `${Math.round(v * 100)}%`;
       const items = [
-        { label: 'Text speed', right: o.textSpeed, value: 'text' }, { label: 'Music volume', right: pct(o.music), value: 'music' }, { label: 'Sound volume', right: pct(o.sfx), value: 'sfx' },
-        { label: 'Text size', right: o.textScale === 1 ? 'normal' : 'large', value: 'tsize' },
+        { label: 'Text speed', value: 'text' }, { label: 'Music volume', value: 'music' }, { label: 'Sound volume', value: 'sfx' },
+        { label: 'Text size', value: 'tsize' },
         { label: 'Touch controls', right: o.showTouch, value: 'touch' }, { label: 'Left-handed layout', right: o.leftHanded ? 'on' : 'off', value: 'lefty' }, { label: 'Portrait layout', right: o.portrait ? 'on' : 'off', value: 'portrait' },
         { label: 'Colour-blind type marks', right: o.colorBlindIcons ? 'on' : 'off', value: 'cb' }, { label: 'Reduced flashing', right: o.reducedFlashing ? 'on' : 'off', value: 'flash' }, { label: 'Type chart', value: 'chart' }, { label: 'Done', value: 'done' },
       ];
-      const v = await runMenu(this, items, { x: 2, y: 21, w: 236, start: cur, depth: 200, onMove: i => (cur = i), rowH: 12.2 });
+      // Sliders on the first four rows: drag the knob or click anywhere on the track. (Enter on the row still steps the value, for keyboard play.)
+      const SPEEDS = ['slow', 'normal', 'fast'] as const, SIZES = [1, 1.04, 1.08, 1.12];
+      const sliders: { row: number; steps: number; get: () => number; set: (f: number) => void; text: () => string; redraw?: boolean }[] = [
+        { row: 0, steps: 2, get: () => SPEEDS.indexOf(o.textSpeed as any) / 2, set: f => (o.textSpeed = SPEEDS[Math.round(f * 2)] as any), text: () => o.textSpeed },
+        { row: 1, steps: 20, get: () => o.music, set: f => { o.music = f; Audio.applyVolume(); }, text: () => pct(o.music) },
+        { row: 2, steps: 20, get: () => o.sfx, set: f => { o.sfx = f; Audio.applyVolume(); }, text: () => pct(o.sfx) },
+        { row: 3, steps: 3, get: () => Math.max(0, SIZES.findIndex(z => Math.abs(z - o.textScale) < 0.021)) / 3, set: f => (o.textScale = SIZES[Math.round(f * 3)]), text: () => (o.textScale === 1 ? 'normal' : o.textScale >= 1.12 ? 'large' : `+${Math.round((o.textScale - 1) * 100)}%`), redraw: true },
+      ];
+      const TX = 112, TW = 82;
+      for (const sl of sliders) {
+        const cy = 21 + 4 + sl.row * 12.2 + 6.1, g = this.keep(this.add.graphics().setDepth(206)), val = this.keep(label(this, 233, cy - 4.6, sl.text(), { size: 8, align: 'right', w: 34, depth: 206 }));
+        const draw = (hot = false) => { const f = Phaser.Math.Clamp(sl.get(), 0, 1), kx = TX + f * TW; g.clear();
+          g.fillStyle(INK, 1).fillRoundedRect(TX - 2, cy - 2.2, TW + 4, 4.4, 2.2).fillStyle(0xd9c7a0, 1).fillRoundedRect(TX - 1.2, cy - 1.4, TW + 2.4, 2.8, 1.4).fillStyle(AMBER, 1).fillRoundedRect(TX - 1.2, cy - 1.4, Math.max(2.8, kx - TX + 1.2), 2.8, 1.4);
+          if (sl.steps <= 3) for (let k = 0; k <= sl.steps; k++) g.fillStyle(INK, 0.55).fillCircle(TX + (k / sl.steps) * TW, cy, 0.7);
+          g.fillStyle(INK, 1).fillCircle(kx, cy, hot ? 4.4 : 4).fillStyle(hot ? 0xffd77a : 0xfff4d6, 1).fillCircle(kx, cy, hot ? 3.4 : 3); setLabel(val, sl.text()); };
+        draw();
+        const z = this.keep(this.add.zone(TX - 6, cy - 6, TW + 12, 12).setOrigin(0).setDepth(207).setInteractive({ useHandCursor: true, draggable: false }));
+        let down = false, before = sl.get();
+        const at = (p: Phaser.Input.Pointer) => { const wx = this.cameras.main.getWorldPoint(p.x, p.y).x, f = Math.round(Phaser.Math.Clamp((wx - TX) / TW, 0, 1) * sl.steps) / sl.steps; if (Math.abs(f - sl.get()) > 1e-6) { sl.set(f); Audio.unlock(); if (sl.row === 2) Audio.sfxPlay('select'); } draw(true); };
+        const up = () => { if (!down) return; down = false; draw(); saveOptions(); if (sl.redraw && Math.abs(before - sl.get()) > 1e-6) [...ActiveMenus].find(m => m.active)?.close('redraw'); };
+        z.on(Phaser.Input.Events.GAMEOBJECT_POINTER_DOWN, (p: Phaser.Input.Pointer) => { if (!primary(p)) return; down = true; before = sl.get(); cur = sl.row; at(p); });
+        z.on(Phaser.Input.Events.GAMEOBJECT_POINTER_OVER, () => { draw(true); [...ActiveMenus].find(m => m.active)?.pointAt(sl.row); }); z.on(Phaser.Input.Events.GAMEOBJECT_POINTER_OUT, () => { if (!down) draw(); });
+        const mv = (p: Phaser.Input.Pointer) => { if (down) at(p); }; this.input.on(Phaser.Input.Events.POINTER_MOVE, mv); this.input.on(Phaser.Input.Events.POINTER_UP, up);
+        z.once(Phaser.GameObjects.Events.DESTROY, () => { this.input.off(Phaser.Input.Events.POINTER_MOVE, mv); this.input.off(Phaser.Input.Events.POINTER_UP, up); });
+      }
+      const v = await runMenu<string>(this, items, { x: 2, y: 21, w: 236, start: cur, depth: 200, onMove: i => (cur = i), rowH: 12.2 });
+      if (v === 'redraw') continue;
       if (v == null || v === 'done') return;
       const cyc = <T>(arr: T[], x: T) => arr[(arr.indexOf(x) + 1) % arr.length];
       if (v === 'text') o.textSpeed = cyc(['slow', 'normal', 'fast'] as const as any, o.textSpeed);
-      if (v === 'music') o.music = cyc([0, 0.3, 0.6, 1], o.music); if (v === 'sfx') o.sfx = cyc([0, 0.4, 0.8, 1], o.sfx);
-      if (v === 'tsize') o.textScale = o.textScale === 1 ? 1.12 : 1;
+      if (v === 'music') o.music = cyc([0, 0.25, 0.5, 0.75, 1], [0, 0.25, 0.5, 0.75, 1].reduce((x, y) => (Math.abs(y - o.music) < Math.abs(x - o.music) ? y : x))); if (v === 'sfx') o.sfx = cyc([0, 0.25, 0.5, 0.75, 1], [0, 0.25, 0.5, 0.75, 1].reduce((x, y) => (Math.abs(y - o.sfx) < Math.abs(x - o.sfx) ? y : x)));
+      if (v === 'tsize') o.textScale = cyc(SIZES, SIZES.reduce((x, y) => (Math.abs(y - o.textScale) < Math.abs(x - o.textScale) ? y : x)));
       if (v === 'touch') o.showTouch = cyc(['auto', 'on', 'off'] as any, o.showTouch);
       if (v === 'lefty') o.leftHanded = !o.leftHanded; if (v === 'portrait') o.portrait = !o.portrait; if (v === 'cb') o.colorBlindIcons = !o.colorBlindIcons; if (v === 'flash') o.reducedFlashing = !o.reducedFlashing;
       if (v === 'chart') await this.typeChart();
-      saveOptions(); Audio.unlock(); if (v === 'music') Audio.applyVolume();
+      saveOptions(); Audio.unlock(); Audio.applyVolume();
     }
   }
   async typeChart() {

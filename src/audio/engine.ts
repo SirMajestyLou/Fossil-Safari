@@ -94,7 +94,7 @@ export class Engine {
     if (this.id) { const id = this.id; this.id = ''; this.play(id); }
   }
   setVolume(music: number, sfx: number) { this.vol = { music, sfx }; this.applyVolume(); }
-  private applyVolume() { if (!this.ctx) return; const t = this.ctx.currentTime; this.musicVol.gain.setTargetAtTime(this.vol.music * 0.62, t, 0.04); this.sfxVol.gain.setTargetAtTime(this.vol.sfx * 0.7, t, 0.02); }
+  private applyVolume() { if (!this.ctx) return; const t = this.ctx.currentTime; this.musicVol.gain.setTargetAtTime(this.vol.music * 0.3, t, 0.04); this.sfxVol.gain.setTargetAtTime(this.vol.sfx * 0.5, t, 0.02); }
   /** Lower the music for a moment (important sound effects call this themselves). */
   duck(ms: number, depth = 0.3) { if (!this.ctx) return; const t = this.ctx.currentTime, g = this.duckG.gain; g.cancelScheduledValues(t); g.setTargetAtTime(depth, t, 0.04); g.setTargetAtTime(1, t + ms / 1000, 0.22); }
   stats() { let voices = 0; for (const b of this.buses) voices += b.voices.size; return { voices: voices + (this.sfxBus?.voices.size ?? 0), nodes: this.live, buses: this.buses.length, resyncs: this.resyncs, song: this.cur ? { id: this.cur.id, pass: this.cur.pass, bar: this.cur.bar, sec: this.cur.bars[this.cur.bar]?.sec, done: this.cur.done } : null }; }
@@ -102,7 +102,7 @@ export class Engine {
   // ------------------------------------------------------------------------------------------ buses and song switching
   private makeBus(dest: AudioNode, sx: number, tone: number, wob: boolean, rev = true): Bus {
     const ctx = this.ctx!; const g = (v = 1) => { const n = ctx.createGain(); n.gain.value = v; return n; };
-    const inp = g(), pump = g(), drive = g(1.8), out = g(), revS = g(rev ? 1 : 0), dly = g(), fb = g(0.33), post = g(0.28);
+    const inp = g(), pump = g(), drive = g(1.15), out = g(), revS = g(rev ? 1 : 0), dly = g(), fb = g(0.33), post = g(0.28);
     const sh = ctx.createWaveShaper(); sh.curve = this.shape as Float32Array<ArrayBuffer>; const tn = ctx.createBiquadFilter(); tn.type = 'lowpass'; tn.frequency.value = tone; tn.Q.value = 0.5;
     const dl = ctx.createDelay(1); dl.delayTime.value = Math.min(0.9, sx * 3); const dlp = ctx.createBiquadFilter(); dlp.type = 'lowpass'; dlp.frequency.value = 2400;
     pump.connect(inp); drive.connect(sh); sh.connect(post); post.connect(inp); inp.connect(tn); tn.connect(out); out.connect(dest);
@@ -131,7 +131,7 @@ export class Engine {
     const bus = this.makeBus(this.musicIn, sx, spec.tone, spec.style !== 'phonk'); this.buses.push(bus);
     bus.out.gain.setValueAtTime(0, now); bus.out.gain.linearRampToValueAtTime(spec.gain ?? 1, now + (back && spec.style === 'lofi' ? 0.4 : 0.04));
     const lofi = spec.style !== 'phonk';
-    this.crackleG.gain.setTargetAtTime(this.solo && !this.solo.includes('crackle') ? 0 : lofi ? 0.5 : 0.12, now, 0.3); this.wowG.gain.setTargetAtTime(lofi ? 7 : 0, now, 0.3); this.flutG.gain.setTargetAtTime(lofi ? 1.6 : 0, now, 0.3);
+    this.crackleG.gain.setTargetAtTime(0 /* no vinyl crackle: the player found the static annoying (0.3.1) */, now, 0.3); this.wowG.gain.setTargetAtTime(lofi ? 7 : 0, now, 0.3); this.flutG.gain.setTargetAtTime(lofi ? 1.6 : 0, now, 0.3);
     this.cur = { id, spec, bus, bars, bar, step: 0, next: now + 0.06, pass, sx, tone: spec.tone, done: false, endAt: 0, resume };
     this.tick();
   }
@@ -223,7 +223,7 @@ export class Engine {
     if (type === 'crash') { const f = v.filt('highpass', 5200); f.connect(g); g.connect(b.in); g.connect(b.rev); v.noise(t, t + 3.2, f); hit(g.gain, t, 0.002, 0.2, 0.4); }
     else if (type === 'boom') { g.connect(b.drive); const o = v.osc('sine', 92, t, t + 3, g, 0, false); o.frequency.setValueAtTime(92, t); o.frequency.exponentialRampToValueAtTime(31, t + 0.6); hit(g.gain, t, 0.004, 0.5, 0.3); }
     else if (type === 'riser') { const f = v.filt('bandpass', 400, 2.2); f.connect(g); g.connect(b.in); g.connect(b.rev); f.frequency.setValueAtTime(400, t); f.frequency.exponentialRampToValueAtTime(7000, t + dur); v.noise(t, t + dur + 0.3, f); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.26, t + dur); g.gain.setTargetAtTime(0, t + dur, 0.02); }
-    else { const f = v.filt('highpass', 4200); f.connect(g); g.connect(b.in); v.noise(t, t + dur + 0.3, f); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.05, t + dur); g.gain.setTargetAtTime(0, t + dur, 0.03); }
+    else { const f = v.filt('highpass', 4200); f.connect(g); g.connect(b.in); v.noise(t, t + dur + 0.3, f); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.012, t + dur); g.gain.setTargetAtTime(0, t + dur, 0.03); }
     v.go();
   }
 
@@ -298,7 +298,7 @@ export class Engine {
       case 'flute': { // breathy and sustained, with vibrato that arrives late
         const end = held(g.gain, t, 0.06, 0.2 * vel, 0.2, 0.8, t + Math.max(0.12, dur * 0.95), 0.07), o = v.osc('sine', f, t, end, g), tg = v.gain(0.14); tg.connect(g); v.osc('triangle', f * 2, t, end, tg);
         const lg = v.gain(0); lg.connect(o.detune); lg.gain.setValueAtTime(0, t + 0.12); lg.gain.linearRampToValueAtTime(9, t + 0.3); v.osc('sine', 5.1, t, end, lg, 0, false);
-        const bp = v.filt('bandpass', Math.min(6000, f * 2.5), 1.2), ng = v.gain(0.05); bp.connect(ng); ng.connect(g); v.noise(t, end, bp); rv.gain.value = 0.5; break;
+        const bp = v.filt('bandpass', Math.min(6000, f * 2.5), 1.2), ng = v.gain(0.012); bp.connect(ng); ng.connect(g); v.noise(t, end, bp); rv.gain.value = 0.5; break;
       }
       default: { // whistle
         const end = held(g.gain, t, 0.035, 0.17 * vel, 0.2, 0.85, t + Math.max(0.1, dur * 0.9), 0.06), o = v.osc('sine', f, t, end, g); o.detune.setValueAtTime(-45, t); o.detune.setTargetAtTime(0, t, 0.025);

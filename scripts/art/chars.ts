@@ -1,5 +1,6 @@
 // Overworld people: 4 directions (down, up, left, right) x 3 frames (stand, step A, step B), 64px frames (16 units at 4x).
 // Smooth illustrated characters with readable faces and an outfit per role. The game shows them at 1/4 scale.
+import { pixelate } from './pixel';
 import { S, canvas, dk, lt, rgba, ellipse, polygon, rect, rrect, rrectPath, line, curve, lin, shadow, Path2D, type Ctx } from './smooth';
 
 type Hair = 'short' | 'long' | 'bun' | 'spiky' | 'thin' | 'bob';
@@ -98,7 +99,7 @@ export function charSheet(L: Look) {
     g.save(); g.beginPath(); g.rect(f * F, dir * F, F, F); g.clip(); g.translate(f * F, dir * F); g.scale(S, S); if (dir === 3) { g.translate(16, 0); g.scale(-1, 1); }
     drawFrame(g, dir, f, L); g.restore();
   }
-  return c;
+  return pixelate(c, Number(process.env.CPIX ?? 2), { step: 6, colors: 20, rim: 0.45 });
 }
 export const SKINS = [['#f4cda2', '#d8a070'], ['#cf9566', '#a86e42'], ['#96623f', '#6e4228'], ['#68422b', '#462a18']];
 const sk = (i: number) => SKINS[i][0];

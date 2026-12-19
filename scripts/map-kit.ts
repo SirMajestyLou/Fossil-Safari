@@ -20,7 +20,7 @@ export class MapB {
   stamp(name: string, x0: number, y0: number) {
     const s = STAMPS[name];
     for (let dy = 0; dy < s.h; dy++) for (let dx = 0; dx < s.w; dx++) { const x = x0 + dx, y = y0 + dy; if (!this.in(x, y)) continue; const m = s.mask[dy][dx], t = stampTile(name, dx, dy);
-      if (m === 'A') this.above[this.i(x, y)] = t; else { this.decor[this.i(x, y)] = t; if (m === '#') this.coll[this.i(x, y)] = 1; } }
+      if (m === 'A') { if (this.above[this.i(x, y)]) throw new Error(`${name} at ${x0},${y0} would cut off another crown or roof at ${x},${y}`); this.above[this.i(x, y)] = t; } else { this.decor[this.i(x, y)] = t; if (m === '#') this.coll[this.i(x, y)] = 1; } }
   }
   trees(x0: number, y0: number, x1: number, y1: number) { for (let y = y0; y <= y1 - 2; y += 2) for (let x = x0; x <= x1 - 1; x += 2) this.stamp('araucaria', x, y); }
   obj(layer: string, name: string, x: number, y: number, props: Record<string, any>, w = 1, h = 1, type = '') { this.objs[layer].push({ id: this.nid++, name, type, x: x * 16, y: y * 16, width: w * 16, height: h * 16, rotation: 0, visible: true, properties: P(props) }); }
