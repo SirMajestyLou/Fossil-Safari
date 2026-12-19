@@ -40,18 +40,18 @@ export class BattleScene extends Phaser.Scene {
       this.time.delayedCall(80, () => bands.forEach(([g, e], i) => this.tweens.add({ targets: [g, e], x: i % 2 ? -W : W * 2, duration: 420, delay: i * 35, ease: 'Quad.easeIn', onComplete: () => { g.destroy(); e.destroy(); if (i === bands.length - 1) res(); } })));
     });
   }
-  /** Gentle idle bob so creatures feel alive. */
+  /** Idle motion. Creature art is smooth and sampled with LINEAR filtering, so a slow "breathing" swell about the feet is clean at
+   *  any size: no rows pop in or out (the old pixel sprites showed horizontal lines when stretched). */
   private bobs = new Map<Phaser.GameObjects.Image, Phaser.Tweens.Tween>();
-  /** Idle motion: a slow bob that moves in whole screen pixels. (Stretching the sprite instead made rows of the
-   *  drawing pop in and out, which showed as horizontal lines.) */
   private breathe(spr: Phaser.GameObjects.Image) {
-    this.still(spr); const base = spr.y, o = { v: 0 }; spr.setData('baseY', base);
-    this.bobs.set(spr, this.tweens.add({ targets: o, v: 1, duration: 1000 + Math.random() * 300, yoyo: true, repeat: -1, ease: 'Sine.easeInOut', onUpdate: () => { spr.y = base - Math.round(o.v * 1.2 * View.R) / View.R; } }));
+    this.still(spr); const o = { v: 0 }, sx = Math.abs(spr.scaleX), sy = spr.scaleY; spr.setData('baseY', spr.y).setData('sx', sx).setData('sy', sy);
+    this.bobs.set(spr, this.tweens.add({ targets: o, v: 1, duration: 1250 + Math.random() * 350, yoyo: true, repeat: -1, ease: 'Sine.easeInOut', onUpdate: () => { spr.setScale(sx * (1 - 0.008 * o.v), sy * (1 + 0.02 * o.v)); } }));
   }
-  /** Stop the idle bob and put the sprite back on its feet, before another animation moves it. */
-  private still(spr: Phaser.GameObjects.Image) { const t = this.bobs.get(spr); if (t) { t.stop(); this.bobs.delete(spr); spr.y = spr.getData('baseY'); } }
-  /** Keep moving sprites on whole screen pixels so their pixels never shimmer. */
-  private snap() { const R = View.R; for (const s of [this.foeSpr, this.plSpr]) if (s) { s.x = Math.round(s.x * R) / R; if (!this.bobs.has(s)) s.y = Math.round(s.y * R) / R; } }
+  /** Stop the idle motion and put the sprite back at rest, before another animation moves it. */
+  private still(spr: Phaser.GameObjects.Image) { const t = this.bobs.get(spr); if (t) { t.stop(); this.bobs.delete(spr); spr.y = spr.getData('baseY'); spr.setScale(spr.getData('sx'), spr.getData('sy')); } }
+  /** Keep resting sprites on whole screen pixels so their edges stay as sharp as the art allows. */
+  private snap() { const R = View.R; for (const s of [this.foeSpr, this.plSpr]) if (s && this.bobs.has(s)) { s.x = Math.round(s.x * R) / R; s.y = Math.round(s.y * R) / R; } }
+  private tw(cfg: Phaser.Types.Tweens.TweenBuilderConfig) { return new Promise<void>(r => this.tweens.add({ ...cfg, onComplete: () => r() })); }
   private panelRect(side: Side): [number, number, number, number] { return side === 'foe' ? [3, 3, 120, 31] : [117, 72, 120, 38]; }
   private drawPanel(side: Side) {
     const c = side === 'foe' ? this.foePanel : this.plPanel; c.removeAll(true);
@@ -103,9 +103,24 @@ export class BattleScene extends Phaser.Scene {
   private async anim(side: Side, kind: string) {
     const spr = side === 'foe' ? this.foeSpr : this.plSpr, dir = side === 'foe' ? -1 : 1;
     this.still(spr);
-    if (kind === 'attack') { await new Promise<void>(r => this.tweens.add({ targets: spr, x: spr.x + 12 * dir, duration: 110, ease: 'Quad.easeOut', yoyo: true, onComplete: () => r() })); }
-    if (kind === 'hit') { Audio.sfxPlay('hit'); if (G.options.reducedFlashing) await new Promise<void>(r => this.tweens.add({ targets: spr, x: spr.x + 3, duration: 50, yoyo: true, repeat: 2, onComplete: () => r() })); else await new Promise<void>(r => this.tweens.add({ targets: spr, alpha: 0.1, duration: 70, yoyo: true, repeat: 2, onComplete: () => { spr.setAlpha(1); r(); } })); }
-    if (kind === 'faint') { Audio.sfxPlay('faint'); await new Promise<void>(r => this.tweens.add({ targets: spr, y: spr.y + 40, alpha: 0, duration: 450, ease: 'Quad.easeIn', onComplete: () => r() })); }
+    const x0 = spr.x, y0 = spr.y, sx0 = spr.scaleX, sy0 = spr.scaleY;
+    if (kind === 'attack') { // wind up, lunge, settle
+      await this.tw({ targets: spr, x: x0 - 4 * dir, scaleX: sx0 * 0.97, duration: 90, ease: 'Sine.easeOut' });
+      await this.tw({ targets: spr, x: x0 + 15 * dir, y: y0 - 2, scaleX: sx0 * 1.04, duration: 85, ease: 'Cubic.easeIn' });
+      await this.tw({ targets: spr, x: x0, y: y0, scaleX: sx0, duration: 190, ease: 'Cubic.easeOut' });
+    }
+    if (kind === 'hit') { // knocked back with a short shake; the blink is skipped when reduced flashing is on
+      Audio.sfxPlay('hit');
+      if (!G.options.reducedFlashing) this.tweens.add({ targets: spr, alpha: 0.25, duration: 60, yoyo: true, repeat: 2, onComplete: () => spr.setAlpha(1) });
+      await this.tw({ targets: spr, x: x0 - 6 * dir, scaleX: sx0 * 0.95, scaleY: sy0 * 1.03, duration: 60, ease: 'Quad.easeOut' });
+      for (const d of [4, -3, 2, -1]) await this.tw({ targets: spr, x: x0 + d * dir, duration: 45, ease: 'Sine.easeInOut' });
+      await this.tw({ targets: spr, x: x0, scaleX: sx0, scaleY: sy0, duration: 90, ease: 'Sine.easeOut' }); spr.setAlpha(1);
+    }
+    if (kind === 'faint') { // slump, then sink out of sight
+      Audio.sfxPlay('faint');
+      await this.tw({ targets: spr, scaleY: sy0 * 0.86, scaleX: sx0 * 1.05, duration: 160, ease: 'Sine.easeIn' });
+      await this.tw({ targets: spr, y: y0 + 26, scaleY: sy0 * 0.55, alpha: 0, duration: 380, ease: 'Cubic.easeIn' });
+    }
     if (kind === 'stat-up' || kind === 'stat-down') { Audio.sfxPlay(kind === 'stat-up' ? 'statup' : 'statdown'); await new Promise<void>(r => this.tweens.add({ targets: spr, y: spr.y + (kind === 'stat-up' ? -4 : 4), duration: 130, ease: 'Sine.easeInOut', yoyo: true, repeat: 1, onComplete: () => r() })); }
     if (kind === 'status') { Audio.sfxPlay('status'); await this.wait(250); }
     if (kind === 'heal') { Audio.sfxPlay('heal'); await this.wait(200); }
@@ -114,12 +129,12 @@ export class BattleScene extends Phaser.Scene {
   private async capsuleAnim(wobbles: number, caught: boolean) {
     Audio.sfxPlay('throw'); const cap = this.add.image(40, 100, 'capsule').setDepth(20);
     await new Promise<void>(r => { const o = { t: 0 }; this.tweens.add({ targets: o, t: 1, duration: 500, onUpdate: () => { cap.x = 40 + (176 - 40) * o.t; cap.y = 100 + (40 - 100) * o.t - 50 * Math.sin(Math.PI * o.t); cap.angle = o.t * 540; }, onComplete: () => r() }); });
-    this.still(this.foeSpr); await new Promise<void>(r => this.tweens.add({ targets: this.foeSpr, scale: 0, alpha: 0, y: 46, duration: 250, ease: 'Quad.easeIn', onComplete: () => r() }));
+    this.still(this.foeSpr); await this.tw({ targets: this.foeSpr, scale: 0.02, alpha: 0, y: 44, duration: 300, ease: 'Cubic.easeIn' });
     await new Promise<void>(r => this.tweens.add({ targets: cap, y: 58, duration: 250, ease: 'Bounce.easeOut', onComplete: () => r() }));
     for (let i = 0; i < wobbles; i++) { await this.wait(350); Audio.sfxPlay('wobble'); await new Promise<void>(r => this.tweens.add({ targets: cap, angle: { from: 0, to: 22 }, duration: 110, yoyo: true, repeat: 1, onComplete: () => r() })); }
     await this.wait(350);
     if (caught) { Audio.sfxPlay('caught'); cap.setTint(0xfff0a0); await this.wait(500); }
-    else { cap.destroy(); this.foeSpr.setPosition(176, 66); await new Promise<void>(r => this.tweens.add({ targets: this.foeSpr, scale: CR_BASE.front, alpha: 1, duration: 200, ease: 'Back.easeOut', onComplete: () => r() })); this.breathe(this.foeSpr); }
+    else { cap.destroy(); this.foeSpr.setPosition(176, 66); await this.tw({ targets: this.foeSpr, scale: CR_BASE.front, alpha: 1, duration: 260, ease: 'Back.easeOut' }); this.breathe(this.foeSpr); }
   }
   private async run() {
     await this.play(this.b.firstMessages());

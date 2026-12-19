@@ -108,5 +108,38 @@ export function fowl(x: Ctx, st: number, s: Spec) {
     const er = (bk === 'moa' ? 0.95 : 1.2) * K.er * hs; eye(x, X + r0 * 0.7, Y - r0 * 0.26, er, '#1a1410', s.iris ?? '#e0a030'); if (bk === 'hook' || bk === 'vulture') stroke(x, K.B[0], 0.6, [[X + r0 * 0.7 - er * 1.7, Y - r0 * 0.26 - er * 1.3], [X + r0 * 0.7, Y - r0 * 0.26 - er * 1.6], [X + r0 * 0.7 + er * 1.8, Y - r0 * 0.26 - er * 0.7]], 0.85); });
 }
 
-export const PLANS: Record<string, (x: Ctx, st: number, s: Spec) => void> = { ptero, sea, fowl };
+// ---------------------------------------------------------------- sharks and shark-like fishes
+export function shark(x: Ctx, st: number, s: Spec) {
+  const K = kit(st, s), ad = [0.5, 0.78, 1][st], d = s.depth ?? 1, cy = 36, L = s.len ?? 1, tipX = 46 + 36 * L, tailX = 46 - 30 * L, sn = s.blunt ? 3.4 : 2.2;
+  const spine: TubePt[] = [[tailX, cy + 0.6, 1.7], [tailX + 12 * L, cy + 0.4, 4 * d], [46 - 4 * L, cy - 0.4, 8.2 * d], [46 + 12 * L, cy - 0.6, 8.6 * d], [46 + 25 * L, cy, 6.2 * d], [tipX - 3, cy + 1.2 * d, sn * d]];
+  const body = tube(spine, s.blunt ? 0.9 : 1.2, 0.5), fin = (P: Pt[], R: string[]) => part(x, tubeLoop(P), R, { lw: 0.5, soft: 0.8, fn: x => { for (let i = 1; i < P.length - 1; i++) stroke(x, R[1], 0.3, [P[0], [(P[0][0] + P[i][0]) / 2 - 0.6, (P[0][1] + P[i][1]) / 2], P[i]], 0.35); } });
+  // tail fin: tall upper lobe, shorter lower lobe (lunate in fast open-water sharks)
+  const lo = s.lunate ? 0.86 : 0.55, tk = 0.7 + 0.3 * ad;
+  fin([[tailX + 3, cy + 0.6], [tailX - 3, cy - 7 * tk], [tailX - 10 * tk, cy - 17 * tk * d], [tailX - 6, cy - 5], [tailX - 3.6, cy + 0.6], [tailX - 6, cy + 6 * lo], [tailX - 9 * tk * lo, cy + 16 * tk * lo * d], [tailX - 1, cy + 6 * lo]], K.B);
+  fin([[46 + 14 * L, cy + 5 * d], [46 + 6 * L, cy + 13 * d], [46 + 2 * L, cy + 19 * d * tk], [46 + 4 * L, cy + 10 * d], [46 + 8 * L, cy + 6 * d]], K.D); // far pectoral
+  // dorsal fins
+  if (s.anvil) { const k = 0.4 + 0.6 * ad, ax = 46 + 4 * L, ay = cy - 8 * d; part(x, tubeLoop([[ax - 3.4, ay + 1], [ax - 2, ay - 6 * k], [ax - 6 * k, ay - 10 * k], [ax - 6.4 * k, ay - 12.6 * k], [ax + 8 * k, ay - 12.4 * k], [ax + 8.6 * k, ay - 10 * k], [ax + 3.4, ay - 6 * k], [ax + 4.4, ay + 1]]), K.A, { lw: 0.5 }); for (let i = 0; i < 13; i++) tri(x, '#efe6d0', ax - 6 * k + i * 1.1 * k, ay - 12.3 * k, ax - 5.2 * k + i * 1.1 * k, ay - 12.3 * k, ax - 5.6 * k + i * 1.1 * k, ay - 14 * k); for (let i = 0; i < 9; i++) tri(x, '#efe6d0', 46 + 20 * L + i * 1.05, cy - 6.6 * d - (i < 5 ? i * 0.12 : (8 - i) * 0.12), 46 + 20.8 * L + i * 1.05, cy - 6.6 * d, 46 + 20.4 * L + i * 1.05, cy - 8.2 * d); }
+  else fin([[46 - 1 * L, cy - 7.6 * d], [46 + 2 * L, cy - 13 * d], [46 + 4 * L, cy - (9 + 9.5 * tk) * d], [46 + 7 * L, cy - 12 * d], [46 + 12 * L, cy - 7.6 * d]], K.B);
+  if (s.finSpines) { horn(x, HORN, 46 + 11 * L, cy - 8 * d, 46 + 8 * L, cy - 12 * d, 46 + 5.6 * L, cy - 16 * d * tk, 1.6); horn(x, HORN, 46 - 13 * L, cy - 6 * d, 46 - 15 * L, cy - 8.6 * d, 46 - 16.6 * L, cy - 11 * d * tk, 1.2); }
+  fin([[46 - 20 * L, cy - 4.4 * d], [46 - 18.6 * L, cy - 8.4 * d * tk], [46 - 15 * L, cy - 5.4 * d]], K.B);
+  if (!s.noAnal) fin([[46 - 19 * L, cy + 4 * d], [46 - 18 * L, cy + 7.6 * d * tk], [46 - 14.6 * L, cy + 4.6 * d]], K.D);
+  fin([[46 - 6 * L, cy + 6.4 * d], [46 - 7.6 * L, cy + 11 * d * tk], [46 - 1 * L, cy + 7 * d]], K.D);
+  part(x, body, K.B, { soft: 1.3, fn: x => {
+    const bl = tube(spine.map(p => [p[0], p[1] + p[2] * 0.62, p[2] * 0.52] as TubePt), s.blunt ? 0.9 : 1.2, 0.5); x.globalAlpha = 0.97; part(x, bl, s.bellyC ? ramp(s.bellyC) : K.BL, { line: false, flat: true }); x.globalAlpha = 1;
+    markings(x, K, s.pat ?? 'countershade', spine, 3); pattern(x, K, 'none', tailX - 2, cy - 12 * d, tipX + 2, cy + 12 * d, 5);
+    for (let i = 0; i < 5; i++) stroke(x, K.B[0], 0.55, [[46 + (19.5 - i * 1.9) * L, cy - 3.4 * d], [46 + (18.9 - i * 1.9) * L, cy + 0.4 * d], [46 + (19.6 - i * 1.9) * L, cy + 3.6 * d]], 0.7);
+    x.globalAlpha = 0.22; stroke(x, K.B[5], 0.9, [[46 - 16 * L, cy - 4.6 * d], [46, cy - 7 * d], [46 + 20 * L, cy - 5.4 * d]]); x.globalAlpha = 1; } });
+  fin([[46 + 15 * L, cy + 5.4 * d], [46 + 8 * L, cy + 12 * d], [46 + 1 * L, cy + 21 * d * tk], [46 + 4.6 * L, cy + 11 * d], [46 + 8.6 * L, cy + 6.6 * d]], K.B);
+  // head details
+  const hk = K.hk, ex = tipX - 9.6 * L, ey = cy - 0.8 * d, mx = tipX - 4.6;
+  if (s.whorl) { const k = (0.5 + 0.5 * ad) * (s.whorl as number), wx = tipX - 7.6, wy = cy + 5.4 * d; stroke(x, K.B[0], 0.6, [[tipX - 14, cy + 4.4 * d], [tipX - 9, cy + 3.4 * d], [tipX - 2.6, cy + 3.2 * d]]);
+    part(x, ell(wx, wy + 0.6, 5.4 * k, 5.2 * k), ramp('#7a3a3a'), { lw: 0.5 }); for (let i = 0; i < 26; i++) { const a = -2.3 + i * 0.36, r = (5.2 - i * 0.14) * k * (1 - Math.max(0, i - 13) * 0.045), l = (2.3 - i * 0.05) * k; if (r < 1) break; const c = Math.cos(a), sn2 = Math.sin(a); part(x, poly([[wx + c * (r - 0.6) - sn2 * 0.75 * k, wy + sn2 * (r - 0.6) + c * 0.75 * k], [wx + c * (r - 0.6) + sn2 * 0.75 * k, wy + sn2 * (r - 0.6) - c * 0.75 * k], [wx + Math.cos(a - 0.22) * (r + l), wy + Math.sin(a - 0.22) * (r + l)]]), ['#6a5e48', '#b8ac90', '#ddd2b6', '#efe6d0', '#fbf6ea', '#ffffff'], { lw: 0.3, flat: true }); } }
+  else if (s.scissor) { const k = 0.5 + 0.5 * ad; for (const dir of [-1, 1]) { const R = ramp('#8a4a44'); part(x, tube([[tipX - 9, cy + (2.6 + dir * 0.8) * d, 1.5], [tipX - 2, cy + (2.6 + dir * 2.2) * d, 1.4], [tipX + 5 * k, cy + (2.6 + dir * 4.6 * k) * d, 1.1]], 0.6), R, { lw: 0.45 }); for (let i = 0; i < 7; i++) { const t = i / 6, px = tipX - 7 + t * (12 * k), py = cy + (2.6 + dir * (1.2 + t * 3.2 * k)) * d; tri(x, '#f6efdc', px - 0.9, py - dir * 0.8, px + 0.9, py - dir * 0.9, px + 0.8, py - dir * 3.2 * k); } } }
+  else { const gape = (s.gapeK ?? 1) * d; part(x, tubeLoop([[mx + 1.6, cy + 2.6 * d], [mx - 3, cy + 2.8 * d], [mx - 9.6, cy + 3.6 * d + gape * 0.3], [mx - 10.6, cy + 5.2 * d], [mx - 5, cy + 4.6 * d + gape], [mx + 0.4, cy + 3.6 * d + gape * 0.5]]), ramp('#5a2024'), { lw: 0.5, flat: true });
+    const tn = s.bigTeeth ? 6 : 8, tl = (s.bigTeeth ? 2.2 : 1.1) * (0.7 + 0.3 * ad); teeth(x, '#fbf7ea', mx - 9.4, cy + 3.5 * d + gape * 0.25, mx + 1.2, cy + 2.7 * d, tn, tl, 1); teeth(x, '#f2ecd8', mx - 9, cy + 5 * d + gape * 0.55, mx + 0.2, cy + 3.7 * d + gape * 0.55, tn - 1, tl * 0.8, -1); }
+  dot(x, K.B[0], tipX - 3.4, cy + 0.4 * d, 0.7, 0.4, 0.4);
+  const er = (s.eyeK ?? 1) * 1.15 * K.er * hk; dot(x, '#0c0c10', ex, ey, er, er); x.strokeStyle = K.B[1]; x.lineWidth = 0.3; x.beginPath(); x.arc(ex, ey, er + 0.2, 0, 7); x.stroke(); dot(x, '#ffffff', ex - er * 0.3, ey - er * 0.35, er * 0.28);
+}
+
+export const PLANS: Record<string, (x: Ctx, st: number, s: Spec) => void> = { ptero, sea, fowl, shark };
 void rng; void line; void tri; void poly; void HORN; void BEAK; void scaly;

@@ -5,7 +5,7 @@ import { C } from '../core/content';
 import { G, saveGame, healParty, giveItem, markSeen, spawn, addCreature } from '../state';
 import { weighted, randInt } from '../core/rng';
 import { DialogBox, pump, runMenu, label, setLabel, tablet, W, H, applyCamera, View, INK, AMBER, primary } from '../ui/ui';
-import { DV, OPP, DIR_ROW, crTex, type Dir } from '../world/sprites';
+import { DV, OPP, DIR_ROW, crTex, CR_STARTER, type Dir } from '../world/sprites';
 import { ISLANDS } from '../world/islands';
 import type { Creature } from '../core/types';
 
@@ -313,9 +313,9 @@ export class OverworldScene extends Phaser.Scene {
     const ids = C.creatureList.filter(c => c.starter).map(c => c.id);
     const bg = tablet(this, 6, 4, 228, 82, 0xdfe9c9, 350); const objs: Phaser.GameObjects.GameObject[] = [bg];
     objs.push(label(this, W / 2, 8, 'Choose your partner', { size: 10, weight: 900, align: 'center', depth: 352 }));
-    const imgs = ids.map((id, i) => { const im = this.add.image(44 + i * 76, 66, ...crTex(id, 0)).setScrollFactor(0).setDepth(351).setOrigin(0.5, 1).setScale(0.45); objs.push(im); return im; });
+    const imgs = ids.map((id, i) => { const im = this.add.image(44 + i * 76, 66, ...crTex(id, 0)).setScrollFactor(0).setDepth(351).setOrigin(0.5, 1).setScale(CR_STARTER.off); objs.push(im); return im; });
     const info = label(this, W / 2, 69, '', { size: 8, align: 'center', w: 216, lines: 1, depth: 352 }); objs.push(info);
-    const desc = (i: number) => { const d = C.creatures[ids[i]]; setLabel(info, `${d.genus}: ${d.types.join(' / ')} type. ${d.diet}.`); imgs.forEach((im, j) => { im.setAlpha(j === i ? 1 : 0.5); im.setScale(j === i ? 1 : 0.85); }); };
+    const desc = (i: number) => { const d = C.creatures[ids[i]]; setLabel(info, `${d.genus}: ${d.types.join(' / ')} type. ${d.diet}.`); imgs.forEach((im, j) => { im.setAlpha(j === i ? 1 : 0.5); im.setScale(j === i ? CR_STARTER.on : CR_STARTER.off); }); };
     desc(0); this.dlg.hide();
     let pick: string | null = null;
     while (!pick) {

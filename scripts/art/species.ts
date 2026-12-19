@@ -298,3 +298,35 @@ Object.assign(SPEC, {
   dinornis: N('fowl', ['#6c5036', '#b89a74', '#4a3420'], { beak: 'moa', hs: 0.9, leg: 32, bulk: 1.2, neck: 24, neckA: 1.3, neckW: 0.9, wing: 0, shaggy: true, tailL: 0.5, beakC: '#7a6a4a' }),
   teratornis: N('fowl', ['#2e2a28', '#6a625a', '#1a1614'], { beak: 'vulture', hs: 1.0, leg: 19, bulk: 1.1, neck: 9, neckA: 1.0, neckW: 1.2, wing: 1.6, tailL: 1.3, bareHead: '#b85a48', bareNeck: '#b85a48', ruff: '#e8e2d2', beakC: '#d8c890' }),
 });
+
+Object.assign(SPEC, {
+  otodus: N('shark', ['#5c6874', '#f2f2ee', '#39434d'], { depth: 1.3, blunt: true, lunate: true, bigTeeth: true, gapeK: 1.5, eyeK: 0.9 }),
+  cladoselache: N('shark', ['#5a6a7a', '#e2e6ea', '#3a4a5a'], { depth: 0.82, lunate: true, finSpines: true, noAnal: true, eyeK: 1.5, gapeK: 0.6 }),
+  stethacanthus: N('shark', ['#4c5c6c', '#d2dae2', '#7a6a5a'], { depth: 0.9, anvil: true, gapeK: 0.6 }),
+  helicoprion: N('shark', ['#6a7a8a', '#e2e6ea', '#4a5a6a'], { depth: 1.0, lunate: true, whorl: 1.15, noAnal: true }),
+  edestus: N('shark', ['#5c6c7c', '#e2e6ea', '#3c4c5c'], { depth: 0.95, lunate: true, scissor: true }),
+});
+
+// ---------------------------------------------------------------- 0.3.0 roster: low-slung walkers (early tetrapods, amphibians, synapsids, early reptiles, big lizards)
+Object.assign(SPEC, {
+  tiktaalik: N('crawler', ['#6c7c5a', '#ccccaa', '#4a5a3a'], { head: 'flat', hs: 1.0, skin: 'scaly', fins: true, finTail: 1, L: 28, h: 3, bulk: 0.85, tail: 26, tailDrop: 1, neck: 4, neckA: 0.12, pat: 'mottle', gape: 0.06 }),
+  acanthostega: N('crawler', ['#5a7a6a', '#c2d2ba', '#3a5a4a'], { head: 'flat', hs: 0.86, skin: 'smooth', finTail: 1.3, noClaws: true, toes: 5, L: 24, h: 3.4, bulk: 0.74, tail: 32, tailDrop: 1, legW: 2, neck: 3, neckA: 0.1, pat: 'spots', gills: true, gape: 0.06 }),
+  ichthyostega: N('crawler', ['#6c6c4a', '#cac6a2', '#4a4a30'], { head: 'flat', hs: 1.02, skin: 'smooth', finTail: 0.9, noClaws: true, toes: 5, L: 25, h: 4.6, bulk: 1.05, barrel: 9.4, tail: 28, tailDrop: 2.4, legW: 2.8, neck: 3, neckA: 0.12, pat: 'mottle', gape: 0.06 }),
+  crassigyrinus: N('crawler', ['#4a5a5a', '#bac6c2', '#2a3a3a'], { head: 'flat', hs: 1.3, skin: 'smooth', finTail: 1.2, noClaws: true, L: 32, h: 1.6, bulk: 0.8, tail: 34, tailDrop: 0.6, legW: 1.3, neck: 3, neckA: 0.06, pat: 'mottle', toothL: 1.5, gape: 0.12 }),
+  eryops: N('crawler', ['#6c5c3c', '#cab896', '#4a3a24'], { head: 'flat', hs: 1.32, skin: 'smooth', noClaws: true, L: 26, h: 6, bulk: 1.18, tail: 22, legW: 3.2, neck: 3, neckA: 0.14, pat: 'mottle', gape: 0.1 }),
+  mastodonsaurus: N('crawler', ['#5c5c3c', '#c6c2a2', '#3a3a24'], { head: 'flat', hs: 1.7, skin: 'smooth', noClaws: true, palateFang: true, finTail: 0.7, L: 28, h: 3, bulk: 1.1, tail: 24, tailDrop: 1.6, legW: 2.2, neck: 2, neckA: 0.06, pat: 'mottle', gape: 0.1 }),
+  diplocaulus: N('crawler', ['#6c7c5c', '#cad2b2', '#4a5a3a'], { head: 'boomerang', skin: 'smooth', finTail: 0.9, noClaws: true, L: 24, h: 2.4, bulk: 0.72, tail: 30, tailDrop: 1, legW: 1.7, neck: 3, neckA: 0.1, pat: 'spots' }),
+  hylonomus: N('crawler', ['#7c6c3c', '#d2caa2', '#4a3a20'], { head: 'slim', hs: 0.6, L: 24, h: 5, bulk: 0.62, tail: 44, legW: 1.7, toes: 5, neck: 5, neckA: 0.3, pat: 'stripes', gape: 0.06, eyeK: 1.3 }),
+  varanus: N('crawler', ['#6c5c3c', '#cabe9a', '#3a2e1c'], { head: 'slim', hs: 1.0, snout: 1.1, L: 30, h: 7, bulk: 1.0, tail: 46, legW: 2.8, toes: 5, neck: 9, neckA: 0.3, neckR: 4.6, pat: 'spots', gape: 0.1 }),
+  dimetrodon: N('crawler', ['#8c5c3c', '#dac29c', '#c8783a'], { head: 'short', hs: 0.92, sail: 27, sailC: '#c8703a', L: 26, h: 8, bulk: 0.95, tail: 34, legW: 2.8, toes: 5, neck: 4, neckA: 0.26, pat: 'stripes', toothL: 1.3, gape: 0.14 }),
+  edaphosaurus: N('crawler', ['#7c7c4c', '#d2ceac', '#c8a04a'], { head: 'tiny', hs: 1.0, sail: 22, crossbars: true, sailC: '#b89a48', L: 27, h: 7, bulk: 1.12, barrel: 10, tail: 32, legW: 2.8, toes: 5, neck: 5, neckA: 0.2, pat: 'spots' }),
+  cotylorhynchus: N('crawler', ['#8c7c5c', '#dacdb2', '#6a5a3a'], { head: 'tiny', hs: 0.86, skin: 'smooth', L: 30, h: 7.4, bulk: 1.4, barrel: 10.6, tail: 30, legW: 3.6, toes: 5, neck: 5, neckA: 0.26, neckR: 4.4, neckEnd: 2.9 }),
+  inostrancevia: N('crawler', ['#7c5c3c', '#d6be9a', '#4a3020'], { head: 'std', hs: 1.02, sabre: 7.5, skin: 'smooth', L: 27, h: 14, bulk: 1.0, tail: 20, tailDrop: 9, legW: 3.1, neck: 6, neckA: 0.34, pat: 'stripes', gape: 0.08, toothL: 0.8 }),
+  moschops: N('crawler', ['#8c6c4c', '#d6c2a2', '#5a4028'], { head: 'box', hs: 1.1, skin: 'smooth', L: 26, h: 12, slope: 6, bulk: 1.34, barrel: 10, tail: 12, tailDrop: 8, legW: 3.8, neck: 5, neckA: 0.4, neckR: 6 }),
+  estemmenosuchus: N('crawler', ['#7c4c3c', '#d6b69c', '#a86c40'], { head: 'box', hs: 1.14, crown: true, tusks: 3.6, skin: 'smooth', L: 27, h: 12, slope: 3, bulk: 1.22, tail: 14, tailDrop: 8, legW: 3.6, neck: 5, neckA: 0.3, neckR: 5.8 }),
+  scutosaurus: N('crawler', ['#8c7c5c', '#d2c6a6', '#a08c5c'], { head: 'box', hs: 1.02, cheek: true, knobs: true, skin: 'scaly', L: 26, h: 12, bulk: 1.36, barrel: 10, tail: 11, tailDrop: 8, legW: 3.9, neck: 4, neckA: 0.2, neckR: 6 }),
+  lystrosaurus: N('crawler', ['#9c8c6c', '#ded6ba', '#6a5a3a'], { head: 'box', hs: 0.92, beak: true, tusks: 4, skin: 'smooth', L: 23, h: 7, bulk: 1.06, barrel: 9.4, tail: 9, tailDrop: 5, legW: 3, neck: 3, neckA: 0.14 }),
+  placerias: N('crawler', ['#9c7c5c', '#deccb2', '#6a4a30'], { head: 'box', hs: 1.12, beak: true, tusks: 5, skin: 'smooth', L: 27, h: 12, bulk: 1.38, barrel: 10, tail: 11, tailDrop: 8, legW: 3.8, neck: 4, neckA: 0.2, neckR: 6 }),
+  postosuchus: N('crawler', ['#7c4c36', '#d6b69a', '#4a2a1c'], { head: 'std', hs: 1.0, scutes: true, L: 27, h: 15, bulk: 1.0, tail: 40, tailDrop: 7, legW: 3, neck: 6, neckA: 0.4, pat: 'bands', gape: 0.12 }),
+  desmatosuchus: N('crawler', ['#7c6c4c', '#d2c6a6', '#a89060'], { head: 'tiny', hs: 1.3, scutes: true, shoulderSpikes: true, L: 30, h: 8, bulk: 1.14, tail: 38, legW: 3, neck: 5, neckA: 0.16 }),
+});

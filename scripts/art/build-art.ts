@@ -7,24 +7,31 @@ import { charSheet, LOOKS } from './chars';
 import { titleBg, battleBg, capsule, islandBattleBg, ISLE_BG } from './backdrops';
 import { buildFont } from './font';
 import { flipH, mk } from './lib';
-import { speciesSprite } from './render';
+import { speciesSprite, hasSpec, shrink } from './render';
 
 const root = path.resolve(import.meta.dirname, '../..');
 const out = path.join(root, 'public/assets');
 fs.mkdirSync(path.join(out, 'creatures'), { recursive: true }); fs.mkdirSync(path.join(out, 'chars'), { recursive: true });
 const save = (rel: string, c: { toBuffer: (t: 'image/png') => Buffer }) => fs.writeFileSync(path.join(out, rel), c.toBuffer('image/png'));
 
-// Creature atlases: 15 species per sheet, 3 growth stages each, 128px frames facing right (the game flips foes).
+// Creature atlases: 15 species per sheet, 3 growth stages each, 256px smooth frames facing right (the game flips foes), plus one
+// pre-filtered atlas of 64px frames for small icons. Every creature in content/creatures.json must have art: a missing one stops the build.
 const dex = (JSON.parse(fs.readFileSync(path.join(root, 'content/creatures.json'), 'utf8')).creatures as { id: string; number: number }[]).sort((a, b) => a.number - b.number);
 fs.rmSync(path.join(out, 'creatures'), { recursive: true, force: true }); fs.mkdirSync(path.join(out, 'creatures'), { recursive: true });
-const FR = 128, PER = 15;
+const missing = dex.filter(c => !hasSpec(c.id)).map(c => c.id);
+if (missing.length && !process.env.ART_ALLOW_MISSING) { console.error(`\nNO CREATURE ART for: ${missing.join(', ')}\nAdd a SPEC row for each id in scripts/art/species.ts (npm run art stops until every creature has art).\n`); process.exit(1); }
+if (missing.length) console.warn(`WARNING (ART_ALLOW_MISSING): empty frames written for ${missing.join(', ')}`);
+if (dex.some((c, i) => c.number !== i + 1)) { console.error('creature numbers must run 1..N with no gaps (atlas frames are found by number)'); process.exit(1); }
+const FR = 256, PER = 15, SM = 64, SMC = 30;
+const small = mk(SM * SMC, SM * Math.ceil(dex.length * 3 / SMC)), smx = small.getContext('2d');
 for (let sh = 0; sh * PER < dex.length; sh++) {
   const atlas = mk(FR * 15, FR * Math.ceil(PER * 3 / 15)), ax = atlas.getContext('2d');
-  dex.slice(sh * PER, sh * PER + PER).forEach((c, i) => { for (let st = 0; st < 3; st++) { const f = i * 3 + st;
-    const spr = ART[c.id] ? creatureSprite(c.id, st, FR) : speciesSprite(c.id, st, FR);
-    ax.drawImage(spr as never, (f % 15) * FR, Math.floor(f / 15) * FR); } });
+  dex.slice(sh * PER, sh * PER + PER).forEach((c, i) => { if (!hasSpec(c.id)) return; for (let st = 0; st < 3; st++) { const f = i * 3 + st, g = (c.number - 1) * 3 + st;
+    const spr = speciesSprite(c.id, st, FR);
+    ax.drawImage(spr as never, (f % 15) * FR, Math.floor(f / 15) * FR); smx.drawImage(shrink(spr, SM) as never, (g % SMC) * SM, Math.floor(g / SMC) * SM); } });
   save(`creatures/sheet-${sh}.png`, atlas);
 }
+save('creatures/small.png', small);
 save('tiles.png', buildTileset());
 for (const [k, look] of Object.entries(LOOKS)) save(`chars/${k}.png`, charSheet(look));
 save('title.png', titleBg()); save('battle-ferns.png', battleBg('ferns')); save('battle-marsh.png', battleBg('marsh')); save('capsule.png', capsule());

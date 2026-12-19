@@ -99,7 +99,7 @@ export class MenuScene extends Phaser.Scene {
         const y = 21 + i * 22.5, def = C.creatures[c.species], mx = maxHp(C, c);
         this.keep(tablet(this, 2, y, 236, 22, c.hp <= 0 ? 0xd8c8b0 : 0xf6ecd4, 100));
         this.keep(chip(this, 22, y + 3, 26, 16, 0xcfe3e8, 1, 101));
-        const im = this.keep(this.add.image(35, y + 19, ...crTex(c.species, stageIndex(def, c.level))).setOrigin(0.5, 1).setDepth(102)); im.setScale(Math.min(0.32, 16 / im.height, 26 / im.width) * 1.0);
+        const im = this.keep(this.add.image(35, y + 19, ...crTex(c.species, stageIndex(def, c.level), true)).setOrigin(0.5, 1).setDepth(102)); im.setScale(Math.min(16 / im.height, 26 / im.width));
         this.keep(label(this, 52, y + 3, nameOf(C, c), { size: 8.5, weight: 900, w: 68 }));
         this.keep(label(this, 52, y + 12, `Lv ${c.level}  ${def.stages[stageIndex(def, c.level)].name}`, { size: 7, w: 68 })).setAlpha(0.75);
         const g = this.keep(this.add.graphics().setDepth(102)); hpBar(g, 140, y + 6, 72, c.hp / mx);
