@@ -155,3 +155,55 @@ export const SPEC: Record<string, Spec> = {
   macrauchenia: S('mammal', ['#8a6a4a', '#dcc8a8', '#5a4028'], 'jaws teeth legs tail fur herb grind', { headKind: 'horse', trunk: 0.5, legH: 1.3, neck: 1.1, bulk: 1, hoof: true, tail: 'short', ears: 'pointy' }),
   panthera: S('mammal', ['#c8a878', '#f0e4cc', '#8a6a44'], 'jaws teeth legs tail claws fur', { headKind: 'cat', legH: 1, bulk: 1.1, tail: 'long', ears: 'round', fangs: true, pat: 'none' }),
 };
+
+// ---------------------------------------------------------------- 0.3.0 roster: mammals, crocodilians and snakes on the newer body plans
+const N = (p: string, c: [string, string, string], o: Record<string, any> = {}): Spec => ({ p, c, ...o });
+Object.assign(SPEC, {
+  // elephants and relatives
+  mammuthus: N('elephant', ['#7a4e2a', '#8e6a44', '#4a3020'], { fur: 'woolly', L: 27, hipH: 34, shH: 44, hump: 3.5, depth: 21, dome: 1.3, headY: -3.5, ear: 0.62, tusk: 'mammoth', tuskL: 1.0, shag: 7.5, trunk: 0.94 , hs: 1.22 }),
+  mammut: N('elephant', ['#6a5440', '#86705a', '#463628'], { fur: 'woolly', L: 33, hipH: 32, shH: 34, depth: 20, dome: 0.78, ear: 0.85, tusk: 'mastodon', tuskL: 1.05, shag: 2.6, trunk: 0.78, topknot: false, legW: 4.5 , hs: 1.2 }),
+  palaeoloxodon: N('elephant', ['#8c8678', '#a39c8c', '#5e584e'], { fur: 'none', L: 26, hipH: 40, shH: 45, depth: 21, dome: 1.12, twinDome: true, headY: -2, ear: 1.3, tusk: 'straight', tuskL: 1.08, trunk: 1.02, legW: 4.2 , hs: 1.1 }),
+  deinotherium: N('elephant', ['#7e7468', '#9a9084', '#544c44'], { fur: 'none', L: 27, hipH: 40, shH: 44, depth: 20, dome: 0.74, ear: 1.1, tusk: 'down', tuskL: 1, trunk: 0.92, legW: 4.1 , hs: 1.08 }),
+  platybelodon: N('elephant', ['#84786a', '#a09484', '#584e44'], { fur: 'none', L: 31, hipH: 33, shH: 35, depth: 20, dome: 0.8, ear: 1.0, tusk: 'short', tuskL: 0.9, shovel: true, trunkPts: [[9.4, -0.6, 3.6], [14, 5, 3.3], [20, 10.6, 2.8], [27, 13.6, 2.2], [30, 16.4, 1.6]], trunk: 1 , hs: 1.12 }),
+  moeritherium: N('beast', ['#7e7466', '#a89e8e', '#544c42'], { head: 'tapir', fur: 'none', L: 36, hipH: 20, shH: 20, depth: 15.5, legs: 'pillar', legW: 2.5, neck: 5, neckA: 0.15, neckW: 6, tail: 'short', tusklets: true, hs: 0.95, earK: 0.9 }),
+  // cats
+  smilodon: N('beast', ['#b48a50', '#ead8b2', '#6a4a28'], { head: 'cat', hs: 1.16, sabre: 8.6, L: 27, hipH: 30, shH: 35, depth: 14.5, belly: 11.5, legW: 3.5, foreK: 1.28, neck: 8.5, neckA: 0.42, neckW: 6, tail: 'short', tailL: 0.9, pat: 'spots', claws: 0.6, iris: '#b8c048' }),
+  homotherium: N('beast', ['#a48c64', '#e2d4b4', '#5e4c34'], { head: 'lion', hs: 1.02, sabre: 4.4, sabreW: 1.35, L: 26, hipH: 30, shH: 37, depth: 14, belly: 10.5, legW: 2.9, foreK: 1.1, neck: 10, neckA: 0.5, neckW: 5.2, tail: 'short', tailL: 1, claws: 0.5, iris: '#c8b048' }),
+  panthera: N('beast', ['#caa878', '#f0e4c8', '#8a6a44'], { head: 'lion', hs: 1.12, fangs: true, L: 31, hipH: 32, shH: 34, depth: 14.5, belly: 11, legW: 3.1, foreK: 1.15, neck: 9, neckA: 0.5, neckW: 6, tail: 'tuft', tailL: 1.2, mane: 'ruff', iris: '#c8a038' }),
+  thylacoleo: N('beast', ['#8e6e48', '#e0ccaa', '#4a3420'], { head: 'cat', hs: 1.12, fangs: true, L: 28, hipH: 27, shH: 29, depth: 14.5, legW: 3.4, foreK: 1.25, neck: 7, neckA: 0.4, neckW: 6, tail: 'long', tailL: 0.9, pat: 'stripes', claws: 1.1 }),
+  // bears
+  'polar-bear': N('beast', ['#ece6d2', '#fbf8ee', '#cdc4ac'], { head: 'polar', hs: 0.98, nose: '#1c1818', L: 32, hipH: 32, shH: 29.5, sag: -0.6, depth: 17.5, legs: 'planti', legW: 3.9, neck: 12, neckA: 0.28, neckW: 6.2, tail: 'short', tailL: 0.5, claws: 0.8, iris: '#3a2a1c', earK: 0.9 }),
+  'cave-bear': N('beast', ['#74502e', '#9a7a52', '#4a3018'], { head: 'cave', hs: 1.1, L: 29, hipH: 28, shH: 31, hump: 2.8, depth: 19, legs: 'planti', legW: 4.3, neck: 7, neckA: 0.2, neckW: 7.2, tail: 'short', tailL: 0.4, claws: 1, iris: '#6a4018' }),
+  arctodus: N('beast', ['#5c4028', '#8a6c4a', '#3a2616'], { head: 'shortface', hs: 1.0, L: 27, hipH: 34, shH: 36, depth: 16.5, legs: 'planti', legW: 3.4, neck: 8, neckA: 0.5, neckW: 6.4, tail: 'short', tailL: 0.4, claws: 0.9, iris: '#7a4a1c' }),
+  // rhinos and other big browsers
+  coelodonta: N('beast', ['#7c5a36', '#9c7c56', '#4c3420'], { head: 'rhino', horns: 'woolly', fur: 'woolly', shag: 4, L: 31, hipH: 28, shH: 30, hump: 4.5, depth: 19.5, legs: 'pillar', legW: 3.3, neck: 6, neckA: -0.3, neckW: 7.6, tail: 'tuft', tailL: 0.7, hs: 1.02 }),
+  elasmotherium: N('beast', ['#6e5c48', '#8e7c66', '#44382c'], { head: 'rhino', horns: 'unicorn', fur: 'woolly', shag: 2.4, L: 33, hipH: 31, shH: 34, hump: 5, depth: 20, legs: 'pillar', legW: 3.5, neck: 6.5, neckA: -0.2, neckW: 7.8, tail: 'tuft', tailL: 0.7, hs: 1.05 }),
+  paraceratherium: N('beast', ['#8e8674', '#aaa290', '#5c5648'], { head: 'horse', hs: 1.12, ears: 'tube', fur: 'none', L: 29, hipH: 40, shH: 44, depth: 19, legs: 'pillar', legW: 3.3, neck: 21, neckA: 0.82, neckW: 5.4, tail: 'tuft', tailL: 0.9 }),
+  megacerops: N('beast', ['#766a5c', '#948878', '#4a4238'], { head: 'bronto', horns: 'y', fur: 'none', L: 32, hipH: 31, shH: 35, hump: 4.5, depth: 20.5, legs: 'pillar', legW: 3.6, neck: 6, neckA: -0.12, neckW: 7.6, tail: 'tuft', tailL: 0.7 }),
+  uintatherium: N('beast', ['#6e6052', '#90826e', '#463c32'], { head: 'uinta', horns: 'knobs', sabre: 5.2, fur: 'none', L: 31, hipH: 29, shH: 30, depth: 19.5, legs: 'pillar', legW: 3.6, neck: 6.5, neckA: 0.02, neckW: 7, tail: 'tuft', tailL: 0.7 }),
+  chalicotherium: N('beast', ['#7c6448', '#a88c6a', '#4e3c28'], { head: 'horse', hs: 0.92, L: 23, hipH: 26, shH: 40, depth: 16, belly: 14, legs: 'planti', legW: 3, claws: 1.3, neck: 13, neckA: 0.8, neckW: 5, tail: 'short', sag: 0 }),
+  diprotodon: N('beast', ['#7c6652', '#a08a74', '#4e3e30'], { head: 'wombat', hs: 1.06, L: 32, hipH: 30, shH: 30, depth: 20.5, legs: 'planti', legW: 3.7, claws: 0.6, neck: 6, neckA: 0.08, neckW: 7.6, tail: 'short', tailL: 0.6, nose: '#3a2a26' }),
+  megatherium: N('beast', ['#7c5e3c', '#9c7e58', '#4c3822'], { head: 'sloth', hs: 1.05, fur: 'woolly', shag: 3, L: 26, hipH: 31, shH: 38, depth: 22, legs: 'planti', legW: 4.7, claws: 2.6, neck: 9.5, neckA: 0.55, neckW: 7, tail: 'thick', tailL: 1, ears: 'none' }),
+  gigantopithecus: N('beast', ['#aa5c2a', '#c8814a', '#6a3416'], { head: 'ape', hs: 1.1, face: '#4e403c', fur: 'woolly', shag: 4.5, L: 21, hipH: 26, shH: 39, depth: 19, legs: 'planti', legW: 3.6, foreK: 1.05, claws: 0, neck: 5.5, neckA: 0.5, neckW: 7.4, tail: 'none', earK: 0.8 }),
+  castoroides: N('beast', ['#6c4a2e', '#96704a', '#3c2a1a'], { head: 'beaver', hs: 1.05, L: 28, hipH: 21, shH: 18.5, sag: -1.6, depth: 16, legs: 'planti', legW: 2.5, claws: 0.6, neck: 5, neckA: 0.1, neckW: 6.4, tail: 'flat', nose: '#2a1a18' }),
+  // hoofed mammals
+  megaloceros: N('beast', ['#8e6a44', '#dcc6a2', '#5a4028'], { head: 'deer', antlers: 1, L: 28, hipH: 33, shH: 35, hump: 2.4, depth: 14.5, belly: 11.5, legs: 'hoof', legW: 2.3, neck: 11, neckA: 0.86, neckW: 4.7, tail: 'short', tailL: 0.6, maneRidge: 0 }),
+  bison: N('beast', ['#6a4e34', '#8a6c4c', '#34241a'], { head: 'bison', hs: 1.02, horns: 'bison', cape: true, beard: 4.6, hump: 7.5, L: 30, hipH: 28, shH: 32, depth: 19, belly: 13.5, legs: 'hoof', legW: 2.8, neck: 6, neckA: -0.32, neckW: 7.8, tail: 'tuft', tailL: 0.8 }),
+  eohippus: N('beast', ['#8c6a44', '#dcc8a4', '#5a4028'], { head: 'horse', hs: 0.82, eyeK: 1.25, L: 24, hipH: 22.5, shH: 20.5, sag: -1.8, depth: 10.5, legs: 'hoof', legW: 1.8, neck: 8, neckA: 0.72, neckW: 3.6, tail: 'long', tailL: 0.62, pat: 'dapple' }),
+  macrauchenia: N('beast', ['#927048', '#dcc8a6', '#5c4228'], { head: 'horse', hs: 0.9, trunklet: true, L: 28, hipH: 33, shH: 35, depth: 14.5, belly: 12, legs: 'hoof', legW: 2.5, neck: 18, neckA: 1.02, neckW: 4.3, tail: 'tuft', tailL: 0.8 }),
+  daeodon: N('beast', ['#705a46', '#a08a70', '#42342a'], { head: 'pig', hs: 1.08, flanges: true, fangs: 1.5, hump: 6.5, maneRidge: 2.6, L: 28, hipH: 28, shH: 31, depth: 16.5, belly: 12.5, legs: 'hoof', legW: 2.5, neck: 7, neckA: 0.02, neckW: 7.4, tail: 'tuft', tailL: 0.7 }),
+  andrewsarchus: N('beast', ['#6c5640', '#a89272', '#40301e'], { head: 'andrews', fangs: 1.5, L: 31, hipH: 27, shH: 29, depth: 15, belly: 11.5, legs: 'hoof', legW: 2.7, neck: 8, neckA: 0.3, neckW: 6.6, tail: 'long', tailL: 0.9, maneRidge: 1.6 }),
+  // other predators
+  aenocyon: N('beast', ['#8c7a64', '#e0d6c4', '#4c4034'], { head: 'wolf', hs: 1.08, fangs: true, L: 28, hipH: 30, shH: 31.5, depth: 12.8, belly: 9.4, legW: 2.4, neck: 9.5, neckA: 0.56, neckW: 5.2, tail: 'bushy', iris: '#d8a830', maneRidge: 1.4 }),
+  hyaenodon: N('beast', ['#8c6e4c', '#dcc8a6', '#52402c'], { head: 'hyaeno', fangs: 1.5, L: 30, hipH: 27, shH: 28, depth: 12.8, belly: 10, legW: 2.6, neck: 8, neckA: 0.4, neckW: 5.6, tail: 'long', tailL: 1, earK: 0.9 }),
+  ambulocetus: N('beast', ['#66584a', '#b4a690', '#3c3228'], { head: 'andrews', hs: 0.8, fangs: 1.4, ears: 'none', L: 37, hipH: 15.5, shH: 15, depth: 12.5, legs: 'planti', legW: 2.4, claws: 0.4, neck: 6, neckA: 0.12, neckW: 5.6, tail: 'thick', tailL: 1.5 }),
+  cynognathus: N('beast', ['#8c6a48', '#d8c4a2', '#563c26'], { head: 'hyaeno', hs: 0.95, fangs: 1.5, earK: 0.5, L: 29, hipH: 22, shH: 23, depth: 13, legW: 2.9, neck: 6, neckA: 0.25, neckW: 6, tail: 'long', tailL: 0.7, pat: 'stripes' }),
+  // pouched, shelled and scaly
+  procoptodon: N('kangaroo', ['#9c7a56', '#e4d2b4', '#5c4630'], { head: 'roo', hs: 0.86, claws: 1.3 }),
+  glyptodon: N('glyptodont', ['#6c5646', '#a8947c', '#8e7c60']),
+  doedicurus: N('glyptodont', ['#66584a', '#a09080', '#7e7462'], { club: true }),
+  titanoboa: N('snake', ['#6a6a3a', '#dccf9c', '#2e2c18'], { girth: 6 }),
+  alligator: N('croc', ['#44503a', '#d2d2aa', '#2c3626'], { snout: 0.8, snoutW: 1.35, bulk: 0.95 }),
+  deinosuchus: N('croc', ['#4c5a3c', '#c8caa2', '#343e28'], { snout: 0.98, snoutW: 1.45, bulk: 1.2, toothK: 1.2 }),
+  sarcosuchus: N('croc', ['#6a5c40', '#d4c8a0', '#463a26'], { snout: 1.3, snoutW: 0.72, bulb: true, bulk: 1.1 }),
+});

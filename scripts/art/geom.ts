@@ -1,5 +1,6 @@
 // Geometry for the parametric creature renderer: smooth tubes, polygons and shading helpers.
-import { part, F, shade, mix, use, type Ctx, type PartOpts } from './lib';
+import { Path2D } from '@napi-rs/canvas';
+import { F, shade, mix, use, type Ctx, type PartOpts } from './lib';
 
 export type Pt = [number, number];
 export type TubePt = [number, number, number]; // x, y, radius
@@ -39,7 +40,7 @@ export const ramp = (c: string): string[] => [shade(c, 0.32), shade(c, 0.55), sh
 export const dark = (R: string[], k = 0.7) => R.map(c => shade(c, k));
 export const young = (R: string[], t: number) => R.map(c => mix(c, '#f4e8c8', t));
 
-export { part, F, use };
+export { F, use };
 export type { PartOpts };
 
 /** Eye with a pupil and a catch-light; bigger for young animals. */
@@ -57,3 +58,49 @@ export function tri(x: Ctx, c: string, ...p: number[]) { F(x, c); x.beginPath();
 export function teeth(x: Ctx, c: string, x0: number, y0: number, x1: number, y1: number, n: number, len: number, dir = 1) {
   for (let i = 0; i < n; i++) { const t = (i + 0.5) / n, px = x0 + (x1 - x0) * t, py = y0 + (y1 - y0) * t, w = Math.max(0.5, Math.abs(x1 - x0) / n * 0.42); tri(x, c, px - w, py, px + w, py, px, py + len * dir); }
 }
+
+// ---------------------------------------------------------------- smooth shading (creature art only)
+const HUGE = 'M-4000 -4000 H4000 V4000 H-4000 Z ';
+function bbox(s: string) {
+  const n = (s.match(/-?\d+(\.\d+)?/g) || []).map(Number); let a = 1e9, b = 1e9, c = -1e9, d = -1e9;
+  for (let i = 0; i + 1 < n.length; i += 2) { a = Math.min(a, n[i]); c = Math.max(c, n[i]); b = Math.min(b, n[i + 1]); d = Math.max(d, n[i + 1]); }
+  return [a, b, c, d];
+}
+/** Fill the band just inside a shape's edge on one side: everything outside the shape moved by (dx,dy), clipped to the shape. */
+function crescent(x: Ctx, inv: Path2D, dx: number, dy: number, col: string, alpha: number) { x.save(); x.translate(dx, dy); x.globalAlpha = alpha; x.fillStyle = col; x.fill(inv, 'evenodd'); x.restore(); }
+/** Smooth shaded part: a ramp R (dark..light) lit from the upper left, with a core shadow down the lower right, a soft bounce light on the
+ *  shadow edge, a highlight, and a thin dark contour. `fn` draws surface detail under the shading so markings follow the form. */
+export function part(x: Ctx, s: string, R: string[], o: PartOpts & { flat?: boolean; soft?: number } = {}) {
+  const p = new Path2D(s), [a, b, c, d] = bbox(s), n = R.length, w = Math.max(0.1, c - a), h = Math.max(0.1, d - b), m = Math.min(w, h);
+  const g = x.createLinearGradient(a + w * 0.3, b, a + w * 0.55, d);
+  g.addColorStop(0, R[n - 2]); g.addColorStop(0.38, R[Math.max(0, n - 3)]); g.addColorStop(0.8, R[Math.max(0, n - 4)]); g.addColorStop(1, R[Math.min(1, n - 1)]);
+  x.fillStyle = g; x.fill(p);
+  x.save(); x.clip(p);
+  if (o.fn) { x.globalAlpha = 1; o.fn(x); x.globalAlpha = 1; }
+  if (!o.flat) {
+    const inv = new Path2D(HUGE + s), k = Math.max(0.35, Math.min(2.6, m * 0.085)) * (o.soft ?? 1), sx = o.flip ? -1 : 1;
+    for (const [t, al] of [[3.2, 0.1], [2.2, 0.12], [1.4, 0.14], [0.7, 0.16]]) crescent(x, inv, -k * t * 0.75 * sx, -k * t, R[0], al);       // core shadow, lower right
+    crescent(x, inv, -k * 0.28 * sx, -k * 0.34, mix(R[n - 1], '#bcd0e0', 0.45), 0.2);                                                    // bounce light on the shadow edge
+    for (const [t, al] of [[1.6, 0.1], [0.8, 0.13]]) crescent(x, inv, k * t * 0.7 * sx, k * t, R[n - 1], al);                              // lit rim, upper left
+    const hx = a + w * (o.lx ?? 0.36), hy = b + h * 0.2, rg = x.createRadialGradient(hx, hy, 0, hx, hy, Math.max(w, h) * 0.5);
+    rg.addColorStop(0, R[n - 1] + '88'); rg.addColorStop(1, R[n - 1] + '00'); x.globalAlpha = 1; x.fillStyle = rg; x.fillRect(a, b, w, h);
+  }
+  x.restore(); x.globalAlpha = 1;
+  if (o.line !== false) { x.strokeStyle = R[0]; x.globalAlpha = 0.82; x.lineJoin = 'round'; x.lineWidth = o.lw || 0.62; x.stroke(p); x.globalAlpha = 1; }
+  return p;
+}
+/** Run drawing code clipped to a shape. */
+export function clipTo(x: Ctx, s: string, fn: () => void) { x.save(); x.clip(new Path2D(s)); fn(); x.restore(); x.globalAlpha = 1; }
+/** A smooth open stroke through points (Catmull-Rom), for whiskers, wrinkles, feather shafts. */
+export function stroke(x: Ctx, c: string, w: number, P: Pt[], alpha = 1) {
+  x.save(); x.globalAlpha *= alpha; x.strokeStyle = c; x.lineWidth = w; x.lineCap = 'round'; x.lineJoin = 'round'; x.beginPath(); x.moveTo(P[0][0], P[0][1]);
+  for (let i = 0; i < P.length - 1; i++) { const p0 = P[Math.max(0, i - 1)], p1 = P[i], p2 = P[i + 1], p3 = P[Math.min(P.length - 1, i + 2)]; x.bezierCurveTo(p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6, p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6, p2[0], p2[1]); }
+  x.stroke(); x.restore();
+}
+/** A curved tapering horn, tusk, claw or spike from a base through a bend to a tip. w = base width. */
+export function horn(x: Ctx, R: string[], bx: number, by: number, mx: number, my: number, tx: number, ty: number, w: number, o: PartOpts = {}) {
+  return part(x, tube([[bx, by, w / 2], [mx, my, w * 0.36], [tx, ty, w * 0.06]], 0.5, 0.2), R, { lw: 0.5, ...o });
+}
+export const IVORY = ['#5a4a34', '#9a8a6c', '#cdbf9e', '#e6dcc2', '#f4eedc', '#fffcf2'];
+export const HORN = ['#2e261e', '#5c4e3e', '#8a7a64', '#b0a088', '#cfc2aa', '#e8dfcc'];
+export const CLAW = ['#1e1a16', '#3c342c', '#5e5448', '#857a6a', '#aa9f8e', '#cfc6b6'];

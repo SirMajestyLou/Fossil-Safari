@@ -1,32 +1,56 @@
-// Draws any round-2 species from its spec, auto-fitted into a square sprite.
-import { createCanvas } from '@napi-rs/canvas';
-import { sprite, type Ctx } from './lib';
+// Draws any species from its spec, auto-fitted into a square frame. Smooth path: no quantising, no dithering.
+import { createCanvas, type Canvas } from '@napi-rs/canvas';
+import { type Ctx } from './lib';
 import { SPEC } from './species';
 import * as A from './plans-a';
 import * as B from './plans-b';
 import * as C from './plans-c';
+import * as D from './plans-d';
 const PLANS: Record<string, (x: Ctx, st: number, s: any) => void> = {
   theropod: A.theropod, sauropod: A.sauropod, ornithopod: A.ornithopod, quadDino: A.quadDino, sprawler: A.sprawler,
   mammal: B.mammal, bird: B.bird, pterosaur: B.pterosaur, bat: B.bat, marine: B.marine, fish: B.fish,
-  arthropod: C.arthropod, plant: C.plant,
+  arthropod: C.arthropod, plant: C.plant, ...D.PLANS,
 };
-export const hasSpec = (id: string) => !!SPEC[id];
-export function drawSpecies(x: Ctx, id: string, st: number) { const s = SPEC[id]; PLANS[s.p](x, st, s); }
+export const hasSpec = (id: string) => !!SPEC[id] && !!PLANS[SPEC[id].p];
+export function drawSpecies(x: Ctx, id: string, st: number) { const s = SPEC[id]; if (!s || !PLANS[s.p]) throw new Error(`no creature art for "${id}"`); PLANS[s.p](x, st, s); }
 const BOX = new Map<string, number[]>();
-/** Bounding box of a stage drawing in plan units, measured from a large test render. */
+/** Bounding box of a stage drawing in plan units, measured from a test render. */
 export function measure(id: string, st: number) {
   const key = id + st; if (BOX.has(key)) return BOX.get(key)!;
-  const S = 3, W = 900, H = 600, OX = 300, OY = 400, c = createCanvas(W, H), x = c.getContext('2d') as unknown as Ctx;
+  const S = 2, W = 900, H = 640, OX = 340, OY = 420, c = createCanvas(W, H), x = c.getContext('2d') as unknown as Ctx;
   x.translate(OX, OY); x.scale(S, S); drawSpecies(x, id, st);
   const d = c.getContext('2d').getImageData(0, 0, W, H).data; let a = W, b = H, e = -1, f = -1;
   for (let y = 0; y < H; y++) for (let X = 0; X < W; X++) if (d[(y * W + X) * 4 + 3] > 40) { if (X < a) a = X; if (X > e) e = X; if (y < b) b = y; if (y > f) f = y; }
+  if (e < 0) throw new Error(`creature art for "${id}" stage ${st} drew nothing`);
   const r = [(a - OX) / S, (b - OY) / S, (e + 1 - OX) / S, (f + 1 - OY) / S]; BOX.set(key, r); return r;
 }
-const STAGE_SCALE = [0.6, 0.8, 1];
-/** Sprite facing right; the adult fills the frame, younger stages are smaller, feet on the bottom edge. */
+const STAGE_SCALE = [0.62, 0.8, 1];
+/** Transparent padding kept on every side of a frame (at 256px) so smooth sampling and scaling never bleed between frames. */
+export const PAD = 10;
+const SS = 2; // supersampling
+/** Soft dark contour behind a drawing: the silhouette, tinted and spread by r pixels. */
+function contour(src: Canvas, r: number, col: string, alpha: number) {
+  const w = src.width, h = src.height, sil = createCanvas(w, h), sx = sil.getContext('2d');
+  sx.drawImage(src as never, 0, 0); sx.globalCompositeOperation = 'source-in'; sx.fillStyle = col; sx.fillRect(0, 0, w, h);
+  const out = createCanvas(w, h), ox = out.getContext('2d'); ox.globalAlpha = alpha;
+  for (const k of [1, 0.55]) for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; ox.drawImage(sil as never, Math.cos(a) * r * k, Math.sin(a) * r * k); }
+  ox.globalAlpha = 1; ox.drawImage(src as never, 0, 0); return out;
+}
+/** Sprite facing right; the adult fills the frame, younger stages are smaller, feet near the bottom edge (PAD above it). */
 export function speciesSprite(id: string, st: number, size: number) {
+  const pad = PAD * size / 256, inner = size - pad * 2;
   const [ax0, ay0, ax1, ay1] = measure(id, 2), aw = ax1 - ax0, ah = ay1 - ay0;
   const [x0, y0, x1, y1] = measure(id, st), bw = x1 - x0, bh = y1 - y0;
-  const k = Math.min((size - 6) / Math.max(aw, ah) * STAGE_SCALE[st], (size - 6) / Math.max(bw, bh));
-  return sprite(size, size, x => { x.translate((size - bw * k) / 2 - x0 * k, size - 3 - bh * k - y0 * k); x.scale(k, k); drawSpecies(x, id, st); }, { dither: 8 });
+  const k = Math.min(inner / Math.max(aw, ah) * STAGE_SCALE[st], inner / Math.max(bw, bh));
+  const big = createCanvas(size * SS, size * SS), x = big.getContext('2d') as unknown as Ctx;
+  x.scale(SS, SS); x.translate((size - bw * k) / 2 - x0 * k, size - pad - bh * k - y0 * k); x.scale(k, k); x.lineJoin = 'round'; drawSpecies(x, id, st);
+  const lined = contour(big, size * SS / 256 * 1.5, '#1b130e', 0.2);
+  const out = createCanvas(size, size), o = out.getContext('2d'); o.imageSmoothingEnabled = true; o.imageSmoothingQuality = 'high'; o.drawImage(lined as never, 0, 0, size, size);
+  return out;
+}
+/** High-quality reduction of a frame (repeated halving), for the small-icon atlas. */
+export function shrink(c: Canvas, size: number) {
+  let cur = c; while (cur.width / 2 >= size) { const n = createCanvas(cur.width / 2, cur.height / 2), x = n.getContext('2d'); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; x.drawImage(cur as never, 0, 0, n.width, n.height); cur = n; }
+  if (cur.width !== size) { const n = createCanvas(size, size), x = n.getContext('2d'); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; x.drawImage(cur as never, 0, 0, size, size); cur = n; }
+  return cur;
 }
