@@ -263,6 +263,7 @@ export function genTrail(sp: TrailSpec): Built {
   // ---------------- 9. dress the map ----------------
   const wetLike = (x: number, y: number) => { if (!inb(x, y)) return true; const k = KR[I(x, y)]; return k === WATER || k === SEA || k === BRIDGE || k === DOCK || ((k === SOLID) && T.fill === 'water'); };
   const kindAt = (x: number, y: number): Sep | null => { const k = KR[I(x, y)]; return k === SOLID ? T.fill : k === WALL ? T.wall : k === WATER || k === SEA ? 'water' : k === CLIFF ? 'cliff' : k === TREES ? 'trees' : k === ROCKS ? 'rocks' : null; };
+  const cold = sp.theme === 'mammoth' || sp.theme === 'glacier';
   const trunk = new Uint8Array(W * H), wantTree = new Uint8Array(W * H);
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const i = I(x, y), k = KR[i]; m.ground[i] = 0; m.set(x, y, T.soil[(x * 7 + y * 13 + x * y) % T.soil.length]);
@@ -280,16 +281,19 @@ export function genTrail(sp: TrailSpec): Built {
   // Planted from the bottom row up, and never where a crown would land on another tree's crown: two crowns cannot share a
   // map cell, so an overlap would cut one of them off square. The front edge of a forest therefore always gets whole trees.
   const crownFree = (x: number, y: number) => { for (let dy = 1; dy <= 2; dy++) for (let dx = 0; dx < 2; dx++) if (inb(x + dx, y - dy) && m.above[I(x + dx, y - dy)]) return false; return true; };
-  for (let y = H - 1; y >= 2; y--) for (let x = 0; x < W - 1; x++) {
+  // 0.7.1: two passes. The first plants a staggered grid (every second pair sits one row lower), the second fills whatever room is left, so forests are packed.
+  for (const pass of [0, 1]) for (let y = H - 1; y >= 2; y--) for (let x = 0; x < W - 1; x++) {
+    if (pass === 0 && (y + ((x >> 1) & 1)) % 2) continue;
     if (!wantTree[I(x, y)] || !wantTree[I(x + 1, y)] || trunk[I(x, y)] || trunk[I(x + 1, y)] || !crownFree(x, y)) continue;
     let hides = false; for (let dy = 1; dy <= 2; dy++) for (let dx = 0; dx < 2; dx++) if (inb(x + dx, y - dy) && show[I(x + dx, y - dy)]) hides = true; if (hides) continue;
     m.stamp(T.trees[(x * 3 + y * 5 + ((x * y) >> 1)) % T.trees.length], x, y - 2); trunk[I(x, y)] = trunk[I(x + 1, y)] = 1; x++;
   }
-  for (let i = 0; i < W * H; i++) if (wantTree[i]) { m.coll[i] = 1; if (!trunk[i]) { m.decor[i] = 0; if (!m.above[i]) m.set(i % W, Math.floor(i / W), T.rocks[(i % W + Math.floor(i / W)) % T.rocks.length], 'decor'); } } // forest floor under a crown stays bare; only uncovered gaps get a rock
+  // undergrowth: every forest cell without a trunk gets a bush, a young palm or a sapling, and green islands get a dark fern floor, so no bare ground shows between the crowns
+  const under = cold ? ['bush3', 'sapling', 'bush3'] : T.trees.includes('palm') ? ['bush', 'bush2', 'sapling', 'bush', 'bush2'] : ['bush', 'sapling', 'bush', 'bush2'];
+  for (let i = 0; i < W * H; i++) if (wantTree[i]) { m.coll[i] = 1; const x = i % W, y = Math.floor(i / W); if (T.soil[0].startsWith('ground')) m.set(x, y, (x + y) % 2 ? 'fern' : 'fern2'); if (!trunk[i]) m.set(x, y, under[((x * 7 + y * 13 + ((x * y) >> 1)) >>> 0) % under.length], 'decor'); }
   // a few lone rocks on open ground
   for (let n = 0, tries = 0; n < (W * H) / 90 && tries < 600; tries++) { const x = ri(2, W - 3), y = ri(2, H - 3); if (!isolated(x, y, 1, 1)) continue; KR[I(x, y)] = ROCKS; m.set(x, y, T.rocks[n % T.rocks.length], 'decor'); n++; }
   // ---- 0.7.0 pirate islands: a moored ship by the ferry dock, a wreck or two, lone palms, and sea-dog clutter ----
-  const cold = sp.theme === 'mammoth' || sp.theme === 'glacier';
   if (dock) { let best: XY | null = null, bd = 1e9; for (let y = 0; y <= H - 4; y++) for (let x = 0; x <= W - 4; x++) { let ok = true; for (let dy = 0; dy < 4 && ok; dy++) for (let dx = 0; dx < 4; dx++) { const i = I(x + dx, y + dy); if (KR[i] !== SEA || m.decor[i] || m.above[i] || npcAt[i]) { ok = false; break; } } if (!ok) continue; const d = dist(x + 1.5, y + 2.5, dock); if (d > 3.2 && d < bd) { bd = d; best = { x, y }; } }
     if (best) m.stamp('ship', best.x, best.y); }
   for (let n = 0, tries = 0; n < 2 && tries < 900; tries++) { const x = ri(3, W - 6), y = ri(3, H - 5); if (!isolated(x, y, 3, 2)) continue; let clear = true; for (let dy = -1; dy < 2 && clear; dy++) for (let dx = 0; dx < 3; dx++) if (show[I(x + dx, y + dy)] || m.above[I(x + dx, y + dy)]) clear = false; if (!clear) continue; for (let dy = 0; dy < 2; dy++) for (let dx = 0; dx < 3; dx++) KR[I(x + dx, y + dy)] = ROCKS; m.stamp('wreck', x, y); n++; }

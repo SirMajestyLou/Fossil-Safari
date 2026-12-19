@@ -16,8 +16,9 @@ import { genTrail, THEMES, type TrailSpec, type Built } from './trail-gen';
 function town(trail: Built) {
   const m = new MapB('marrow-creek', 30, 24, { title: 'Marrow Creek', music: 'town', battleBg: 'ferns', spawnX: 14, spawnY: 12 });
   m.trees(0, 0, 13, 2); m.trees(16, 0, 29, 2); m.trees(0, 21, 29, 23);
+  for (let x = 0; x < 30; x++) for (const y of [0, 1, 2, 21, 22, 23]) if (!(x >= 14 && x <= 15 && y < 3)) { m.set(x, y, (x + y) % 2 ? 'fern' : 'fern2'); if (!m.decor[m.i(x, y)]) m.set(x, y, ['bush', 'bush2', 'sapling'][(x * 7 + y * 3) % 3], 'decor'); }
   for (let y = 2; y <= 18; y += 2) { m.stamp('araucaria', 0, y); m.stamp('araucaria', 28, y); } // every 2 rows: a crown never lands on another crown
-  for (let y = 3; y <= 20; y++) for (const x of [0, 1, 28, 29]) m.coll[m.i(x, y)] = 1;
+  for (let y = 3; y <= 20; y++) for (const x of [0, 1, 28, 29]) { m.coll[m.i(x, y)] = 1; m.set(x, y, (x + y) % 2 ? 'fern' : 'fern2'); if (!m.decor[m.i(x, y)]) m.set(x, y, ['bush', 'bush2', 'sapling'][(x * 5 + y * 3) % 3], 'decor'); }
   m.rect(14, 0, 2, 21, ['path', 'path2']); m.rect(3, 12, 24, 2, ['path', 'path2']);
   m.stamp('lab', 4, 6); m.rect(7, 10, 1, 2, 'path');
   m.stamp('camp', 19, 6); m.rect(21, 10, 1, 2, 'path');
