@@ -199,7 +199,7 @@ export function elephant(x: Ctx, st: number, s: Spec) {
     else { const r = rng(3); for (let i = 0; i < 26; i++) { const px = hipX - 6 + r() * (L + 12), py = th + 1 + r() * depth * 0.9; stroke(x, K.B[1], 0.3, [[px, py], [px + 1.4 + r() * 2, py + 1.6 + r() * 2.2], [px + 1 + r() * 2, py + 4 + r() * 3]], 0.28); } pattern(x, K, 'none', bb[0], bb[1], bb[2], bb[3], 9); }
     x.globalAlpha = 0.28; stroke(x, K.B[0], 0.8, [[shX - 5, ts + depth * 0.16], [shX - 8, ts + depth * 0.5], [shX - 6.4, ts + depth * 0.86]]); stroke(x, K.B[0], 0.8, [[hipX + 6, th + depth * 0.2], [hipX + 9.6, th + depth * 0.52], [hipX + 8, th + depth * 0.86]]); x.globalAlpha = 1;
   } });
-  if (woolly) fringe(x, K.D, hipX, th + depth * 0.9, shX + 2, ts + depth * 0.93, shagL, 2, 1.6);
+  if (woolly) { fringe(x, K.D, hipX, th + depth * 0.9, shX + 2, ts + depth * 0.93, shagL, 2, 1.6); if (shagL > 5) clipTo(x, torso, () => { x.globalAlpha = 0.55; fringe(x, K.B, hipX - 4, th + depth * 0.42, shX + 4, ts + depth * 0.4, shagL * 0.8, 5, 1.9); fringe(x, K.B, hipX - 2, th + depth * 0.66, shX + 6, ts + depth * 0.66, shagL * 0.8, 7, 1.9); x.globalAlpha = 1; }); }
   leg(hipX + 0.5, th + depth * 0.5, K.B, 0, lw * 1.04, 0.9); leg(shX - 0.5, ts + depth * 0.5, K.B, 0, lw, -0.7);
   // far tusk
   const tk = s.tusk ?? 'mammoth', tL = (s.tuskL ?? 1) * ad, tb: Pt = [hx + 9 * hs, hy + 5.4 * hs];

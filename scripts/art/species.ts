@@ -158,10 +158,12 @@ export const SPEC: Record<string, Spec> = {
 
 // ---------------------------------------------------------------- 0.3.0 roster: mammals, crocodilians and snakes on the newer body plans
 const N = (p: string, c: [string, string, string], o: Record<string, any> = {}): Spec => ({ p, c, ...o });
+/** body-part tags of the rows written before the 0.3.0 art pass (kept so scripts/content keeps working until tags live in the content files) */
+const OLD_TG: Record<string, string | undefined> = Object.fromEntries(Object.entries(SPEC).map(([k, v]) => [k, v.tg]));
 Object.assign(SPEC, {
   // elephants and relatives
-  mammuthus: N('elephant', ['#7a4e2a', '#8e6a44', '#4a3020'], { fur: 'woolly', L: 27, hipH: 34, shH: 44, hump: 3.5, depth: 21, dome: 1.3, headY: -3.5, ear: 0.62, tusk: 'mammoth', tuskL: 1.0, shag: 7.5, trunk: 0.94 , hs: 1.22 }),
-  mammut: N('elephant', ['#6a5440', '#86705a', '#463628'], { fur: 'woolly', L: 33, hipH: 32, shH: 34, depth: 20, dome: 0.78, ear: 0.85, tusk: 'mastodon', tuskL: 1.05, shag: 2.6, trunk: 0.78, topknot: false, legW: 4.5 , hs: 1.2 }),
+  mammuthus: N('elephant', ['#7a4e2a', '#8e6a44', '#4a3020'], { fur: 'woolly', L: 27, hipH: 34, shH: 44, hump: 3.5, depth: 21, dome: 1.3, headY: -3.5, ear: 0.62, tusk: 'mammoth', tuskL: 0.86, shag: 9, trunk: 0.94 , hs: 1.25}),
+  mammut: N('elephant', ['#6a5440', '#86705a', '#463628'], { fur: 'woolly', L: 33, hipH: 32, shH: 34, depth: 20, dome: 0.78, ear: 0.85, tusk: 'mastodon', tuskL: 0.84, shag: 2.6, trunk: 0.78, topknot: false, legW: 4.5 , hs: 1.2 }),
   palaeoloxodon: N('elephant', ['#8c8678', '#a39c8c', '#5e584e'], { fur: 'none', L: 26, hipH: 40, shH: 45, depth: 21, dome: 1.12, twinDome: true, headY: -2, ear: 1.3, tusk: 'straight', tuskL: 1.08, trunk: 1.02, legW: 4.2 , hs: 1.1 }),
   deinotherium: N('elephant', ['#7e7468', '#9a9084', '#544c44'], { fur: 'none', L: 27, hipH: 40, shH: 44, depth: 20, dome: 0.74, ear: 1.1, tusk: 'down', tuskL: 1, trunk: 0.92, legW: 4.1 , hs: 1.08 }),
   platybelodon: N('elephant', ['#84786a', '#a09484', '#584e44'], { fur: 'none', L: 31, hipH: 33, shH: 35, depth: 20, dome: 0.8, ear: 1.0, tusk: 'short', tuskL: 0.9, shovel: true, trunkPts: [[9.4, -0.6, 3.6], [14, 5, 3.3], [20, 10.6, 2.8], [27, 13.6, 2.2], [30, 16.4, 1.6]], trunk: 1 , hs: 1.12 }),
@@ -169,7 +171,7 @@ Object.assign(SPEC, {
   // cats
   smilodon: N('beast', ['#b48a50', '#ead8b2', '#6a4a28'], { head: 'cat', hs: 1.16, sabre: 8.6, L: 27, hipH: 30, shH: 35, depth: 14.5, belly: 11.5, legW: 3.5, foreK: 1.28, neck: 8.5, neckA: 0.42, neckW: 6, tail: 'short', tailL: 0.9, pat: 'spots', claws: 0.6, iris: '#b8c048' }),
   homotherium: N('beast', ['#a48c64', '#e2d4b4', '#5e4c34'], { head: 'lion', hs: 1.02, sabre: 4.4, sabreW: 1.35, L: 26, hipH: 30, shH: 37, depth: 14, belly: 10.5, legW: 2.9, foreK: 1.1, neck: 10, neckA: 0.5, neckW: 5.2, tail: 'short', tailL: 1, claws: 0.5, iris: '#c8b048' }),
-  panthera: N('beast', ['#caa878', '#f0e4c8', '#8a6a44'], { head: 'lion', hs: 1.12, fangs: true, L: 31, hipH: 32, shH: 34, depth: 14.5, belly: 11, legW: 3.1, foreK: 1.15, neck: 9, neckA: 0.5, neckW: 6, tail: 'tuft', tailL: 1.2, mane: 'ruff', iris: '#c8a038' }),
+  panthera: N('beast', ['#caa878', '#f0e4c8', '#8a6a44'], { head: 'lion', hs: 1.12, fangs: true, L: 31, hipH: 32, shH: 34, depth: 14.5, belly: 11, legW: 3.1, foreK: 1.15, neck: 9, neckA: 0.5, neckW: 6, tail: 'tuft', tailL: 1.2, iris: '#c8a038' }),
   thylacoleo: N('beast', ['#8e6e48', '#e0ccaa', '#4a3420'], { head: 'cat', hs: 1.12, fangs: true, L: 28, hipH: 27, shH: 29, depth: 14.5, legW: 3.4, foreK: 1.25, neck: 7, neckA: 0.4, neckW: 6, tail: 'long', tailL: 0.9, pat: 'stripes', claws: 1.1 }),
   // bears
   'polar-bear': N('beast', ['#ece6d2', '#fbf8ee', '#cdc4ac'], { head: 'polar', hs: 0.98, nose: '#1c1818', L: 32, hipH: 32, shH: 29.5, sag: -0.6, depth: 17.5, legs: 'planti', legW: 3.9, neck: 12, neckA: 0.28, neckW: 6.2, tail: 'short', tailL: 0.5, claws: 0.8, iris: '#3a2a1c', earK: 0.9 }),
@@ -183,7 +185,7 @@ Object.assign(SPEC, {
   uintatherium: N('beast', ['#6e6052', '#90826e', '#463c32'], { head: 'uinta', horns: 'knobs', sabre: 5.2, fur: 'none', L: 31, hipH: 29, shH: 30, depth: 19.5, legs: 'pillar', legW: 3.6, neck: 6.5, neckA: 0.02, neckW: 7, tail: 'tuft', tailL: 0.7 }),
   chalicotherium: N('beast', ['#7c6448', '#a88c6a', '#4e3c28'], { head: 'horse', hs: 0.92, L: 23, hipH: 26, shH: 40, depth: 16, belly: 14, legs: 'planti', legW: 3, claws: 1.3, neck: 13, neckA: 0.8, neckW: 5, tail: 'short', sag: 0 }),
   diprotodon: N('beast', ['#7c6652', '#a08a74', '#4e3e30'], { head: 'wombat', hs: 1.06, L: 32, hipH: 30, shH: 30, depth: 20.5, legs: 'planti', legW: 3.7, claws: 0.6, neck: 6, neckA: 0.08, neckW: 7.6, tail: 'short', tailL: 0.6, nose: '#3a2a26' }),
-  megatherium: N('beast', ['#7c5e3c', '#9c7e58', '#4c3822'], { head: 'sloth', hs: 1.05, fur: 'woolly', shag: 3, L: 26, hipH: 31, shH: 38, depth: 22, legs: 'planti', legW: 4.7, claws: 2.6, neck: 9.5, neckA: 0.55, neckW: 7, tail: 'thick', tailL: 1, ears: 'none' }),
+  megatherium: N('beast', ['#7c5e3c', '#9c7e58', '#4c3822'], { head: 'sloth', hs: 1.05, fur: 'woolly', shag: 3, L: 19, hipH: 25, shH: 43, depth: 20, legs: 'planti', legW: 4.4, claws: 2.8, neck: 8, neckA: 0.35, neckW: 7, tail: 'thick', tailL: 1, ears: 'none' }),
   gigantopithecus: N('beast', ['#aa5c2a', '#c8814a', '#6a3416'], { head: 'ape', hs: 1.1, face: '#4e403c', fur: 'woolly', shag: 4.5, L: 21, hipH: 26, shH: 39, depth: 19, legs: 'planti', legW: 3.6, foreK: 1.05, claws: 0, neck: 5.5, neckA: 0.5, neckW: 7.4, tail: 'none', earK: 0.8 }),
   castoroides: N('beast', ['#6c4a2e', '#96704a', '#3c2a1a'], { head: 'beaver', hs: 1.05, L: 28, hipH: 21, shH: 18.5, sag: -1.6, depth: 16, legs: 'planti', legW: 2.5, claws: 0.6, neck: 5, neckA: 0.1, neckW: 6.4, tail: 'flat', nose: '#2a1a18' }),
   // hoofed mammals
@@ -230,11 +232,11 @@ Object.assign(SPEC, {
   ornitholestes: N('biped', ['#7c6c4c', '#dcd0ac', '#3e5a6a'], { head: 'slim', hs: 0.84, fea: 1, bulk: 0.7, leg: 26, tail: 48, neck: 12, arm: 1.35, pat: 'bands', gape: 0.06 }),
   // raptors and other feathered dinosaurs
   velociraptor: N('biped', ['#b08c58', '#eee2c2', '#5c3c24'], { head: 'slim', hs: 0.92, fea: 2, sickle: 1, bulk: 0.68, leg: 24, tail: 46, neck: 13, neckA: 0.95, neckW: 0.9, arm: 1.15, pat: 'stripes', gape: 0.1, eyeK: 1.15 }),
-  deinonychus: N('biped', ['#7c5e40', '#e2d2b2', '#2c3c56'], { head: 'slim', hs: 1.02, fea: 2, sickle: 1.3, bulk: 0.86, leg: 26, tail: 46, neck: 13, arm: 1.2, pat: 'bands', gape: 0.12 }),
-  utahraptor: N('biped', ['#5c4c40', '#cfc2ac', '#8a3a22'], { head: 'slim', hs: 1.2, fea: 2, sickle: 1.6, bulk: 1.1, leg: 27, tail: 44, neck: 12, neckW: 1.1, arm: 1.15, pat: 'saddle', gape: 0.12 }),
-  microraptor: N('biped', ['#2c2e3c', '#5c6074', '#1a1c2a'], { head: 'slim', hs: 0.72, fea: 2, wing: 1.7, legWing: 1, tailFan: 1.5, sickle: 0.6, bulk: 0.56, leg: 22, tail: 44, neck: 11, arm: 1.3, gape: 0.04, eyeK: 1.3, iris: '#d85030' }),
-  archaeopteryx: N('biped', ['#3c3c46', '#cac6ba', '#1e1e28'], { head: 'slim', hs: 0.7, fea: 2, wing: 2, tailFan: 1.7, sickle: 0.4, bulk: 0.6, leg: 21, tail: 40, neck: 11, arm: 1.3, gape: 0.04, eyeK: 1.3 }),
-  oviraptor: N('biped', ['#8c6c4c', '#e2d4b4', '#c8522c'], { head: 'parrot', crest: 'casque', fea: 2, wing: 0.9, tailFan: 1.2, bulk: 0.8, leg: 27, tail: 34, neck: 14, neckA: 1.0, neckW: 0.85, arm: 1.1, pat: 'bands' }),
+  deinonychus: N('biped', ['#7c5e40', '#e2d2b2', '#4a3626'], { head: 'slim', hs: 1.02, fea: 2, sickle: 1.3, bulk: 0.86, leg: 26, tail: 46, neck: 13, arm: 1.2, pat: 'bands', gape: 0.12 }),
+  utahraptor: N('biped', ['#5c4c40', '#cfc2ac', '#34281e'], { head: 'slim', hs: 1.2, fea: 2, sickle: 1.6, bulk: 1.1, leg: 27, tail: 44, neck: 12, neckW: 1.1, arm: 1.15, pat: 'saddle', gape: 0.12 }),
+  microraptor: N('biped', ['#34364a', '#6a6e86', '#565c84'], { head: 'slim', hs: 0.72, fea: 2, wing: 1.4, legWing: 1, tailFan: 1.5, sickle: 0.6, bulk: 0.56, leg: 22, tail: 44, neck: 11, arm: 1.3, gape: 0.04, eyeK: 1.3, iris: '#d85030' }),
+  archaeopteryx: N('biped', ['#4e4a54', '#cac6ba', '#77727e'], { head: 'slim', hs: 0.7, fea: 2, wing: 1.5, tailFan: 1.7, sickle: 0.4, bulk: 0.6, leg: 21, tail: 40, neck: 11, arm: 1.3, gape: 0.04, eyeK: 1.3 }),
+  oviraptor: N('biped', ['#8c6c4c', '#e2d4b4', '#b4643a'], { head: 'parrot', crest: 'casque', fea: 2, wing: 0.9, tailFan: 1.2, bulk: 0.8, leg: 27, tail: 34, neck: 14, neckA: 1.0, neckW: 0.85, arm: 1.1, pat: 'bands' }),
   gallimimus: N('biped', ['#8c7c6a', '#e4dcca', '#4c3c30'], { head: 'beak', fea: 1, bulk: 0.86, leg: 33, tail: 42, neck: 21, neckA: 1.08, neckW: 0.75, arm: 1.2, handClaw: 0.8, eyeK: 1.2, pat: 'countershade' }),
   struthiomimus: N('biped', ['#7a6450', '#e0d2bc', '#3a2c22'], { head: 'beak', hs: 0.95, fea: 2, wing: 0.7, tailFan: 0.7, bulk: 0.82, leg: 32, tail: 40, neck: 20, neckA: 1.1, neckW: 0.75, arm: 1.15, handClaw: 0.8, eyeK: 1.2 }),
   therizinosaurus: N('biped', ['#8c7c5c', '#dcd2b2', '#4c5a3a'], { head: 'tiny', hs: 1.25, fea: 1, bulk: 1.5, belly: 11, leg: 28, bodyL: 15, tail: 30, pitch: -5, neck: 27, neckA: 1.12, neckW: 0.8, arm: 1.7, handClaw: 5.2, pat: 'bands' }),
@@ -248,13 +250,13 @@ Object.assign(SPEC, {
   maiasaura: N('biped', ['#8c7c5a', '#dcd2b2', '#5c4a30'], { head: 'duck', hs: 0.98, crest: 'snout', quad: 1, bulk: 1.16, leg: 26, tail: 44, neck: 11, neckA: 0.85, hoofed: true, pat: 'saddle' }),
   pachycephalosaurus: N('biped', ['#7c6c4c', '#d6caaa', '#b08c54'], { head: 'orni', hs: 0.98, crest: 'dome', bulk: 1, leg: 27, tail: 44, neck: 10, neckA: 0.95, neckW: 1.1, arm: 0.7, handClaw: 0.5, fingers: 4, pat: 'stripes' }),
   // sauropods
-  brachiosaurus: N('sauro', ['#7c8c6c', '#cac6a6', '#5a6a4a'], { head: 'brachio', hipH: 26, shH: 36, L: 22, neck: 47, up: 1.08, bend: 0.2, tail: 34, tailDrop: 13, arch: 0, pat: 'mottle' }),
+  brachiosaurus: N('sauro', ['#7c8c6c', '#cac6a6', '#5a6a4a'], { head: 'brachio', hipH: 26, shH: 36, L: 22, neck: 47, up: 1.08, bend: 0.2, tail: 34, tailDrop: 13, arch: 0, pat: 'mottle', hs: 1.15 }),
   camarasaurus: N('sauro', ['#8c7c5a', '#d6ccaa', '#5c4c34'], { head: 'box', hs: 1.2, hipH: 27, shH: 29, neck: 30, up: 0.78, neckW: 1.25, tail: 40, pat: 'bands' }),
-  diplodocus: N('sauro', ['#8c7c5c', '#dacead', '#5a4a30'], { head: 'diplo', hipH: 27, shH: 24, neck: 40, up: 0.32, bend: 0.1, neckW: 0.8, tail: 50, whip: true, bulk: 0.82, tailDrop: 11, pat: 'bands' }),
-  apatosaurus: N('sauro', ['#6c6c64', '#bab6a2', '#44443e'], { head: 'diplo', hipH: 28, shH: 25, neck: 36, up: 0.3, bend: 0.12, neckW: 1.5, tail: 46, whip: true, bulk: 1.12, tailDrop: 9, pat: 'countershade' }),
-  brontosaurus: N('sauro', ['#76704e', '#c8c29c', '#4a4630'], { head: 'diplo', hipH: 28, shH: 25.5, neck: 38, up: 0.44, bend: 0.14, neckW: 1.62, tail: 46, whip: true, bulk: 1.1, tailDrop: 9, pat: 'saddle' }),
-  mamenchisaurus: N('sauro', ['#8a8a5c', '#d8d6ac', '#5a5a38'], { head: 'box', hs: 0.82, hipH: 26, shH: 27, neck: 64, up: 0.62, bend: 0.16, neckW: 0.8, tail: 40, bulk: 0.9, pat: 'stripes' }),
-  argentinosaurus: N('sauro', ['#a08c68', '#dcd0b0', '#6a5a40'], { head: 'box', hs: 0.86, hipH: 30, shH: 31, neck: 44, up: 0.6, tail: 46, bulk: 1.24, pat: 'mottle' }),
+  diplodocus: N('sauro', ['#8c7c5c', '#dacead', '#5a4a30'], { head: 'diplo', hipH: 29, shH: 26, neck: 40, up: 0.32, bend: 0.1, neckW: 0.8, tail: 50, whip: true, bulk: 0.82, tailDrop: 11, pat: 'bands', hs: 1.3 }),
+  apatosaurus: N('sauro', ['#6c6c64', '#bab6a2', '#44443e'], { head: 'diplo', hipH: 31, shH: 28, neck: 34, up: 0.5, bend: 0.12, neckW: 1.28, tail: 42, whip: true, bulk: 1.02, tailDrop: 9, pat: 'countershade', hs: 1.35 }),
+  brontosaurus: N('sauro', ['#76704e', '#c8c29c', '#4a4630'], { head: 'diplo', hipH: 31, shH: 28.5, neck: 35, up: 0.62, bend: 0.14, neckW: 1.36, tail: 42, whip: true, bulk: 1.0, tailDrop: 9, pat: 'saddle', hs: 1.35 }),
+  mamenchisaurus: N('sauro', ['#8a8a5c', '#d8d6ac', '#5a5a38'], { head: 'box', hs: 1.15, hipH: 26, shH: 27, neck: 64, up: 0.62, bend: 0.16, neckW: 0.8, tail: 40, bulk: 0.9, pat: 'stripes' }),
+  argentinosaurus: N('sauro', ['#a08c68', '#dcd0b0', '#6a5a40'], { head: 'box', hs: 1.2, hipH: 30, shH: 31, neck: 44, up: 0.6, tail: 46, bulk: 1.24, pat: 'mottle' }),
   // plates, armour and horns
   stegosaurus: N('plated', ['#647a3a', '#c8c496', '#3a4a1e'], { plates: 9, plateH: 17, plateC: '#c05a30', thago: 11, hipH: 31, shH: 20, pat: 'mottle', tail: 32 }),
   kentrosaurus: N('plated', ['#7c6c4c', '#d2c6a2', '#4c3e28'], { plates: 13, plateH: 8.5, spikesFrom: 0.56, plateC: '#8a5a3a', thago: 12, shoulderSpike: true, hipH: 28, shH: 19, pat: 'bands' }),
@@ -330,3 +332,31 @@ Object.assign(SPEC, {
   postosuchus: N('crawler', ['#7c4c36', '#d6b69a', '#4a2a1c'], { head: 'std', hs: 1.0, scutes: true, L: 27, h: 15, bulk: 1.0, tail: 40, tailDrop: 7, legW: 3, neck: 6, neckA: 0.4, pat: 'bands', gape: 0.12 }),
   desmatosuchus: N('crawler', ['#7c6c4c', '#d2c6a6', '#a89060'], { head: 'tiny', hs: 1.3, scutes: true, shoulderSpikes: true, L: 30, h: 8, bulk: 1.14, tail: 38, legW: 3, neck: 5, neckA: 0.16 }),
 });
+
+// ---------------------------------------------------------------- body-part tags
+// Rows above carry no `tg`. A species keeps the tags it had before; a new species gets tags worked out from its art options.
+// (The roster owns the real tags in the content files; these only keep older tooling running.)
+function deriveTags(s: Spec): string {
+  const t: string[] = [], add = (...a: string[]) => { for (const v of a.join(' ').split(' ')) if (v && !t.includes(v)) t.push(v); }, h = s.head ?? '';
+  switch (s.p) {
+    case 'biped': if (['deep', 'std', 'short', 'long', 'slim'].includes(h || 'std')) add('jaws teeth legs tail claws'); else if (h === 'orni' || h === 'duck') add('beak legs tail herb grind'); else add('beak legs tail claws', h === 'tiny' ? 'herb neck' : '');
+      if (s.fea) add('feathers'); if (s.sickle) add('sickle'); if (s.crest) add('crest'); if ((s.wing ?? 0) >= 1.4) add('wings glides'); break;
+    case 'sauro': add('jaws teeth legs tail neck herb'); break;
+    case 'plated': add('beak legs tail herb armor', s.club ? 'clubtail' : ''); break;
+    case 'horned': add('beak legs tail herb grind horns frill'); break;
+    case 'beast': add('jaws teeth legs', s.tail === 'none' ? '' : 'tail', s.fur === 'none' ? '' : 'fur', ['horse', 'deer', 'bison', 'rhino', 'bronto', 'uinta', 'sloth', 'wombat', 'beaver', 'tapir', 'ape'].includes(h) ? 'herb grind' : 'claws');
+      if (s.horns || s.antlers) add('horns'); if (s.sabre) add('sabre'); if (s.tusklets) add('tusks'); if (h === 'wolf') add('canid'); break;
+    case 'elephant': add('jaws legs tail herb grind tusks', s.fur === 'woolly' ? 'fur' : ''); break;
+    case 'kangaroo': add('jaws teeth legs tail claws fur herb'); break;
+    case 'glyptodont': add('jaws teeth legs tail herb grind shell armor', s.club ? 'clubtail' : ''); break;
+    case 'snake': add('jaws teeth tail'); break;
+    case 'croc': add('jaws teeth legs tail claws armor swims'); break;
+    case 'ptero': add(s.teeth ? 'jaws teeth' : 'beak', 'wings flies', s.tail === 'vane' ? 'tail' : ''); break;
+    case 'sea': add('jaws teeth swims tail', s.legs ? 'legs' : 'flippers', (s.neck ?? 0) > 20 ? 'neck' : ''); break;
+    case 'fowl': add('beak legs feathers', (s.wing ?? 1) > 1.2 ? 'wings flies' : ''); break;
+    case 'shark': add('jaws teeth swims tail'); break;
+    case 'crawler': add('jaws legs tail', h === 'box' || h === 'tiny' ? 'herb' : 'teeth', s.noClaws || s.fins ? '' : 'claws', s.skin === 'smooth' ? 'skin' : '', s.finTail ? 'swims' : '', s.sabre ? 'sabre' : '', s.tusks ? 'beak tusks' : '', s.scutes || s.knobs ? 'armor' : ''); break;
+  }
+  return t.join(' ');
+}
+for (const [id, s] of Object.entries(SPEC)) if (!s.tg) s.tg = OLD_TG[id] || deriveTags(s);
