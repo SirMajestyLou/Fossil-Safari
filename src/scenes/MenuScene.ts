@@ -137,7 +137,7 @@ export class MenuScene extends Phaser.Scene {
       if (tab === 0) {
         this.keep(tablet(this, 2, 21, 92, 88, 0xdfe9c9)); const im = this.keep(this.add.image(48, 96, ...crTex(c.species, st)).setOrigin(0.5, 1).setDepth(105)); im.setScale(Math.min(1, 80 / im.width, 58 / im.height));
         this.keep(label(this, 48, 96.5, c.nickname ? def.commonName : fits(sciName(def), 86) ? sciName(def) : def.genus, { size: 6.5, min: 6, align: 'center', w: 86, depth: 106 })).setAlpha(0.8);
-        def.types.forEach((t, i) => this.keep(typeBadge(this, 7 + i * 33, 25, t, 110)));
+        def.types.forEach((t, i) => this.keep(typeBadge(this, 5 + i * 43, 25, t, 110, 41)));
         this.keep(tablet(this, 96, 21, 142, 88));
         const stats: [string, string][] = [['Vitality', 'hp'], ['Attack', 'atk'], ['Defense', 'def'], ['Instinct', 'ins'], ['Resilience', 'res'], ['Speed', 'spd']];
         stats.forEach(([n, k], i) => { const y = 25 + i * 11; this.keep(label(this, 102, y, n, { size: 8, w: 60 })); const v = k === 'hp' ? `${c.hp}/${maxHp(C, c)}` : String(calcStat(C, def, c.level, k as any)); this.keep(label(this, 232, y, v, { size: 8, weight: 900, align: 'right', w: 50 }));
@@ -151,7 +151,7 @@ export class MenuScene extends Phaser.Scene {
       } else {
         this.keep(tablet(this, 2, 21, 236, 138));
         c.moves.forEach((m, i) => { const d = C.moves[m.id]; const y = 25 + i * 33.4;
-          this.keep(label(this, 8, y, d.name, { size: 8.5, weight: 900, w: 78 })); this.keep(typeBadge(this, 88, y + 0.5, d.type, 110, 30));
+          this.keep(label(this, 8, y, d.name, { size: 8.5, weight: 900, w: 72 })); this.keep(typeBadge(this, 82, y + 0.5, d.type, 110, 41));
           this.keep(label(this, 232, y + 0.8, `${d.category}${d.category !== 'Display' ? `  Pow ${d.power}` : ''}  Acc ${d.accuracy}  SP ${m.sp}/${d.stamina}`, { size: 7, min: 6, w: 110, align: 'right' })).setAlpha(0.85);
           this.keep(label(this, 8, y + 11, d.note, { size: 7, min: 6, w: 224, lines: 2, h: 19 })).setAlpha(0.75); });
       }
@@ -187,7 +187,7 @@ export class MenuScene extends Phaser.Scene {
       this.backdrop(`#${String(d.number).padStart(3, '0')}`, '', 70); const lived = livedText(d);
       if (tab === 0) {
         this.keep(tablet(this, 2, 21, 92, 92, 0xcfe3e8)); const im = this.keep(this.add.image(48, 110, ...crTex(id, d.stages.length - 1)).setOrigin(0.5, 1).setDepth(105)); im.setScale(Math.min(1, 84 / im.width, 70 / im.height));
-        d.types.forEach((t, i) => this.keep(typeBadge(this, 7 + i * 33, 25, t, 110)));
+        d.types.forEach((t, i) => this.keep(typeBadge(this, 5 + i * 43, 25, t, 110, 41)));
         if (d.contested) { this.keep(tablet(this, 37, 37, 54, 11, 0xc2392b, 106)); this.keep(label(this, 64, 38.5, 'CONTESTED', { size: 6.5, weight: 900, color: 0xffffff, align: 'center', w: 50, depth: 107 })); }
         this.keep(tablet(this, 96, 21, 142, 92));
         // everyday name large, scientific name smaller underneath
@@ -221,14 +221,17 @@ export class MenuScene extends Phaser.Scene {
         for (const l of d.learnset) {
                     const m = C.moves[l.move]; const [tag, col] = EVIDENCE[m.evidence] ?? ['', INK];
           this.keep(label(this, 7, y, `Lv ${l.level}`, { size: 7, w: 24 })).setAlpha(0.7);
-          this.keep(label(this, 32, y, m.name, { size: 7.5, weight: 900, w: 100 }));
-          this.keep(typeBadge(this, 134, y + 0.2, m.type, 110, 28));
+          this.keep(label(this, 32, y, m.name, { size: 7.5, weight: 900, w: 92 }));
+          this.keep(typeBadge(this, 126, y + 0.2, m.type, 110, 41));
           this.keep(label(this, 233, y, tag, { size: 6.5, weight: 900, color: col, align: 'right', w: 66 })); y += step;
         }
       } else {
         this.keep(tablet(this, 0, 21, W, 139)); let y = 25;
         const ids = [...new Set([...d.sourceIds, ...d.learnset.flatMap(l => C.moves[l.move].sourceIds)])];
-        for (const s of ids) { if (y > 140) break; const t = this.keep(label(this, 7, y, C.sources[s] ?? s, { size: 7, w: 226, lines: 3, h: 28 })); y += t.height + 3; }
+        // every citation in full; the type shrinks a step when an animal has many, and anything still left over is counted on the last line
+        const size = ids.length > 4 ? 6 : ids.length > 3 ? 6.5 : 7; let shown = 0;
+        for (const s of ids) { const t = label(this, 7, y, C.sources[s] ?? s, { size, min: 6, w: 226, lines: 5, h: 46 }); if (y + t.height > (shown < ids.length - 1 ? 148 : 157)) { t.destroy(); break; } this.keep(t); y += t.height + 2.5; shown++; }
+        if (shown < ids.length) this.keep(label(this, 7, 149.5, `and ${ids.length - shown} more in the game's source list`, { size: 6.5, w: 226 })).setAlpha(0.7);
       }
       const v = await runMenu(this, ['Info', 'Notes', 'Moves', 'Sources'].map((t, i) => ({ label: t, value: i })), { x: 74, y: 1, w: 164, cols: 4, rowH: 17, start: tab, depth: 210, frame: false, grid: true, light: true, size: 8 });
       if (v == null) return; tab = v;

@@ -80,7 +80,7 @@ export function buildWorld({ creatures, enc, trainers, dialogue, errors, facts }
     // ----- the Trial Warden: the strongest of the trail, the ace at the trial level -----
     const W = WARDENS[t.n], wid = wardenId(t.n), wname = `${t.wardenTitle} ${t.warden}`, fill = (s: string) => s.replace(/\{seal\}/g, t.seal);
     const team = pool.slice(-Math.min(t.team, pool.length));
-    trainers.trainers.push({ id: wid, name: t.warden, title: t.wardenTitle, sprite: 'warden', reward: 500 * t.n, bg: 'battle-trial', seal: t.n, rewardItem: W.reward[0], rewardCount: W.reward[1],
+    trainers.trainers.push({ id: wid, name: t.warden, title: t.wardenTitle, sprite: t.n === 12 ? 'professor' : 'warden', reward: 500 * t.n, bg: 'battle-trial', seal: t.n, rewardItem: W.reward[0], rewardCount: W.reward[1],
       party: team.map((c, k) => ({ species: c.id, level: Math.max(2, t.level - WARDEN_EASE[t.n - 1] - Math.min(3, team.length - 1 - k)) })), intro: `${wid}-intro`, defeat: `${wid}-lose`, victory: `${wid}-win` });
     S[`${wid}-intro`] = W.pre.map(l => say(l, wname)); S[`${wid}-lose`] = W.lose.map(l => say(fill(l), wname)); S[`${wid}-win`] = [say(W.win, wname)];
     S[`${wid}-after`] = [say(W.after, wname), say(W.fact, wname)];

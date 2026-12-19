@@ -86,6 +86,8 @@ export const ROSTER_SOURCES: Record<string, string> = {
   'stovall-1966': 'Stovall, J. W., Price, L. I. & Romer, A. S. (1966). The postcranial skeleton of the giant Permian pelycosaur Cotylorhynchus romeri. Bulletin of the Museum of Comparative Zoology 135, 1-30.',
   'schwimmer-2002': 'Schwimmer, D. R. (2002). King of the Crocodylians: The Paleobiology of Deinosuchus. Indiana University Press.',
   'tapanila-2020': 'Tapanila, L., Pruitt, J., Wilga, C. D. & Pradel, A. (2020). Saws, scissors, and sharks: Late Paleozoic experimentation with symphyseal dentition. The Anatomical Record 303, 363-376.',
+  'conrad-2018': 'Conrad, J. L. (2018). A new lizard (Squamata) was the last meal of Compsognathus (Theropoda: Dinosauria) and is a holotype in a holotype. Zoological Journal of the Linnean Society 183, 584-634.',
+  'paterson-2020': 'Paterson, J. R., Edgecombe, G. D. & Garcia-Bellido, D. C. (2020). Disparate compound eyes of Cambrian radiodonts reveal their developmental growth mode and diverse visual ecology. Science Advances 6, eabc6721.',
   'klug-2010': 'Klug, C. et al. (2010). The Devonian nekton revolution. Lethaia 43, 465-477.',
   'farina-2013': 'Fariña, R. A., Vizcaíno, S. F. & De Iuliis, G. (2013). Megafauna: Giant Beasts of Pleistocene South America. Indiana University Press.',
   'schaal-ziegler-1992': 'Schaal, S. & Ziegler, W. (eds) (1992). Messel: An Insight into the History of Life and of the Earth. Clarendon Press.',

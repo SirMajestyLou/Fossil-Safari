@@ -50,7 +50,7 @@ export function validateContent(dir: string): Problem[] {
     for (const l of c.learnset) if (!moves.has(l.move)) p(f, `learnset move ${l.move} does not exist`);
     for (let i = 1; i < c.stages.length; i++) if (c.stages[i].minLevel <= c.stages[i - 1].minLevel) p(f, 'growth stage levels must increase');
     if (c.stages[0].minLevel !== 1) p(f, 'first growth stage must start at level 1');
-    if (!/^about /.test(c.length) || !/^about /.test(c.mass)) p(f, 'length and mass must start with "about"');
+    if (!/\b(about|unknown|maybe)\b/.test(c.length) || !/\b(about|unknown|maybe)\b/.test(c.mass)) p(f, 'length and mass are estimates and must say "about" (or "unknown")');
     if (c.maRange[0] < c.maRange[1]) p(f, 'maRange must be [older, younger]');
   }
   if (nums.size && (Math.min(...nums) !== 1 || Math.max(...nums) !== nums.size)) p('creatures.json', 'journal numbers must run from 1 with no gaps');

@@ -147,7 +147,7 @@ describe('roster of 150 real animals', () => {
       expect(c.commonName.trim().length, c.id).toBeGreaterThan(2); expect(c.genus, c.id).toMatch(/^[A-Z][a-z]+$/); expect(c.epoch.length, c.id).toBeGreaterThan(3);
       expect([1, 2], c.id).toContain(c.tier); expect(['land', 'water', 'air', 'shore'], c.id).toContain(c.habitat); expect(c.tags.length, c.id).toBeGreaterThan(0);
       expect(c.nameMeaning.length, c.id).toBeGreaterThan(2); expect(c.fact.length, c.id).toBeGreaterThan(20); expect(c.sourceIds.length, c.id).toBeGreaterThan(0);
-      expect(c.length, c.id).toMatch(/^about /); expect(c.mass, c.id).toMatch(/^about /);
+      expect(c.length, c.id).toMatch(/\b(about|unknown|maybe)\b/); expect(c.mass, c.id).toMatch(/\b(about|unknown|maybe)\b/);
     }
     expect(nameOf(C, createCreature(C, 'mammuthus', 5, makeRng(1)))).toBe('Woolly Mammoth');
     expect(nameOf(C, { ...createCreature(C, 'otodus', 5, makeRng(1)), nickname: 'Meg' })).toBe('Meg');
