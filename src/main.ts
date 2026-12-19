@@ -1,6 +1,9 @@
 import Phaser from 'phaser';
 import { Input, buildTouchPad } from './input';
-import { G } from './state';
+import { G, healParty, spawn } from './state';
+import { C } from './core/content';
+import { TRIALS, FERRY_NEEDS } from './world/story';
+import { ISLANDS } from './world/islands';
 import { BootScene } from './scenes/BootScene';
 import { TitleScene } from './scenes/TitleScene';
 import { NewGameScene } from './scenes/NewGameScene';
@@ -46,4 +49,4 @@ game.events.once(Phaser.Core.Events.READY, () => { layout(); document.getElement
 if ('serviceWorker' in navigator && import.meta.env.PROD && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 // Right-click anywhere on the game is Back (the same as Esc), so the mouse alone can leave any menu.
 document.getElementById('game')!.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse' && e.button === 2) { e.preventDefault(); Input.tap('back'); } });
-(window as any).__fossil = { game, G, menus: ActiveMenus };
+(window as any).__fossil = { game, G, menus: ActiveMenus, C, story: { TRIALS, FERRY_NEEDS, ISLANDS }, healParty, spawn }; // test hooks for the automated story run

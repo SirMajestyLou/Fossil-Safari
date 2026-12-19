@@ -96,11 +96,11 @@ for (const [a, b] of [['morrison-trail', 'marrow-coast'], ['isle-lancebank', 'is
 // ---------------- Trial Halls: one template, dressed with the soil and rocks of its era ----------------
 function trialHall(n: number) {
   const t = TRIALS[n - 1], B = trails[t.trail], T = THEMES[B.spec.theme], W = WARDENS[n];
-  const m = new MapB(t.hall, 14, 12, { title: `${t.place} Trial Hall`, music: 'trial', indoor: true, battleBg: T.bg, trial: n, spawnX: 6, spawnY: 10 }, 'floor-stone');
-  m.rect(0, 0, 14, 2, 'wall'); m.set(3, 0, 'wall-window'); m.set(10, 0, 'wall-window');
+  const m = new MapB(t.hall, 14, 12, { title: `${t.place} Trial Hall`, music: 'trial', indoor: true, battleBg: T.bg, trial: n, spawnX: 6, spawnY: 10 }, 'hall-floor');
+  m.rect(0, 0, 14, 2, 'hall-wall'); m.set(3, 0, 'hall-window'); m.set(10, 0, 'hall-window'); m.set(6, 0, 'hall-window'); m.set(7, 0, 'hall-window');
   for (let y = 2; y < 12; y++) for (const x of [0, 13]) { m.set(x, y, T.soil[y % T.soil.length]); m.coll[m.i(x, y)] = 1; if (y % 2 === 0) m.set(x, y, T.rocks[(y / 2) % T.rocks.length], 'decor'); }
   for (let y = 4; y <= 8; y++) for (let x = 3; x <= 10; x++) m.set(x, y, (x + y) % 2 ? 'arena' : 'arena2');
-  for (const [x, y, tile] of [[1, 2, 'flag'], [12, 2, 'flag'], [4, 2, 'banner'], [9, 2, 'banner'], [2, 4, 'statue'], [11, 4, 'statue'], [2, 9, 'torch'], [11, 9, 'torch']] as const) m.set(x, y, tile, 'decor');
+  for (const [x, y, tile] of [[1, 2, 'flag'], [12, 2, 'flag'], [4, 2, 'banner'], [9, 2, 'banner'], [2, 4, 'statue'], [11, 4, 'statue'], [2, 9, 'torch'], [11, 9, 'torch'], [2, 6, 'hall-pool'], [11, 6, 'hall-pool'], [1, 10, 'hall-pool'], [12, 10, 'hall-pool']] as const) m.set(x, y, tile, 'decor');
   m.set(7, 2, 'seal-stone', 'decor'); m.npc('seal-stone', 7, 2, { script: `sealstone-${n}` });
   m.npc('warden', 6, 3, { sprite: n === 12 ? 'professor' : 'warden', dir: 'down', trainer: wardenId(n), script: `${wardenId(n)}-after`, sight: 0 });
   if (n === 12) m.npc('reza', 9, 5, { sprite: 'rival', dir: 'left', script: 'reza-warden', showIfFlag: 'rift-mended' });

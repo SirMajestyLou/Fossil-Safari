@@ -9,10 +9,12 @@ import { Input } from '../input';
 import { crTex, CR_BASE } from '../world/sprites';
 import type { BattleRequest } from './OverworldScene';
 import { ensureFx, castFx, impactFx } from './battleFx';
+import { BG_VARIANTS } from './BootScene';
 
 const STATUS_TAG: Record<string, [string, number]> = { envenomed: ['VEN', 0x7a3a9a], 'spore-sick': ['SPR', 0xa0607a], chilled: ['CHL', 0x7ac0d8], drowsy: ['DRW', 0x8a8a6a], asleep: ['SLP', 0x6a6a8a] };
 
 export class BattleScene extends Phaser.Scene {
+  static lastBg = '';
   constructor() { super('Battle'); }
   b!: Battle; req!: BattleRequest & { onEnd: (r: any) => void }; dlg!: DialogBox;
   foeSpr!: Phaser.GameObjects.Image; plSpr!: Phaser.GameObjects.Image; foePanel!: Phaser.GameObjects.Container; plPanel!: Phaser.GameObjects.Container;
@@ -24,7 +26,10 @@ export class BattleScene extends Phaser.Scene {
     this.b = new Battle(C, { player: G.s.party, foe: req.foe, wild: req.wild, trainerName: req.trainerName, rng: G.rng, bag: G.s.bag });
     Audio.play(req.music ?? (req.wild ? 'battle' : 'trainer'));
     this.add.rectangle(0, 0, W, 160, 0x1c1710).setOrigin(0);
-    ensureFx(this); this.bg = this.add.image(W / 2, 80, this.textures.exists(req.bg) ? req.bg : 'battle-ferns').setDisplaySize(W, 160); this.bg.setData('sx', this.bg.scaleX).setData('sy', this.bg.scaleY); // backdrops are painted at 4x
+    ensureFx(this); const base = this.textures.exists(req.bg) ? req.bg : 'battle-ferns', looks = BG_VARIANTS.filter(v => this.textures.exists(base + v)), hashId = (t: string) => { let h = 7; for (const ch of t) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h; };
+    // a trainer always fights in the same light; wild meetings get a fresh view each time, never the one just seen
+    let look = req.trainerId ? looks[hashId(req.trainerId) % looks.length] : looks[Math.floor(Math.random() * looks.length)]; if (!req.trainerId && looks.length > 1 && base + look === BattleScene.lastBg) look = looks[(looks.indexOf(look) + 1) % looks.length]; BattleScene.lastBg = base + look;
+    this.bg = this.add.image(W / 2, 80, base + look).setDisplaySize(W, 160); this.bg.setData('sx', this.bg.scaleX).setData('sy', this.bg.scaleY); // backdrops are painted at 4x
     this.add.ellipse(176, 64, 74, 14, 0x000000, 0.22).setDepth(4); this.add.ellipse(62, 110, 86, 15, 0x000000, 0.22).setDepth(4);
     this.foeSpr = this.add.image(176, 66, ...crTex(this.b.f.species, stageIndex(C.creatures[this.b.f.species], this.b.f.level))).setOrigin(0.5, 1).setDepth(5).setFlipX(true).setScale(CR_BASE.front);
     this.plSpr = this.add.image(62, 112, '__DEFAULT').setOrigin(0.5, 1).setDepth(6).setVisible(false);

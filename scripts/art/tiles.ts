@@ -17,10 +17,10 @@ export const SINGLES = ['blank', 'ground1', 'ground2', 'ground3', 'path', 'path2
   'shallows', 'shallows2', 'reef', 'reef2', 'mat', 'mat2', 'turf', 'turf2', 'scrub', 'scrub2', 'tuft', 'tuft2', 'flowers', 'flowers2', 'tundra', 'tundra2', 'drift', 'drift2',
   'stromatolite', 'boulder', 'ice-rock', 'tent',
   'gate', 'bridge', 'bridge2', 'cliff', 'cliff2', 'stairs', 'banner', 'statue', 'torch', 'flag', 'seal-stone', 'arena', 'arena2',
-  'chest', 'cannon', 'anchor', 'jolly', 'shells', 'starfish', 'bush', 'bush2', 'sapling', 'bush3', 'thick1', 'thick2', 'frost1', 'frost2', 'bones', 'skull', 'redflower'] as const;
+  'chest', 'cannon', 'anchor', 'jolly', 'shells', 'starfish', 'bush', 'bush2', 'sapling', 'bush3', 'thick1', 'thick2', 'frost1', 'frost2', 'bones', 'skull', 'redflower', 'hall-floor', 'hall-wall', 'hall-window', 'hall-pool'] as const;
 export const COLLIDE = new Set(['water', 'water-n', 'water-s', 'water-w', 'water-e', 'water-nw', 'water-ne', 'water-sw', 'water-se', 'rock', 'cycad', 'fence', 'sign', 'lamp', 'barrel', 'crate', 'log', 'block',
   'wall', 'wall-window', 'counter', 'bookshelf', 'table', 'fossil-display', 'heal-station', 'archive', 'plant-pot', 'hatchling-bench', 'wall-shelf', 'stromatolite', 'boulder', 'ice-rock', 'tent',
-  'gate', 'cliff', 'cliff2', 'banner', 'statue', 'torch', 'flag', 'seal-stone', 'chest', 'cannon', 'anchor', 'jolly', 'bush', 'bush2', 'sapling', 'bush3', 'bones', 'skull']);
+  'gate', 'cliff', 'cliff2', 'banner', 'statue', 'torch', 'flag', 'seal-stone', 'chest', 'cannon', 'anchor', 'jolly', 'bush', 'bush2', 'sapling', 'bush3', 'bones', 'skull', 'hall-wall', 'hall-window', 'hall-pool']);
 // stamps: name -> [w, h, collide mask rows ('#' collide, '.' walk, 'A' above-player/no collide), door cell]
 export const STAMPS: Record<string, { w: number; h: number; mask: string[]; door?: [number, number] }> = {
   // Buildings stand one row taller than their footprint (0.4.0): the extra top row is roof that people walk behind.
@@ -68,10 +68,10 @@ export const FAMILY: Record<string, Fam> = {}; for (const n of SINGLES) { const 
 export const TALL = ['fern', 'fern2', 'turf', 'turf2', 'scrub', 'scrub2', 'tuft', 'tuft2', 'flowers', 'flowers2', 'tundra', 'tundra2', 'drift', 'drift2', 'reef', 'reef2', 'mat', 'mat2'];
 export const WET = ['shallows', 'shallows2', 'marsh', 'marsh2', 'mud'];
 /** Tiles with a see-through background. On the ground layer the game slides the nearest plain ground under them. */
-export const ALPHA = ['blank', 'rock', 'cycad', 'fence', 'sign', 'lamp', 'barrel', 'crate', 'log', 'block', 'stromatolite', 'boulder', 'ice-rock', 'tent', 'gate', 'banner', 'statue', 'torch', 'flag', 'seal-stone', 'chest', 'cannon', 'anchor', 'jolly', 'shells', 'starfish', 'bush', 'bush2', 'sapling', 'bush3', 'bones', 'skull', 'redflower',
+export const ALPHA = ['blank', 'rock', 'cycad', 'fence', 'sign', 'lamp', 'barrel', 'crate', 'log', 'block', 'stromatolite', 'boulder', 'ice-rock', 'tent', 'gate', 'banner', 'statue', 'torch', 'flag', 'seal-stone', 'chest', 'cannon', 'anchor', 'jolly', 'shells', 'starfish', 'bush', 'bush2', 'sapling', 'bush3', 'bones', 'skull', 'redflower', 'hall-pool',
   'table', 'fossil-display', 'heal-station', 'archive', 'plant-pot', 'hatchling-bench', 'rug', 'exit-mat'];
 /** Plain floors that may be used as that underlay. */
-const BASE = new Set<string>([...SINGLES.filter(n => /^(ground|sand|peat|red|snow|shale)\d$|^path2?$/.test(n)), 'floor-wood', 'floor-stone', 'arena', 'arena2']);
+const BASE = new Set<string>([...SINGLES.filter(n => /^(ground|sand|peat|red|snow|shale)\d$|^path2?$/.test(n)), 'floor-wood', 'floor-stone', 'arena', 'arena2', 'hall-floor']);
 
 const SOIL: Record<string, { c: [string, string, string]; f: number; k: number; grain: number; seed: number }> = {
   grass: { c: ['#63a44d', '#77b95b', '#8bc96c'], f: 3, k: 0.8, grain: 0.05, seed: 11 },
@@ -92,7 +92,8 @@ const SOIL: Record<string, { c: [string, string, string]; f: number; k: number; 
   wood: { c: ['#9a6a3e', '#b17c49', '#c48f58'], f: 4, k: 0.5, grain: 0.04, seed: 131 },
   stone: { c: ['#b9ae93', '#cdc3a9', '#ddd5be'], f: 4, k: 0.6, grain: 0.05, seed: 139 },
   cliff: { c: ['#8a3422', '#bd5530', '#e08a52'], f: 3, k: 1.0, grain: 0.06, seed: 149 },
-  arena: { c: ['#a79c86', '#bdb39c', '#d0c7b2'], f: 4, k: 0.6, grain: 0.05, seed: 151 },
+  arena: { c: ['#a9532f', '#c26c40', '#d68654'], f: 4, k: 0.7, grain: 0.06, seed: 151 },
+  hallfloor: { c: ['#d2a878', '#e2bd90', '#efd2aa'], f: 4, k: 0.7, grain: 0.06, seed: 157 },
 };
 const hashN = (s: string) => { let h = 7; for (const ch of s) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h; };
 const grainAt = (x: number, y: number, s: number) => { let h = (x * 374761393 + y * 668265263 + s * 69069) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296 - 0.5; };
@@ -328,9 +329,9 @@ function drawSingle(D: Draw, name: string) {
       for (let i = 0; i < 5; i++) { const x = 2 + r() * 12, y = 2 + r() * 11; line(g, 'rgba(45,30,22,0.45)', 0.22, x, y, x + (r() - 0.5) * 1.4, y + 1.2 + r() * 2); } for (let i = 0; i < 3; i++) { const x = 2 + r() * 11, y = 2.5 + r() * 11; rrect(g, x, y, 1.6 + r() * 1.6, 0.9, 0.3, 'rgba(240,222,198,0.22)'); } return; }
     case 'stairs': { rect(g, 0, 0, 16, 16, '#b9ad96'); for (let i = 0; i < 4; i++) { const y = i * 4; rect(g, 0, y, 16, 2.7, lin(g, 0, y, 0, y + 2.7, 0, '#ddd3bd', 1, '#c5baa2')); rect(g, 0, y + 2.7, 16, 1.3, lin(g, 0, y + 2.7, 0, y + 4, 0, '#8c816c', 1, '#6f6553')); rect(g, 0, y, 16, 0.25, 'rgba(255,250,235,0.6)'); }
       for (const x of [0, 15]) rect(g, x, 0, 1, 16, 'rgba(80,70,55,0.35)'); return; }
-    case 'arena': case 'arena2': { soil(raw, px, py, 'arena', 0); const a2 = name === 'arena2'; g.strokeStyle = 'rgba(90,80,62,0.5)'; g.lineWidth = 0.3; g.strokeRect(0, 0, 16, 16); g.strokeStyle = 'rgba(255,250,235,0.35)'; g.lineWidth = 0.25; g.strokeRect(0.4, 0.4, 15.2, 15.2);
-      if (a2) { polygon(g, 'rgba(217,142,43,0.5)', 8, 2.6, 13.4, 8, 8, 13.4, 2.6, 8); polygon(g, 'rgba(250,232,190,0.55)', 8, 4.6, 11.4, 8, 8, 11.4, 4.6, 8); g.strokeStyle = 'rgba(110,70,20,0.6)'; g.lineWidth = 0.3; g.beginPath(); g.moveTo(8, 2.6); g.lineTo(13.4, 8); g.lineTo(8, 13.4); g.lineTo(2.6, 8); g.closePath(); g.stroke(); }
-      else { line(g, 'rgba(90,80,62,0.4)', 0.25, 8, 0, 8, 16); line(g, 'rgba(90,80,62,0.4)', 0.25, 0, 8, 16, 8); } return; }
+    case 'arena': case 'arena2': { soil(raw, px, py, 'arena', 0); const a2 = name === 'arena2'; g.strokeStyle = 'rgba(80,34,16,0.55)'; g.lineWidth = 0.3; g.strokeRect(0, 0, 16, 16); g.strokeStyle = 'rgba(255,214,170,0.35)'; g.lineWidth = 0.25; g.strokeRect(0.4, 0.4, 15.2, 15.2);
+      if (a2) { polygon(g, '#f1dcae', 8, 2.6, 13.4, 8, 8, 13.4, 2.6, 8); polygon(g, '#1cb0ae', 8, 4.2, 11.8, 8, 8, 11.8, 4.2, 8); polygon(g, '#7fe4d0', 8, 5.6, 10.4, 8, 8, 8.4, 5.6, 8); g.strokeStyle = 'rgba(90,40,16,0.7)'; g.lineWidth = 0.3; g.beginPath(); g.moveTo(8, 2.6); g.lineTo(13.4, 8); g.lineTo(8, 13.4); g.lineTo(2.6, 8); g.closePath(); g.stroke(); }
+      else { line(g, 'rgba(80,34,16,0.4)', 0.25, 8, 0, 8, 16); line(g, 'rgba(80,34,16,0.4)', 0.25, 0, 8, 16, 8); } return; }
     case 'gate': { shadow(g, 8, 15, 8, 1.2, 0.35); for (const x of [0, 12.4]) { const p = rrect(g, x, 1.4, 3.6, 13.6, 0.5, lin(g, x, 0, x + 3.6, 0, 0, '#c9c0ac', 1, '#8a8170'), '#4f483c', 0.3); g.save(); g.clip(p); for (let y = 4; y < 15; y += 3) rect(g, x, y, 3.6, 0.25, 'rgba(60,54,44,0.5)'); g.restore(); rrect(g, x - 0.3, 0.6, 4.2, 1.6, 0.4, '#d8d0bc', '#4f483c', 0.3); }
       const d = rrect(g, 3.6, 3, 8.8, 12, 0.3, lin(g, 0, 3, 0, 15, 0, '#8f5f35', 1, '#63401f'), '#33200f', 0.35); g.save(); g.clip(d); for (let x = 5.8; x < 12; x += 2.2) rect(g, x, 3, 0.22, 12, 'rgba(40,22,8,0.55)'); for (const y of [5, 11.6]) { rect(g, 3.6, y, 8.8, 1.2, '#4a443c'); rect(g, 3.6, y, 8.8, 0.3, '#8f887c'); } g.restore();
       rect(g, 7.85, 3, 0.3, 12, '#2a180a'); ellipse(g, 8, 8.6, 1.5, 1.5, '#3a342c'); ellipse(g, 8, 8.6, 1.1, 1.1, lin(g, 7, 7.5, 9, 9.7, 0, '#f6c66a', 1, '#b9741c')); rect(g, 7.75, 8.1, 0.5, 1.1, '#3a2a12'); return; }
@@ -350,6 +351,17 @@ function drawSingle(D: Draw, name: string) {
       ellipse(g, 8, 6.4, 2.7, 2.7, '#4f483c'); ellipse(g, 8, 6.4, 2.3, 2.3, lin(g, 5.7, 4, 10.3, 8.8, 0, '#ffe08a', 0.5, '#f2a53c', 1, '#b56a16')); ellipse(g, 7.2, 5.5, 0.9, 0.55, 'rgba(255,255,235,0.7)', -0.6); for (let i = 0; i < 3; i++) line(g, 'rgba(70,62,50,0.55)', 0.22, 5.4, 9.8 + i * 0.6, 10.6, 9.8 + i * 0.6); return; }
     // ---- indoors ----
     case 'floor-wood': { soil(raw, px, py, 'wood', 0); for (let i = 0; i < 4; i++) { rect(g, 0, i * 4, 16, 0.22, 'rgba(70,42,18,0.5)'); rect(g, 0, i * 4 + 0.22, 16, 0.2, 'rgba(255,225,170,0.22)'); rect(g, i % 2 ? 5 : 12, i * 4, 0.22, 4, 'rgba(70,42,18,0.45)'); curve(g, 'rgba(90,55,25,0.22)', 0.16, 1, i * 4 + 2, 8, i * 4 + 1.4 + (i % 2), 15, i * 4 + 2.2); } return; }
+    case 'hall-floor': { soil(raw, px, py, 'hallfloor', 0); for (const [x, y, w, h] of [[0, 0, 10, 8], [10, 0, 6, 8], [0, 8, 6, 8], [6, 8, 10, 8]]) { g.strokeStyle = 'rgba(128,74,40,0.6)'; g.lineWidth = 0.3; g.strokeRect(x, y, w, h); g.strokeStyle = 'rgba(255,240,214,0.45)'; g.lineWidth = 0.2; g.strokeRect(x + 0.35, y + 0.35, w - 0.7, h - 0.7); }
+      line(g, 'rgba(128,74,40,0.5)', 0.2, 2, 3, 4.5, 5.2); line(g, 'rgba(128,74,40,0.5)', 0.2, 4.5, 5.2, 4, 7); line(g, 'rgba(128,74,40,0.45)', 0.2, 9, 11, 12, 12.5); line(g, 'rgba(128,74,40,0.45)', 0.2, 12, 12.5, 13, 15); return; }
+    case 'hall-wall': case 'hall-window': { const bands: [number, number, string, string][] = [[0, 2.2, '#e9a36a', '#d98a54'], [2.2, 2.6, '#c9653a', '#b9542f'], [4.8, 1.6, '#f0b885', '#e3a06c'], [6.4, 3, '#bd5530', '#a8452a'], [9.4, 1.4, '#e08a52', '#cf7644'], [10.8, 2, '#9c3c26', '#8a3422']];
+      for (const [y, h, a, b] of bands) { rect(g, 0, y, 16, h, lin(g, 0, y, 0, y + h, 0, a, 1, b)); rect(g, 0, y + h - 0.25, 16, 0.25, 'rgba(60,20,10,0.35)'); rect(g, 0, y, 16, 0.2, 'rgba(255,230,200,0.3)'); }
+      for (const [x, y, w] of [[1, 3, 3], [9, 3.6, 4], [4, 7.4, 5], [12, 8, 3], [2, 11.6, 4], [10, 11.4, 3]]) rect(g, x, y, w, 0.3, 'rgba(70,24,12,0.35)');
+      rect(g, 0, 12.8, 16, 3.2, lin(g, 0, 12.8, 0, 16, 0, '#f1dcae', 1, '#c9a66e')); rect(g, 0, 12.8, 16, 0.4, '#fff1cc'); rect(g, 0, 15.5, 16, 0.5, '#6b4424');
+      for (let x = 0; x < 16; x += 4) { polygon(g, '#1cb0ae', x + 2, 13.5, x + 3.3, 14.5, x + 2, 15.3, x + 0.7, 14.5); polygon(g, '#7fe4d0', x + 2, 13.9, x + 2.7, 14.5, x + 2, 14.7, x + 1.3, 14.5); }
+      if (name === 'hall-window') { rrect(g, 3.6, 1.4, 8.8, 9.6, 4.2, '#5b2a18'); rrect(g, 4.3, 2.1, 7.4, 8.9, 3.6, lin(g, 0, 2, 0, 11, 0, '#bff3ea', 1, '#3fc4bc')); line(g, '#5b2a18', 0.4, 8, 2.1, 8, 11); line(g, '#5b2a18', 0.4, 4.3, 6.4, 11.7, 6.4); line(g, 'rgba(255,255,255,0.7)', 0.4, 5.4, 4.2, 6.8, 3); }
+      return; }
+    case 'hall-pool': { shadow(g, 8, 9, 7.6, 5.6, 0.25); ellipse(g, 8, 8.4, 7.4, 5.4, lin(g, 0, 3, 0, 14, 0, '#fff1cc', 1, '#c9a66e')); ellipse(g, 8, 8.4, 6.2, 4.3, '#0f8fa0'); ellipse(g, 8, 8.7, 5.6, 3.7, rad(g, 8, 8.7, 5.6, 0, '#b4f2e0', 0.6, '#4fd0c0', 1, '#1cb0ae'));
+      line(g, 'rgba(255,255,255,0.8)', 0.35, 5, 7.4, 7.4, 6.8); line(g, 'rgba(255,255,255,0.6)', 0.3, 8.6, 10, 10.6, 9.6); return; }
     case 'floor-stone': { soil(raw, px, py, 'stone', 0); for (const [x, y, w, h] of [[0, 0, 16, 8], [0, 8, 8, 8], [8, 8, 8, 8]]) { g.strokeStyle = 'rgba(120,108,84,0.55)'; g.lineWidth = 0.3; g.strokeRect(x, y, w, h); g.strokeStyle = 'rgba(255,250,235,0.4)'; g.lineWidth = 0.2; g.strokeRect(x + 0.35, y + 0.35, w - 0.7, h - 0.7); } return; }
     case 'wall': wall(g); return;
     case 'wall-window': wall(g); window1(g, 3.2, 1.8, 9.6, 6.6); return;

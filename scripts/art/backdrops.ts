@@ -34,7 +34,30 @@ function ground(g: Ctx, far: string, near: string, darkC: string, lightC: string
   for (let i = 0; i < 220; i++) { const t = r() ** 1.3, y = y0 + 1 + t * (H - y0 - 2), x = r() * W; ellipse(g, x, y, 0.3 + t * 0.9, 0.15 + t * 0.4, rgba(i % 2 ? darkC : lightC, 0.35)); }
   rect(g, 0, y0, W, 5, lin(g, 0, y0, 0, y0 + 5, 0, rgba(far, 0.9), 1, rgba(far, 0))); // haze at the horizon
 }
-function pool(g: Ctx, x: number, y: number, rx: number, ry: number, col = '#5fa3b8') { ellipse(g, x, y + ry * 0.12, rx * 1.05, ry * 1.1, 'rgba(40,30,20,0.25)'); ellipse(g, x, y, rx, ry, lin(g, 0, y - ry, 0, y + ry, 0, lt(col, 0.45), 1, dk(col, 0.2))); curve(g, 'rgba(255,255,255,0.6)', 0.3, x - rx * 0.6, y - ry * 0.2, x - rx * 0.1, y - ry * 0.55, x + rx * 0.4, y - ry * 0.3); }
+/** 0.10.0: hot-spring pools in the style of the player's reference: turquoise water stepped down over cream mineral terraces. */
+function pool(g: Ctx, x: number, y: number, rx: number, ry: number, _col = '#5fa3b8') {
+  ellipse(g, x, y + ry * 0.3, rx * 1.16, ry * 1.5, 'rgba(60,30,14,0.28)');
+  for (const [k, c] of [[1.14, '#e9d7a2'], [1.06, '#f6ecc4'], [1, '#1fb0aa']] as const) ellipse(g, x, y + (k - 1) * ry * 1.6, rx * k, ry * k, c);
+  ellipse(g, x, y, rx * 0.96, ry * 0.9, lin(g, 0, y - ry, 0, y + ry, 0, '#7fe6d2', 0.5, '#2bbcb4', 1, '#0f8a98'));
+  g.save(); g.beginPath(); g.ellipse(x, y, rx * 0.96, ry * 0.9, 0, 0, TAU); g.clip(); const r = rng(Math.round(x * 7 + y));
+  for (let i = 0; i < 7; i++) { const px = x + (r() - 0.5) * rx * 1.6, py = y + (r() - 0.5) * ry * 1.3, w = rx * (0.1 + r() * 0.12); ellipse(g, px, py, w, w * 0.32, 'rgba(190,246,226,0.42)'); g.strokeStyle = 'rgba(250,244,200,0.6)'; g.lineWidth = 0.16; g.beginPath(); g.ellipse(px, py, w, w * 0.32, 0, 0, TAU); g.stroke(); }
+  g.restore(); curve(g, 'rgba(255,255,255,0.7)', 0.3, x - rx * 0.6, y - ry * 0.2, x - rx * 0.1, y - ry * 0.55, x + rx * 0.4, y - ry * 0.3);
+  for (const dx of [-0.5, 0.35]) ellipse(g, x + dx * rx, y - ry * 1.5, rx * 0.16, ry * 1.2, rad(g, x + dx * rx, y - ry * 1.5, rx * 0.16, 0, 'rgba(255,255,255,0.3)', 1, 'rgba(255,255,255,0)')); // steam
+}
+/** Flat-topped buttes of banded rock on the horizon. */
+function mesas(g: Ctx, cols: [string, string, string], seed: number, base = HOR + 3) {
+  const r = rng(seed);
+  for (let x = -10 + r() * 20; x < W + 20; ) { const w = 22 + r() * 38, h = 12 + r() * 20, p = new Path2D(); p.moveTo(x - 3, base); p.lineTo(x + 2, base - h * 0.55); p.lineTo(x + 4, base - h); p.lineTo(x + w - 5, base - h - r() * 2); p.lineTo(x + w - 2, base - h * 0.5); p.lineTo(x + w + 4, base); p.closePath();
+    g.fillStyle = lin(g, x, 0, x + w, 0, 0, lt(cols[1], 0.2), 0.6, cols[1], 1, dk(cols[0], 0.2)); g.fill(p); g.save(); g.clip(p);
+    for (let y = base - h, k = 0; y < base; y += 2.2 + r() * 1.6, k++) rect(g, x - 4, y, w + 10, 0.9 + r() * 0.9, rgba(k % 3 === 0 ? cols[2] : k % 3 === 1 ? cols[0] : lt(cols[2], 0.4), 0.55));
+    for (let i = 0; i < 5; i++) { const cx = x + 4 + r() * (w - 8); line(g, rgba(dk(cols[0], 0.5), 0.5), 0.3, cx, base - h + r() * 4, cx + (r() - 0.5) * 2, base); } rect(g, x - 4, base - 5, w + 10, 5, lin(g, 0, base - 5, 0, base, 0, 'rgba(255,255,255,0)', 1, 'rgba(255,240,220,0.35)')); g.restore();
+    x += w + 8 + r() * 46; }
+}
+function ribs(g: Ctx, x: number, y: number, s: number) { g.save(); g.translate(x, y); g.scale(s, s); shadow(g, 6, 0.6, 16, 1.6, 0.3); const B = '#efe6cc', D = '#8a7a5c';
+  for (let i = 0; i < 7; i++) { const rx = i * 3 - 6, h = 9 - Math.abs(i - 3) * 1.3; curve(g, D, 1.1, rx, 0, rx - 2.4, -h, rx + 1.6, -h * 0.94); curve(g, B, 0.7, rx, 0, rx - 2.4, -h, rx + 1.6, -h * 0.94); }
+  curve(g, D, 1.4, -10, 0.4, 4, -1.4, 20, 0.6); curve(g, B, 0.95, -10, 0.4, 4, -1.4, 20, 0.6);
+  const p = new Path2D(); p.moveTo(-22, 0.6); p.bezierCurveTo(-22, -4, -16, -5.4, -11, -3.6); p.lineTo(-10, -0.4); p.bezierCurveTo(-14, 1.4, -20, 2, -22, 0.6); p.closePath(); form(g, p, B, [-22, -5.4, 12, 7], { lw: 0.3 }); ellipse(g, -13.6, -2.6, 1, 0.8, '#3a2a1c'); for (let i = 0; i < 4; i++) polygon(g, '#fbf6e4', -20.6 + i * 2, 0.6, -19.8 + i * 2, 0.6, -20.2 + i * 2, 2); g.restore(); }
+function pool_old(g: Ctx, x: number, y: number, rx: number, ry: number, col = '#5fa3b8') { ellipse(g, x, y + ry * 0.12, rx * 1.05, ry * 1.1, 'rgba(40,30,20,0.25)'); ellipse(g, x, y, rx, ry, lin(g, 0, y - ry, 0, y + ry, 0, lt(col, 0.45), 1, dk(col, 0.2))); curve(g, 'rgba(255,255,255,0.6)', 0.3, x - rx * 0.6, y - ry * 0.2, x - rx * 0.1, y - ry * 0.55, x + rx * 0.4, y - ry * 0.3); }
 /** The two platforms the creatures stand on: foe upper right, yours lower left. */
 function platforms(g: Ctx, rim: string, top: string, light: string, deco?: (x: number, y: number, s: number, r: () => number) => void, seed = 5) {
   const r = rng(seed);
@@ -44,6 +67,7 @@ function platforms(g: Ctx, rim: string, top: string, light: string, deco?: (x: n
     ellipse(g, x, y, rx, ry * 0.86, lin(g, x - rx, y - ry, x + rx * 0.5, y + ry, 0, light, 0.5, top, 1, mix(top, rim, 0.45)));
     g.save(); g.beginPath(); g.ellipse(x, y, rx, ry * 0.86, 0, 0, TAU); g.clip();
     for (let i = 0; i < 26; i++) { const a = r() * TAU, d = Math.sqrt(r()); ellipse(g, x + Math.cos(a) * rx * d, y + Math.sin(a) * ry * 0.8 * d, 1.5 + r() * 4, 0.4 + r() * 0.8, rgba(i % 2 ? dk(top, 0.3) : lt(light, 0.3), 0.22)); }
+    for (let i = 0; i < 9; i++) { const a = r() * TAU, d = 0.25 + r() * 0.7; let cx = x + Math.cos(a) * rx * d, cy = y + Math.sin(a) * ry * 0.8 * d; g.strokeStyle = rgba(dk(rim, 0.35), 0.5); g.lineWidth = 0.28; g.beginPath(); g.moveTo(cx, cy); for (let k = 0; k < 3; k++) { cx += (r() - 0.5) * rx * 0.3; cy += (r() - 0.3) * ry * 0.3; g.lineTo(cx, cy); } g.stroke(); }
     g.restore(); g.strokeStyle = rgba(lt(light, 0.5), 0.6); g.lineWidth = 0.4; g.beginPath(); g.ellipse(x, y, rx - 0.6, ry * 0.86 - 0.4, 0, Math.PI * 1.02, Math.PI * 1.75); g.stroke();
     if (deco) for (const [dx, k] of [[-0.93, 1], [0.95, 0.9], [-0.7, 0.6], [0.72, 0.55]]) deco(x + dx * rx, y + ry * (0.3 + (1 - Math.abs(dx)) * 1.2), (ry / 10) * k, r);
   }
@@ -97,46 +121,71 @@ const T: Record<string, Theme> = {
   mammoth: { sky: ['#7f9fc0', '#b6cbdc', '#f0f4f4'], sun: [190, 20, 4, '#ffffff'], clouds: ['#ffffff', '#c4d2de'], ridges: [], far: ['spruce'], near: ['spruce'], haze: '#dde8f0', ground: ['#f6f8f8', '#cdd8e0', '#a9b9c8', '#ffffff'], plat: ['#8f9aa6', '#dfe7ec', '#ffffff'], fg: ['tussock', 'tussock'], skip: 0.5,
     mid: g => { for (const [seed, y, amp, c] of [[3, 46, 22, '#b9c9da'], [7, 52, 14, '#cfdbe6']] as const) { const p = ridge(g, y, amp, c, seed, 22, 1); g.save(); g.clip(p); const r = rng(seed); for (let x = -5; x < W + 22; x += 22) { const py = y - r() * amp; polygon(g, '#ffffff', x - 7, py + 7, x, py - 0.5, x + 7, py + 7, x + 3, py + 5, x, py + 8, x - 3, py + 5); } rect(g, 0, 20, W, 44, lin(g, 0, 20, W, 44, 0, 'rgba(255,255,255,0.25)', 1, 'rgba(60,80,120,0.12)')); g.restore(); } } },
 };
-function scene(key: string): Canvas {
-  const t = T[key], { c, g } = unitCanvas(W, H);
-  sky(g, t.sky); if (t.sun) sun(g, t.sun[0], t.sun[1], t.sun[2], t.sun[3]);
-  if (t.clouds) for (const [x, y, s] of [[40, 15, 1.1], [118, 24, 0.75], [176, 10, 0.6], [224, 30, 0.8]]) cloud(g, x, y, s, t.clouds[0], t.clouds[1]);
+/** 0.10.0: six looks for every place, so the same fight never has the same view twice in a row. */
+export const BG_VARIANTS = ['', '-dusk', '-night', '-canyon', '-storm', '-dawn'] as const;
+const MESA: Record<string, [string, string, string]> = { mammoth: ['#7f93aa', '#aabccd', '#e4eef4'], cambria: ['#1a5560', '#2c8088', '#6fc0b4'], coalmire: ['#4a3a26', '#7a5a34', '#a8884e'], default: ['#8a3422', '#bd5530', '#e89a5e'] };
+function scene(key: string, vi = 0): Canvas {
+  const t = T[key], { c, g } = unitCanvas(W, H), v = BG_VARIANTS[vi], sea = key === 'cambria', so = vi * 101, flip = vi % 2 === 1;
+  const skyC = sea ? t.sky : v === '-dusk' ? ['#34285e', '#b9587c', '#f7a85e', '#fde2a0'] : v === '-night' ? ['#070d26', '#142450', '#33527c'] : v === '-storm' ? ['#3c4452', '#6a7482', '#a9b0b4'] : v === '-dawn' ? ['#5f7fb4', '#e8a6b4', '#fde6c4'] : t.sky;
+  sky(g, skyC);
+  if (v === '-night' && !sea) { const r = rng(5 + so); for (let i = 0; i < 90; i++) { const x = r() * W, y = r() * 50; ellipse(g, x, y, 0.2 + r() * 0.3, 0.2 + r() * 0.3, `rgba(255,250,230,${0.3 + r() * 0.6})`); } ellipse(g, flip ? 44 : 196, 18, 20, 20, rad(g, flip ? 44 : 196, 18, 20, 0, 'rgba(220,232,255,0.4)', 1, 'rgba(220,232,255,0)')); ellipse(g, flip ? 44 : 196, 18, 5.4, 5.4, '#f4f6ff'); ellipse(g, (flip ? 44 : 196) + 1.8, 16.6, 4.6, 4.6, skyC[1]); }
+  else if (t.sun && v !== '-storm') { const sx = flip ? W - t.sun[0] : t.sun[0]; sun(g, sx, v === '-dusk' || v === '-dawn' ? 44 : t.sun[1], v === '-dusk' ? 6.4 : t.sun[2], v === '-dusk' ? '#ffd27a' : v === '-dawn' ? '#fff0d0' : t.sun[3]); }
+  const cl: [string, string] | null | undefined = v === '-dusk' ? ['#f9b98a', '#8a5f80'] : v === '-night' ? ['#40587c', '#22324e'] : v === '-storm' ? ['#8a929c', '#4c5460'] : v === '-dawn' ? ['#fff0e6', '#d9a4b4'] : t.clouds;
+  if ((cl && !sea && t.clouds !== null) || (v === '-storm' && !sea)) { const r = rng(40 + so); for (let i = 0; i < (v === '-storm' ? 9 : 4); i++) cloud(g, 16 + r() * 210, 8 + r() * 24, (v === '-storm' ? 1.1 : 0.6) + r() * 0.6, (cl ?? ['#8a929c', '#4c5460'])[0], (cl ?? ['#8a929c', '#4c5460'])[1]); }
   t.extra?.(g);
-  for (const [y, amp, col, seed] of t.ridges) ridge(g, y, amp, lin(g, 0, y - amp, 0, HOR + 4, 0, lt(col, 0.18), 1, col), seed);
+  for (const [y, amp, col, seed] of t.ridges) ridge(g, y, amp, lin(g, 0, y - amp, 0, HOR + 4, 0, lt(col, 0.18), 1, col), seed + so);
+  if (v === '-canyon') mesas(g, MESA[key] ?? MESA.default, 31 + key.length);
   t.mid?.(g);
-  treeLine(g, t.far, HOR - 0.5, 0.26, t.haze, 0.62, 77, 5, -10, W + 10, t.skip ?? 0); treeLine(g, t.far, HOR + 0.8, 0.36, t.haze, 0.45, 21, 7.5, -10, W + 10, t.skip ?? 0);
-  ground(g, t.ground[0], t.ground[1], t.ground[2], t.ground[3], key.length * 7 + 3);
-  if (t.pools) for (const [x, y, rx] of [[112, 78, 17], [18, 70, 13], [226, 74, 11]]) pool(g, x, y, rx, rx * 0.2, t.pools);
-  treeLine(g, t.near, HOR + 4, 0.62, t.haze, 0.28, 33, 26, -4, W + 10, 0.25 + (t.skip ?? 0) * 0.6, [118, 226]); treeLine(g, t.near, HOR + 9, 0.95, t.haze, 0.12, 51, 60, 2, 110, 0.3 + (t.skip ?? 0) * 0.6);
-  scatter(g, t.fg, key.length * 13 + 1);
-  platforms(g, t.plat[0], t.plat[1], t.plat[2], (x, y, s, r) => plant(g, t.fg[0], x, y, 0.8 * s, r));
-  foreground(g, t.fg, key.length * 5 + 2, '#10201c');
+  treeLine(g, t.far, HOR - 0.5, 0.26, t.haze, 0.62, 77 + so, 5, -10, W + 10, t.skip ?? 0); treeLine(g, t.far, HOR + 0.8, 0.36, t.haze, 0.45, 21 + so, 7.5, -10, W + 10, t.skip ?? 0);
+  ground(g, t.ground[0], t.ground[1], t.ground[2], t.ground[3], key.length * 7 + 3 + so);
+  if (t.pools || v === '-canyon' || v === '-dawn') for (const [x, y, rx] of (vi % 3 === 0 ? [[112, 78, 17], [18, 70, 13], [226, 74, 11]] : vi % 3 === 1 ? [[126, 82, 20], [232, 70, 10]] : [[14, 76, 15], [120, 72, 12], [216, 82, 15]])) pool(g, x, y, rx, rx * 0.2, t.pools);
+  if (v === '-canyon' || v === '-dusk') ribs(g, v === '-canyon' ? 128 : 26, v === '-canyon' ? 94 : 74, v === '-canyon' ? 0.62 : 0.4);
+  treeLine(g, t.near, HOR + 4, 0.62, t.haze, 0.28, 33 + so, 26, -4, W + 10, 0.25 + (t.skip ?? 0) * 0.6, [118, 226]); treeLine(g, t.near, HOR + 9, 0.95, t.haze, 0.12, 51 + so, 60, flip ? 6 : 2, 110, 0.3 + (t.skip ?? 0) * 0.6);
+  scatter(g, t.fg, key.length * 13 + 1 + so);
+  // light of the hour over the land, before the platforms so the fighters stay clear
+  if (!sea) { if (v === '-dusk') rect(g, 0, HOR - 16, W, H, lin(g, 0, HOR - 16, 0, H, 0, 'rgba(255,150,70,0.3)', 1, 'rgba(120,50,90,0.3)')); if (v === '-night') rect(g, 0, HOR - 20, W, H, 'rgba(14,26,80,0.5)'); if (v === '-storm') rect(g, 0, HOR - 20, W, H, 'rgba(40,50,70,0.32)'); if (v === '-dawn') rect(g, 0, HOR - 14, W, 34, lin(g, 0, HOR - 14, 0, HOR + 20, 0, 'rgba(255,240,236,0)', 0.5, 'rgba(255,240,236,0.6)', 1, 'rgba(255,240,236,0)')); }
+  else if (vi) rect(g, 0, 0, W, H, ['', 'rgba(255,170,90,0.16)', 'rgba(6,10,50,0.42)', 'rgba(40,200,170,0.12)', 'rgba(10,30,40,0.3)', 'rgba(170,255,200,0.14)'][vi]);
+  platforms(g, t.plat[0], t.plat[1], t.plat[2], (x, y, s, r) => plant(g, t.fg[0], x, y, 0.8 * s, r), 5 + vi);
+  foreground(g, t.fg, key.length * 5 + 2 + so, '#10201c');
+  if (v === '-storm' && !sea) { const r = rng(77); for (let i = 0; i < 150; i++) { const x = r() * (W + 30), y = r() * H, l = 5 + r() * 6; line(g, 'rgba(220,235,255,0.3)', 0.22, x, y, x - l * 0.35, y + l); } }
+  if (v === '-night' && !sea) { const r = rng(91); for (let i = 0; i < 16; i++) { const x = r() * W, y = HOR + 6 + r() * 90; ellipse(g, x, y, 1.6, 1.6, rad(g, x, y, 1.6, 0, 'rgba(220,255,150,0.8)', 1, 'rgba(220,255,150,0)')); } }
   rect(g, 0, 0, W, H, rad(g, W / 2, 70, 170, 0.55, 'rgba(0,0,0,0)', 1, 'rgba(10,10,30,0.22)')); // soft vignette
   return c;
 }
 /** Inside a Strata Trial hall: banded stone wall, columns, banners, torchlight, an arena floor. */
-function trialScene(): Canvas {
-  const { c, g } = unitCanvas(W, H), r = rng(6);
-  rect(g, 0, 0, W, 62, lin(g, 0, 0, 0, 62, 0, '#3a342c', 0.5, '#6f6656', 1, '#8f8572'));
+/** Six halls: [wall dark, wall mid, wall light, band 1, band 2, banner, floor far, floor near, window glow 1, window glow 2]. */
+const HALLS: string[][] = [
+  ['#5a2a1c', '#a8532f', '#d98c56', '#f0c088', '#7a2a1e', '#1f8f86', '#b9744c', '#e8b488', '#bff2e6', '#2bbcb4'], // red sandstone with a turquoise window
+  ['#3a342c', '#6f6656', '#8f8572', '#b07a52', '#8f6a4a', '#b9362a', '#8a7f6c', '#cdc3ad', '#f6d48a', '#e9a85a'],
+  ['#1c2a3a', '#3f5870', '#6f8aa0', '#9fd0d8', '#2c4660', '#e9b548', '#5f7486', '#aebfcc', '#cfe8ff', '#6fa0d8'],
+  ['#2a3a22', '#5a7044', '#8fa66a', '#d8c684', '#3f5a30', '#c8741a', '#6f7a54', '#c2c8a0', '#fff2b0', '#9fd070'],
+  ['#3a2440', '#6f4a78', '#9a7aa6', '#e9b548', '#4a2c58', '#2bbcb4', '#7a6a84', '#c9bdd0', '#ffd8f0', '#c070c8'],
+  ['#4a3a1c', '#9a7a3c', '#d8b870', '#fff0c0', '#7a5a24', '#8a3422', '#a8905e', '#f0deb0', '#ffffff', '#ffd27a'],
+];
+function trialScene(vi = 0): Canvas {
+  const { c, g } = unitCanvas(W, H), r = rng(6 + vi), HP = HALLS[vi % HALLS.length];
+  rect(g, 0, 0, W, 62, lin(g, 0, 0, 0, 62, 0, HP[0], 0.5, HP[1], 1, HP[2]));
   for (let y = 4; y < 60; y += 7) { rect(g, 0, y, W, 0.4, 'rgba(30,24,18,0.45)'); rect(g, 0, y + 0.4, W, 0.3, 'rgba(255,240,210,0.12)'); for (let x = (y % 14 ? 9 : 0) + r() * 2; x < W; x += 18) rect(g, x, y, 0.4, 7, 'rgba(30,24,18,0.35)'); }
-  for (const [y, col] of [[20, '#b07a52'], [41, '#8f6a4a']] as const) rect(g, 0, y, W, 2.6, rgba(col, 0.5)); // strata bands
-  for (const x of [120]) { const p = new Path2D(); p.moveTo(x - 22, 62); p.lineTo(x - 22, 30); p.quadraticCurveTo(x, 8, x + 22, 30); p.lineTo(x + 22, 62); p.closePath(); g.fillStyle = lin(g, 0, 12, 0, 62, 0, '#f6d48a', 0.5, '#e9a85a', 1, '#8a5a3a'); g.fill(p); g.strokeStyle = '#2e261e'; g.lineWidth = 1.2; g.stroke(p); line(g, '#2e261e', 0.8, x, 16, x, 62); line(g, '#2e261e', 0.8, x - 22, 40, x + 22, 40); ellipse(g, x, 44, 60, 40, rad(g, x, 40, 60, 0, 'rgba(255,220,150,0.3)', 1, 'rgba(255,220,150,0)')); }
+  for (const [y, col] of [[20, HP[3]], [41, HP[4]], [12, HP[4]], [33, HP[3]], [52, HP[4]]] as const) rect(g, 0, y, W, y === 20 || y === 41 ? 2.6 : 1.2, rgba(col, 0.5)); // strata bands
+  for (const x of [120]) { const p = new Path2D(); p.moveTo(x - 22, 62); p.lineTo(x - 22, 30); p.quadraticCurveTo(x, 8, x + 22, 30); p.lineTo(x + 22, 62); p.closePath(); g.fillStyle = lin(g, 0, 12, 0, 62, 0, HP[8], 0.5, HP[9], 1, dk(HP[9], 0.5)); g.fill(p); g.strokeStyle = '#2e261e'; g.lineWidth = 1.2; g.stroke(p); line(g, '#2e261e', 0.8, x, 16, x, 62); line(g, '#2e261e', 0.8, x - 22, 40, x + 22, 40); ellipse(g, x, 44, 60, 40, rad(g, x, 40, 60, 0, 'rgba(255,220,150,0.3)', 1, 'rgba(255,220,150,0)')); }
   for (const x of [22, 70, 170, 218]) { rect(g, x - 5, 0, 10, 62, lin(g, x - 5, 0, x + 5, 0, 0, '#d9d0bc', 0.4, '#b9b09c', 1, '#5f584a')); for (const k of [-2.4, 0, 2.4]) rect(g, x + k, 0, 0.4, 62, 'rgba(60,54,44,0.3)'); rrect(g, x - 7, 57, 14, 5.5, 1, lin(g, 0, 57, 0, 62.5, 0, '#d9d0bc', 1, '#7d7564'), '#3a342c', 0.3); }
-  for (const x of [46, 194]) { line(g, '#4a3420', 0.9, x - 8, 9, x + 8, 9); const p = new Path2D(); p.moveTo(x - 7, 9.4); p.lineTo(x + 7, 9.4); p.lineTo(x + 7, 44); p.lineTo(x, 39); p.lineTo(x - 7, 44); p.closePath(); form(g, p, '#b9362a', [x - 7, 9.4, 14, 35], { lw: 0.3 }); g.save(); g.clip(p); rect(g, x - 7, 9.4, 14, 2.4, '#e9b548'); g.restore(); polygon(g, '#f6c66a', x, 17, x + 4, 23, x, 29, x - 4, 23); polygon(g, '#a8641a', x, 19.6, x + 2.2, 23, x, 26.4, x - 2.2, 23); }
+  for (const x of [46, 194]) { line(g, '#4a3420', 0.9, x - 8, 9, x + 8, 9); const p = new Path2D(); p.moveTo(x - 7, 9.4); p.lineTo(x + 7, 9.4); p.lineTo(x + 7, 44); p.lineTo(x, 39); p.lineTo(x - 7, 44); p.closePath(); form(g, p, HP[5], [x - 7, 9.4, 14, 35], { lw: 0.3 }); g.save(); g.clip(p); rect(g, x - 7, 9.4, 14, 2.4, '#e9b548'); g.restore(); polygon(g, '#f6c66a', x, 17, x + 4, 23, x, 29, x - 4, 23); polygon(g, '#a8641a', x, 19.6, x + 2.2, 23, x, 26.4, x - 2.2, 23); }
   for (const x of [96, 144]) { ellipse(g, x, 36, 16, 16, rad(g, x, 36, 16, 0, 'rgba(255,190,90,0.55)', 1, 'rgba(255,190,90,0)')); rrect(g, x - 0.8, 40, 1.6, 12, 0.4, '#4a443c'); polygon(g, '#6f685c', x - 3, 38, x + 3, 38, x + 1.8, 41, x - 1.8, 41); const f = new Path2D(); f.moveTo(x, 30); f.bezierCurveTo(x + 3, 33, x + 3, 36, x + 2, 38); f.lineTo(x - 2, 38); f.bezierCurveTo(x - 3.4, 36, x - 1, 34.6, x, 30); g.fillStyle = lin(g, 0, 30, 0, 38, 0, '#ffd24a', 0.6, '#f58a1e', 1, '#c7421a'); g.fill(f); }
   // floor: stone slabs in perspective
-  rect(g, 0, 60, W, 100, lin(g, 0, 60, 0, H, 0, '#8a7f6c', 0.4, '#b3a892', 1, '#cdc3ad'));
+  rect(g, 0, 60, W, 100, lin(g, 0, 60, 0, H, 0, HP[6], 0.4, mix(HP[6], HP[7], 0.6), 1, HP[7]));
+  { const rr = rng(40 + vi); for (let i = 0; i < 26; i++) { let x = rr() * W, y = 64 + rr() ** 1.4 * 92; g.strokeStyle = rgba(dk(HP[6], 0.5), 0.4); g.lineWidth = 0.3; g.beginPath(); g.moveTo(x, y); for (let k = 0; k < 3; k++) { x += (rr() - 0.5) * 12; y += rr() * 3; g.lineTo(x, y); } g.stroke(); } for (const x of [8, 232]) pool(g, x, 150, 26, 6); }
   for (let i = 0; i < 9; i++) { const y = 60 + (i / 8) ** 1.7 * 100; rect(g, 0, y, W, 0.3 + i * 0.06, 'rgba(60,52,40,0.4)'); rect(g, 0, y + 0.4 + i * 0.06, W, 0.25, 'rgba(255,250,235,0.25)'); }
   for (let i = -8; i <= 8; i++) line(g, 'rgba(60,52,40,0.3)', 0.35, 120 + i * 13, 60, 120 + i * 58, H);
   rect(g, 0, 60, W, 9, lin(g, 0, 60, 0, 69, 0, 'rgba(30,24,18,0.5)', 1, 'rgba(30,24,18,0)'));
-  platforms(g, '#6a5f4c', '#c2b79f', '#ebe3ce');
+  platforms(g, dk(HP[6], 0.35), HP[7], lt(HP[7], 0.4), undefined, 5 + vi);
   for (const [x, y, rx, ry] of [[176, 64.5, 45, 9], [62, 107.5, 63, 12.5]]) { g.strokeStyle = 'rgba(217,142,43,0.8)'; g.lineWidth = 0.9; g.beginPath(); g.ellipse(x, y, rx * 0.82, ry * 0.86 * 0.8, 0, 0, TAU); g.stroke(); g.strokeStyle = 'rgba(120,70,20,0.45)'; g.lineWidth = 0.3; g.beginPath(); g.ellipse(x, y, rx * 0.74, ry * 0.86 * 0.7, 0, 0, TAU); g.stroke(); }
   rect(g, 0, 0, W, H, rad(g, W / 2, 74, 170, 0.5, 'rgba(0,0,0,0)', 1, 'rgba(10,6,20,0.4)'));
   return c;
 }
-export const BATTLE_KEYS = [...Object.keys(T), 'trial'];
-/** 960x640 battle backdrop for a key: 'ferns', 'marsh', 'coast', 'trial' or an island id. */
-export function battleBackdrop(key: string): Canvas { return key === 'trial' ? trialScene() : scene(key); }
+export const BATTLE_BASES = [...Object.keys(T), 'trial'];
+export const BATTLE_KEYS = BATTLE_BASES.flatMap(k => BG_VARIANTS.map(v => k + v));
+/** 960x640 battle backdrop for a key: 'ferns', 'marsh', 'coast', 'trial' or an island id, plus an optional look ('-dusk', '-night' ...). */
+export function battleBackdrop(key: string): Canvas { const m = /^(.*?)(-dusk|-night|-canyon|-storm|-dawn)?$/.exec(key)!, vi = Math.max(0, BG_VARIANTS.indexOf((m[2] ?? '') as never)); return m[1] === 'trial' ? trialScene(vi) : scene(m[1], vi); }
 
 // ---------------- title ----------------
 /** A body made of overlapping discs along a curve: gives smooth necks and tails for silhouettes. */
@@ -198,4 +247,4 @@ export function capsule(): Canvas {
   g.lineWidth = 0.9; g.strokeStyle = '#b8823a'; g.beginPath(); g.arc(6, 6, 5.2, 0, TAU); g.stroke(); g.lineWidth = 0.3; g.strokeStyle = '#f0d090'; g.beginPath(); g.arc(6, 6, 5.5, 3.4, 5); g.stroke();
   return c;
 }
-void S; void canvas;
+void S; void canvas; void pool_old;

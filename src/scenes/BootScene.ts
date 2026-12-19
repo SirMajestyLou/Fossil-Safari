@@ -8,7 +8,9 @@ import { ALL_MAPS } from '../world/story';
 export const MAPS = ALL_MAPS;
 /** People sheets: the shared list plus the roles added with the 4x art. 64px frames, shown at 1/4 scale. */
 export const PEOPLE = [...new Set([...CHAR_KEYS, 'warden', 'captain', 'elder', 'shipwright'])];
-export const BATTLE_BGS = ['battle-ferns', 'battle-marsh', 'battle-coast', 'battle-trial', ...ISLANDS.filter(i => i.id !== 'marrow').map(i => 'battle-' + i.id)];
+/** Six looks of every battle place (0.10.0), so fights do not repeat. */
+export const BG_VARIANTS = ['', '-dusk', '-night', '-canyon', '-storm', '-dawn'];
+export const BATTLE_BGS = ['battle-ferns', 'battle-marsh', 'battle-coast', 'battle-trial', ...ISLANDS.filter(i => i.id !== 'marrow').map(i => 'battle-' + i.id)].flatMap(k => BG_VARIANTS.map(v => k + v));
 export class BootScene extends Phaser.Scene {
   constructor() { super('Boot'); }
   preload() {
