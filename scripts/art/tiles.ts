@@ -347,6 +347,14 @@ export function buildTileFx() {
         return [clamp(c[0] * (1 + lip), 0, 255), clamp(c[1] * (1 + lip), 0, 255), clamp(c[2] * (1 + lip), 0, 255), a * 255];
       })); }
   }
+  // a lone tile of shallow water becomes a round puddle set into whatever ground surrounds it (two shapes per family)
+  const pool: Record<string, number> = {};
+  for (const fam of EDGE_FAMS) { if (fam === 'foam' || fam === 'shallows') continue; pool[fam] = frames.length;
+    for (let k = 0; k < 2; k++) frames.push((raw, _g, px, py) => paint(raw, px, py, TILE_PX, TILE_PX, (u, v, x, y) => {
+      const dx = u * 16 - 8 - (k ? 0.4 : -0.3), dy = (v * 16 - 8.3) * 1.22, th = Math.atan2(dy, dx), r = 5.3 + (k ? 0.55 * Math.sin(2 * th + 1) + 0.3 * Math.sin(3 * th) : 0.5 * Math.sin(2 * th - 0.6) + 0.35 * Math.sin(3 * th + 2)), s = Math.hypot(dx, dy) - r;
+      const a = smooth(-0.5, 0.5, s); if (a <= 0) { const sh = 0.34 * smooth(-1.7, -0.3, s) * (dy < 0 ? 1 : 0.45), hi = 0.5 * Math.exp(-(((s + 2.3) / 0.3) ** 2)) * smooth(0.2, 0.9, Math.sin(th * 2 + k) * 0.5 + 0.5) * (dy > 0 ? 1 : 0.3); return hi > sh ? [235, 250, 255, hi * 255] : [24, 30, 30, sh * 255]; }
+      const c = soilAt(fam, 0, u, v, x, y), wetRim = 1 - 0.2 * smooth(1.6, 0, s); return [c[0] * wetRim, c[1] * wetRim, c[2] * wetRim, a * 255];
+    })); }
   for (const n of [...TALL, ...WET]) { if (TILE[n] === undefined) continue;
     cover[n] = frames.length; frames.push((raw, g, px, py) => { if (WET.includes(n) && n !== 'marsh' && n !== 'marsh2') { // water closes over the feet
       const fam = FAMILY[n]; paint(raw, px, py, TILE_PX, TILE_PX, (u, v, x, y) => { const c = soilAt(fam, 0, u, v, x, y), a = smooth(11.2, 12.6, v * 16) * 0.86; return [c[0], c[1], c[2], a * 255]; }); curve(g, 'rgba(255,255,255,0.7)', 0.3, 4.6, 12.1, 8, 11.5, 11.4, 12.1); }
@@ -360,7 +368,7 @@ export function buildTileFx() {
   const rows = Math.ceil(frames.length / FX_COLS), c = canvas(FX_COLS * TILE_PX, rows * TILE_PX), raw = c.getContext('2d'), g = c.getContext('2d'); g.lineJoin = 'round'; g.lineCap = 'round';
   frames.forEach((f, i) => { const px = (i % FX_COLS) * TILE_PX, py = Math.floor(i / FX_COLS) * TILE_PX; g.save(); g.translate(px, py); g.scale(S, S); g.beginPath(); g.rect(0, 0, 16, 16); g.clip(); f(raw, g, px, py); g.restore(); });
   const fleck: Record<string, number> = {}; for (const n of TALL) fleck[n] = parseInt((FLECK[n.replace(/2$/, '')] ?? '#5fb04a').slice(1), 16);
-  const info = { px: TILE_PX, margin: TILE_MARGIN, spacing: TILE_SPACING, cols: COLS, names: Object.fromEntries(Object.entries(TILE).map(([n, i]) => [i, n])), family: FAMILY, order: FAMILY_ORDER, edge, cover, sway, fringe, glint, fleck,
+  const info = { px: TILE_PX, margin: TILE_MARGIN, spacing: TILE_SPACING, cols: COLS, names: Object.fromEntries(Object.entries(TILE).map(([n, i]) => [i, n])), family: FAMILY, order: FAMILY_ORDER, edge, pool, cover, sway, fringe, glint, fleck,
     tall: TALL, wet: WET, alpha: ALPHA, base: [...BASE], frames: frames.length };
   return { canvas: pad(c, FX_COLS, frames.length), info };
 }

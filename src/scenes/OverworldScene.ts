@@ -11,7 +11,7 @@ import type { Creature } from '../core/types';
 
 type Props = Record<string, any>;
 /** assets/tiles.json: what the 4x tileset contains (written by scripts/art/tiles.ts). */
-interface TileInfo { px: number; margin: number; spacing: number; cols: number; names: Record<number, string>; family: Record<string, string>; order: string[]; edge: Record<string, number>; cover: Record<string, number>; sway: Record<string, number>; fringe: Record<string, [number, number]>; glint: number; fleck: Record<string, number>; alpha: string[]; base: string[] }
+interface TileInfo { px: number; margin: number; spacing: number; cols: number; names: Record<number, string>; family: Record<string, string>; order: string[]; edge: Record<string, number>; pool?: Record<string, number>; cover: Record<string, number>; sway: Record<string, number>; fringe: Record<string, [number, number]>; glint: number; fleck: Record<string, number>; alpha: string[]; base: string[] }
 interface Npc { name: string; x: number; y: number; dir: Dir; sprite?: Phaser.GameObjects.Sprite; props: Props; kind: string; home?: { x: number; y: number }; nextWander?: number; walking?: boolean }
 const propsOf = (o: { properties?: { name: string; value: any }[] }): Props => Object.fromEntries((o.properties ?? []).map(p => [p.name, p.value]));
 const STARTER_COUNTER: Record<string, string> = { allosaurus: 'stegosaurus', stegosaurus: 'camarasaurus', camarasaurus: 'allosaurus' };
@@ -43,7 +43,7 @@ export class OverworldScene extends Phaser.Scene {
   private buildMenuButton() {
     const g = this.add.graphics(); g.fillStyle(0x000000, 0.25).fillRoundedRect(W - 37.5, 3.75, 34, 13, 4); g.fillStyle(INK, 0.85).fillRoundedRect(W - 38, 3, 34, 13, 4); g.lineStyle(0.75, AMBER, 1).strokeRoundedRect(W - 37.6, 3.4, 33.2, 12.2, 3.6);
     for (let i = 0; i < 3; i++) g.fillStyle(0xfff7e6, 1).fillRoundedRect(W - 34, 6.5 + i * 2.5, 6, 1.1, 0.5);
-    const t = label(this, W - 26, 4.6, 'MENU', { light: true, size: 7.5, weight: 900 });
+    const t = label(this, W - 26.5, 5, 'MENU', { light: true, size: 6.6, weight: 900 });
     const z = this.add.zone(W - 38, 3, 34, 13).setOrigin(0).setScrollFactor(0).setInteractive({ useHandCursor: true });
     z.on(Phaser.Input.Events.GAMEOBJECT_POINTER_UP, (p: Phaser.Input.Pointer, _x: any, _y: any, ev: Phaser.Types.Input.EventData) => { ev.stopPropagation(); if (!primary(p)) return; if (this.dlg.busy) { Input.tap('confirm'); return; } if (!this.busy) { this.path = []; this.openMenu(); } });
     this.menuBtn = this.add.container(0, 0, [g, t, z]).setDepth(450).setScrollFactor(0, 0, true);
@@ -168,18 +168,23 @@ export class OverworldScene extends Phaser.Scene {
     if (under) this.layers.push(under);
     if (!this.mapProps.indoor && this.textures.exists('mottle')) this.layers.push(this.add.tileSprite(0, 0, w * 16, h * 16, 'mottle').setOrigin(0).setTileScale(K).setDepth(0.7).setAlpha(0.5)); // broad light and shade over all ground
     const at = (x: number, y: number) => (x < 0 || y < 0 || x >= w || y >= h ? undefined : fam[y * w + x]);
+    // a single tile of shallows with land on all four sides is drawn as a puddle in that land, not as a square of water
+    const isWet = (g: string | undefined) => g === 'water' || g === 'shallows', pools = new Set<number>(), src = fam.slice(), srcAt = (x: number, y: number) => (x < 0 || y < 0 || x >= w || y >= h ? undefined : src[y * w + x]);
+    if (TI.pool) for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { if (src[y * w + x] !== 'shallows') continue; const nb = [srcAt(x, y - 1), srcAt(x + 1, y), srcAt(x, y + 1), srcAt(x - 1, y)]; if (nb.some(isWet)) continue;
+      const cnt = new Map<string, number>(); nb.forEach(g => { if (g && TI.pool![g] !== undefined) cnt.set(g, (cnt.get(g) ?? 0) + 1); }); const best = [...cnt.entries()].sort((p, q) => q[1] - p[1] || (rank.get(q[0]) ?? 0) - (rank.get(p[0]) ?? 0))[0]; if (best) { pools.add(y * w + x); fam[y * w + x] = best[0]; } }
     const put = (x: number, y: number, frame: number, depth: number) => this.layers.push(this.add.image(x * 16, y * 16, 'tilef', frame).setOrigin(0).setScale(K).setDepth(depth));
     const SIDE: [number, number, number][] = [[0, -1, 1], [1, 0, 2], [0, 1, 4], [-1, 0, 8]], DIAG: [number, number, number][] = [[1, -1, 3], [1, 1, 6], [-1, 1, 12], [-1, -1, 9]]; // corner order NE, SE, SW, NW with the two edges each one touches
     const place = (x: number, y: number, key: string, mask: number, diag: number, depth: number) => { const b = TI.edge[key]; if (b === undefined) return; if (mask) put(x, y, b + (((x * 7 + y * 13 + ((x * y) % 3)) & 1) ? 15 : 0) + mask - 1, depth); DIAG.forEach(([, , adj], k) => { if ((diag >> k) & 1 && !(mask & adj)) put(x, y, b + 30 + k, depth); }); }; // two edge shapes, mixed so borders do not repeat
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
       const f = fam[y * w + x]; if (!f) continue; const r = rank.get(f) ?? 99, wet = f === 'water' || f === 'shallows';
       const over = new Map<string, [number, number]>(); let landM = 0, landD = 0;
+      if (pools.has(y * w + x)) put(x, y, TI.pool![f] + ((x + y * 3) & 1), 0.35);
       const note = (g: string | undefined, bit: number, diag: boolean) => { if (!g || g === f) return; if ((rank.get(g) ?? 99) < r) { const e = over.get(g) ?? [0, 0]; e[diag ? 1 : 0] |= bit; over.set(g, e); } if (wet && g !== 'water' && g !== 'shallows') { if (diag) landD |= bit; else landM |= bit; } };
       for (const [dx, dy, bit] of SIDE) note(at(x + dx, y + dy), bit, false); DIAG.forEach(([dx, dy], k) => note(at(x + dx, y + dy), 1 << k, true));
       if (wet && (landM || landD)) place(x, y, 'foam', landM, landD, 0.3);
       // tufty plants lean out over the edge of their patch, and open water glints
       const n = names[y * w + x]!, fr = TI.fringe[n]; if (fr) { const grp = n.replace(/2$/, ''), open = (X: number) => { const m = names[y * w + X], g = fam[y * w + X]; return m?.replace(/2$/, '') !== grp && (rank.get(g ?? '') ?? 99) >= r; }; if (x > 0 && open(x - 1)) put(x - 1, y, fr[0], 0.6); if (x < w - 1 && open(x + 1)) put(x + 1, y, fr[1], 0.6); } // not where the neighbour's ground overhangs this tile
-      if (wet) { const hsh = ((x * 73856093) ^ (y * 19349663)) >>> 0; if (hsh % 100 < (f === 'water' ? 55 : 30)) { const gl = this.add.image(x * 16, y * 16, 'tilef', TI.glint + (hsh >> 8) % 4).setOrigin(0).setScale(K).setDepth(0.2).setAlpha(0.15); this.layers.push(gl); this.tweens.add({ targets: gl, alpha: 0.95, duration: 1300 + (hsh >> 4) % 1400, delay: (hsh >> 12) % 2200, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' }); } }
+      if (wet && !pools.has(y * w + x)) { const hsh = ((x * 73856093) ^ (y * 19349663)) >>> 0; if (hsh % 100 < (f === 'water' ? 55 : 30)) { const gl = this.add.image(x * 16, y * 16, 'tilef', TI.glint + (hsh >> 8) % 4).setOrigin(0).setScale(K).setDepth(0.2).setAlpha(0.15); this.layers.push(gl); this.tweens.add({ targets: gl, alpha: 0.95, duration: 1300 + (hsh >> 4) % 1400, delay: (hsh >> 12) % 2200, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' }); } }
       [...over.entries()].sort((a, b) => (rank.get(b[0]) ?? 0) - (rank.get(a[0]) ?? 0)).forEach(([g, e], j) => place(x, y, g, e[0], e[1], 0.4 + j * 0.01)); // highest family last, so it ends on top
     }
   }
@@ -194,7 +199,7 @@ export class OverworldScene extends Phaser.Scene {
     if (sw !== undefined) { // the whole clump leans one way, then the other, and settles
       const s = this.add.image(cx, by + 16, 'tilef', sw).setOrigin(0.5, 1).setScale(K).setDepth(2), lean = this.dir === 'left' ? -1 : 1;
       this.tweens.chain({ targets: s, tweens: [{ angle: 7 * lean, scaleY: K * 0.93, duration: 90, ease: 'Sine.easeOut' }, { angle: -5 * lean, scaleY: K * 1.03, duration: 150, ease: 'Sine.easeInOut' }, { angle: 3 * lean, scaleY: K, duration: 130, ease: 'Sine.easeInOut' }, { angle: 0, duration: 120, ease: 'Sine.easeInOut' }], onComplete: () => s.destroy() });
-      const cv = this.covers.find(c => c.visible && c.x === x * 16 && c.y === by); if (cv) this.tweens.add({ targets: cv, x: { from: x * 16 - 0.7, to: x * 16 + 0.7 }, duration: 80, yoyo: true, repeat: 2, ease: 'Sine.easeInOut', onComplete: () => cv.setX(x * 16) });
+      const cv = this.covers.find(c => c && c.visible && c.x === x * 16 && c.y === by); if (cv) this.tweens.add({ targets: cv, x: { from: x * 16 - 0.7, to: x * 16 + 0.7 }, duration: 80, yoyo: true, repeat: 2, ease: 'Sine.easeInOut', onComplete: () => cv.setX(x * 16) });
     }
     if (this.wetGids.has(t.index)) {
       Audio.sfxPlay('splash');
