@@ -76,7 +76,7 @@
       ]
     },
     {
-      "id": "hatchet-strike",
+      "id": "hatchet-strike", "signature": "allosaurus",
       "name": "Hatchet Strike",
       "type": "Fang",
       "category": "Physical",
@@ -150,7 +150,7 @@
       ]
     },
     {
-      "id": "thagomizer",
+      "id": "thagomizer", "signature": "stegosaurus",
       "name": "Thagomizer",
       "type": "Armor",
       "category": "Physical",
@@ -204,7 +204,7 @@
       ]
     },
     {
-      "id": "spoon-tooth-strip",
+      "id": "spoon-tooth-strip", "signature": "camarasaurus",
       "name": "Spoon-Tooth Strip",
       "type": "Titan",
       "category": "Physical",
@@ -263,7 +263,7 @@
       ]
     },
     {
-      "id": "beak-crop",
+      "id": "beak-crop", "signature": "dryosaurus",
       "name": "Beak Crop",
       "type": "Swift",
       "category": "Physical",
@@ -316,7 +316,7 @@
       ]
     },
     {
-      "id": "grasping-hands",
+      "id": "grasping-hands", "signature": "ornitholestes",
       "name": "Grasping Hands",
       "type": "Fang",
       "category": "Physical",
@@ -425,9 +425,7 @@
       ],
       "evidence": "Strong inference",
       "note": "A digger could shelter underground from heat and predators.",
-      "sourceIds": [
-        "luo-2005"
-      ]
+      "sourceIds": ["benton-2015"]
     },
     {
       "id": "seizing-jaw",

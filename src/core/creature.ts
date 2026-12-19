@@ -13,7 +13,10 @@ export function calcStat(C: Content, def: CreatureDef, level: number, k: StatKey
   return Math.max(1, Math.floor(raw * m));
 }
 export const maxHp = (C: Content, c: Creature) => calcStat(C, C.creatures[c.species], c.level, 'hp');
-export const nameOf = (C: Content, c: Creature) => c.nickname || C.creatures[c.species].genus;
+/** Name shown for a creature: its nickname, or its everyday species name ("Woolly Mammoth"). */
+export const nameOf = (C: Content, c: Creature) => c.nickname || C.creatures[c.species].commonName;
+/** Scientific name: genus, plus species when known ("Mammuthus primigenius"). */
+export const sciName = (d: CreatureDef) => (d.species ? `${d.genus} ${d.species}` : d.genus);
 
 let uidCounter = 0;
 export const newUid = (r: Rng) => Date.now().toString(36) + '-' + (uidCounter++).toString(36) + '-' + Math.floor(r() * 1e6).toString(36);

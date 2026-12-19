@@ -3,7 +3,7 @@
     { "id": "rival-1", "name": "Reza", "title": "Intern", "sprite": "rival", "reward": 300, "party": "counterStarter", "level": 5,
       "intro": "rival-battle-intro", "defeat": "rival-battle-lose", "victory": "rival-battle-win" },
     { "id": "student-ines", "name": "Ines", "title": "Student", "sprite": "student", "reward": 180,
-      "party": [ { "species": "fruitafossor", "level": 4 }, { "species": "dryosaurus", "level": 5 } ],
+      "party": [ { "species": "compsognathus", "level": 4 }, { "species": "dryosaurus", "level": 5 } ],
       "intro": "ines-intro", "defeat": "ines-lose", "victory": "ines-win" }
   ]
 }

@@ -2,6 +2,7 @@
 import Ajv from 'ajv';
 import fs from 'fs';
 import path from 'path';
+import { ISLANDS } from '../world/islands';
 
 export interface Problem { file: string; message: string }
 export function validateContent(dir: string): Problem[] {
@@ -23,10 +24,23 @@ export function validateContent(dir: string): Problem[] {
   const p = (file: string, message: string) => problems.push({ file, message });
   if (data.types.matrix.length !== types.length || data.types.matrix.some((r: number[]) => r.length !== types.length)) p('types.json', 'matrix must be square and match the type list');
   for (const t of types) { if (!data.types.colors[t]) p('types.json', `no colour for ${t}`); if (!data.types.abbr[t]) p('types.json', `no abbreviation for ${t}`); }
-  const nums = new Set<number>();
+  const nums = new Set<number>(), ids = new Set<string>(), hooks = new Map<string, string>(), traitUse = new Map<string, string>();
+  const spans: Record<string, [number, number]> = Object.fromEntries(ISLANDS.map(i => [i.id, i.span]));
+  const sigs = new Map<string, string[]>(); for (const m of data.moves.moves) if (m.signature) sigs.set(m.signature, [...(sigs.get(m.signature) ?? []), m.id]);
+  const moveById: Record<string, any> = Object.fromEntries(data.moves.moves.map((m: any) => [m.id, m]));
   for (const c of data.creatures.creatures) {
     const f = `creatures.json:${c.id}`;
+    if (ids.has(c.id)) p(f, 'duplicate creature id'); ids.add(c.id);
     if (nums.has(c.number)) p(f, `duplicate journal number ${c.number}`); nums.add(c.number);
+    if (!c.commonName?.trim()) p(f, 'missing everyday name (commonName)');
+    const span = spans[c.island];
+    if (!span) p(f, `unknown island ${c.island}`);
+    else if (c.maRange[0] > span[0] || c.maRange[1] < span[1]) p(f, `lived ${c.maRange[0]}-${c.maRange[1]} Ma, outside its island's span ${span[0]}-${span[1]} Ma`);
+    if (traitUse.has(c.trait)) p(f, `shares the ability ${c.trait} with ${traitUse.get(c.trait)}`); traitUse.set(c.trait, c.id);
+    const hook = JSON.stringify(data.traits.traits.find((t: any) => t.id === c.trait)?.hook);
+    if (hook && hooks.has(hook)) p(f, `has the same ability effect as ${hooks.get(hook)}`); if (hook) hooks.set(hook, c.id);
+    if (!c.learnset.some((l: any) => l.level === 1 && moveById[l.move]?.power > 0)) p(f, 'needs a damaging move at level 1');
+    if (!(sigs.get(c.id) ?? []).some(m => c.learnset.some((l: any) => l.move === m))) p(f, 'needs a signature move in its learnset');
     for (const t of c.types) if (!types.includes(t)) p(f, `unknown type ${t}`);
     if (!traits.has(c.trait)) p(f, `unknown trait ${c.trait}`);
     if (!c.period) p(f, 'missing period');
@@ -38,8 +52,10 @@ export function validateContent(dir: string): Problem[] {
     if (!/^about /.test(c.length) || !/^about /.test(c.mass)) p(f, 'length and mass must start with "about"');
     if (c.maRange[0] < c.maRange[1]) p(f, 'maRange must be [older, younger]');
   }
+  if (nums.size && (Math.min(...nums) !== 1 || Math.max(...nums) !== nums.size)) p('creatures.json', 'journal numbers must run from 1 with no gaps');
   for (const m of data.moves.moves) {
     const f = `moves.json:${m.id}`;
+    if (m.signature && !species.has(m.signature)) p(f, `signature of unknown creature ${m.signature}`);
     if (!types.includes(m.type)) p(f, `unknown type ${m.type}`);
     if (!m.evidence) p(f, 'missing evidence tag');
     if (m.evidence === 'Contested hypothesis' && !/Contested|hypothesis/i.test(m.note)) p(f, 'contested moves must say so in their note');
@@ -53,7 +69,6 @@ export function validateContent(dir: string): Problem[] {
   return problems;
 }
 /** Maps: every warp target, script and encounter zone they reference must exist. */
-import { ISLANDS } from '../world/islands';
 export function validateMaps(mapDir: string, contentDir: string): Problem[] {
   const problems: Problem[] = [];
   const scripts = JSON.parse(fs.readFileSync(path.join(contentDir, 'dialogue.json'), 'utf8')).scripts;

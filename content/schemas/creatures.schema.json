@@ -42,7 +42,12 @@
     "sourceIds",
     "starter",
     "simplifiedLineage",
-    "island"
+    "island",
+    "commonName",
+    "epoch",
+    "tier",
+    "habitat",
+    "tags"
    ],
    "properties": {
     "id": {
@@ -233,6 +238,36 @@
     },
     "contested": {
      "type": "string"
+    },
+    "commonName": {
+     "type": "string",
+     "minLength": 2
+    },
+    "epoch": {
+     "type": "string",
+     "minLength": 3
+    },
+    "tier": {
+     "enum": [
+      1,
+      2
+     ]
+    },
+    "habitat": {
+     "enum": [
+      "land",
+      "water",
+      "air",
+      "shore"
+     ]
+    },
+    "tags": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     },
+     "minItems": 1,
+     "uniqueItems": true
     }
    }
   },

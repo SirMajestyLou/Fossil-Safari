@@ -7,7 +7,7 @@
    "species": "fragilis",
    "nameMeaning": "different lizard",
    "clade": "theropod dinosaur",
-   "period": "Late Jurassic",
+   "period": "Jurassic",
    "maRange": [
     155,
     145
@@ -77,7 +77,18 @@
    ],
    "starter": true,
    "simplifiedLineage": false,
-   "island": "marrow"
+   "island": "marrow",
+   "commonName": "Allosaurus",
+   "tier": 1,
+   "habitat": "land",
+   "tags": [
+    "jaws",
+    "teeth",
+    "legs",
+    "tail",
+    "claws"
+   ],
+   "epoch": "Late Jurassic"
   },
   {
    "id": "stegosaurus",
@@ -86,7 +97,7 @@
    "species": "stenops",
    "nameMeaning": "roof lizard",
    "clade": "thyreophoran (armoured) dinosaur",
-   "period": "Late Jurassic",
+   "period": "Jurassic",
    "maRange": [
     155,
     145
@@ -152,7 +163,18 @@
    ],
    "starter": true,
    "simplifiedLineage": false,
-   "island": "marrow"
+   "island": "marrow",
+   "commonName": "Stegosaurus",
+   "tier": 1,
+   "habitat": "land",
+   "tags": [
+    "beak",
+    "legs",
+    "tail",
+    "herb",
+    "armor"
+   ],
+   "epoch": "Late Jurassic"
   },
   {
    "id": "camarasaurus",
@@ -161,7 +183,7 @@
    "species": "lentus",
    "nameMeaning": "chambered lizard",
    "clade": "sauropod dinosaur",
-   "period": "Late Jurassic",
+   "period": "Jurassic",
    "maRange": [
     155,
     145
@@ -230,7 +252,19 @@
    ],
    "starter": true,
    "simplifiedLineage": false,
-   "island": "marrow"
+   "island": "marrow",
+   "commonName": "Camarasaurus",
+   "tier": 1,
+   "habitat": "land",
+   "tags": [
+    "jaws",
+    "teeth",
+    "legs",
+    "tail",
+    "neck",
+    "herb"
+   ],
+   "epoch": "Late Jurassic"
   },
   {
    "id": "dryosaurus",
@@ -239,7 +273,7 @@
    "species": "altus",
    "nameMeaning": "tree lizard",
    "clade": "ornithopod dinosaur",
-   "period": "Late Jurassic",
+   "period": "Jurassic",
    "maRange": [
     155,
     145
@@ -300,7 +334,18 @@
    ],
    "starter": false,
    "simplifiedLineage": false,
-   "island": "marrow"
+   "island": "marrow",
+   "commonName": "Dryosaurus",
+   "tier": 1,
+   "habitat": "land",
+   "tags": [
+    "beak",
+    "legs",
+    "tail",
+    "herb",
+    "grind"
+   ],
+   "epoch": "Late Jurassic"
   },
   {
    "id": "ornitholestes",
@@ -309,7 +354,7 @@
    "species": "hermanni",
    "nameMeaning": "bird robber",
    "clade": "coelurosaur theropod dinosaur",
-   "period": "Late Jurassic",
+   "period": "Jurassic",
    "maRange": [
     155,
     150
@@ -375,359 +420,19 @@
    ],
    "starter": false,
    "simplifiedLineage": false,
-   "island": "marrow"
-  },
-  {
-   "id": "fruitafossor",
-   "number": 6,
-   "genus": "Fruitafossor",
-   "species": "windscheffeli",
-   "nameMeaning": "digger from Fruita",
-   "clade": "early mammal - not a dinosaur",
-   "period": "Late Jurassic",
-   "maRange": [
-    151,
-    148
+   "island": "marrow",
+   "commonName": "Ornitholestes",
+   "tier": 1,
+   "habitat": "land",
+   "tags": [
+    "jaws",
+    "teeth",
+    "legs",
+    "tail",
+    "claws",
+    "feathers"
    ],
-   "formation": "Morrison Formation, Fruita, Colorado, USA",
-   "length": "about chipmunk size",
-   "mass": "about 6 g",
-   "diet": "Insect eater (termites)",
-   "types": [
-    "Mire"
-   ],
-   "baseStats": {
-    "hp": 40,
-    "atk": 50,
-    "def": 50,
-    "ins": 30,
-    "res": 45,
-    "spd": 55
-   },
-   "trait": "burrower",
-   "catchRate": 220,
-   "xpYield": 44,
-   "growthRate": "quick",
-   "stages": [
-    {
-     "name": "Pup",
-     "minLevel": 1,
-     "sprite": "fruitafossor-0"
-    },
-    {
-     "name": "Juvenile",
-     "minLevel": 8,
-     "sprite": "fruitafossor-1"
-    },
-    {
-     "name": "Adult",
-     "minLevel": 18,
-     "sprite": "fruitafossor-2"
-    }
-   ],
-   "learnset": [
-    {
-     "level": 1,
-     "move": "termite-raid"
-    },
-    {
-     "level": 1,
-     "move": "burrow-down"
-    },
-    {
-     "level": 7,
-     "move": "dig-claw"
-    }
-   ],
-   "fact": "A tiny digger with simple peg teeth like an aardvark's. It probably broke into termite nests 150 million years ago.",
-   "sourceIds": [
-    "luo-2005"
-   ],
-   "starter": false,
-   "simplifiedLineage": false,
-   "island": "marrow"
-  },
-  {
-   "id": "harpactognathus",
-   "number": 7,
-   "genus": "Harpactognathus",
-   "species": "gentryii",
-   "nameMeaning": "seizing jaw",
-   "clade": "pterosaur - not a dinosaur",
-   "period": "Late Jurassic",
-   "maRange": [
-    155,
-    150
-   ],
-   "formation": "Morrison Formation, Bone Cabin Quarry, Wyoming, USA",
-   "length": "about 2.5 m wingspan",
-   "mass": "about 5-10 kg (estimate)",
-   "diet": "Meat eater",
-   "types": [
-    "Sky"
-   ],
-   "baseStats": {
-    "hp": 55,
-    "atk": 65,
-    "def": 45,
-    "ins": 50,
-    "res": 50,
-    "spd": 75
-   },
-   "trait": "hollow-bones",
-   "catchRate": 90,
-   "xpYield": 62,
-   "growthRate": "steady",
-   "stages": [
-    {
-     "name": "Flapling",
-     "minLevel": 1,
-     "sprite": "harpactognathus-0"
-    },
-    {
-     "name": "Juvenile",
-     "minLevel": 10,
-     "sprite": "harpactognathus-1"
-    },
-    {
-     "name": "Adult",
-     "minLevel": 26,
-     "sprite": "harpactognathus-2"
-    }
-   ],
-   "learnset": [
-    {
-     "level": 1,
-     "move": "soaring-pass"
-    },
-    {
-     "level": 1,
-     "move": "crest-flash"
-    },
-    {
-     "level": 9,
-     "move": "seizing-jaw"
-    }
-   ],
-   "fact": "Known from a large snout with a thin crest. Pterosaurs were flying reptiles, close cousins of dinosaurs but not dinosaurs.",
-   "sourceIds": [
-    "carpenter-2003"
-   ],
-   "starter": false,
-   "simplifiedLineage": false,
-   "island": "marrow"
-  },
-  {
-   "id": "glyptops",
-   "number": 8,
-   "genus": "Glyptops",
-   "species": "ornatus",
-   "nameMeaning": "carved face",
-   "clade": "turtle (paracryptodire) - not a dinosaur",
-   "period": "Late Jurassic",
-   "maRange": [
-    152,
-    145
-   ],
-   "formation": "Morrison Formation, Colorado, Wyoming and Utah, USA",
-   "length": "about 30 cm shell (estimate)",
-   "mass": "about 3 kg (estimate)",
-   "diet": "Small water animals",
-   "types": [
-    "Armor",
-    "Aquatic"
-   ],
-   "baseStats": {
-    "hp": 55,
-    "atk": 45,
-    "def": 80,
-    "ins": 35,
-    "res": 60,
-    "spd": 25
-   },
-   "trait": "domed-shell",
-   "catchRate": 170,
-   "xpYield": 50,
-   "growthRate": "slow",
-   "stages": [
-    {
-     "name": "Hatchling",
-     "minLevel": 1,
-     "sprite": "glyptops-0"
-    },
-    {
-     "name": "Juvenile",
-     "minLevel": 10,
-     "sprite": "glyptops-1"
-    },
-    {
-     "name": "Adult",
-     "minLevel": 25,
-     "sprite": "glyptops-2"
-    }
-   ],
-   "learnset": [
-    {
-     "level": 1,
-     "move": "snapping-bite"
-    },
-    {
-     "level": 1,
-     "move": "shell-brace"
-    },
-    {
-     "level": 8,
-     "move": "suction-gulp"
-    }
-   ],
-   "fact": "A freshwater turtle whose skull suggests it sucked in prey with a gulp of water.",
-   "sourceIds": [
-    "joyce-2019"
-   ],
-   "starter": false,
-   "simplifiedLineage": false,
-   "island": "marrow"
-  },
-  {
-   "id": "potamoceratodus",
-   "number": 9,
-   "genus": "Potamoceratodus",
-   "species": "guentheri",
-   "nameMeaning": "river horned-tooth",
-   "clade": "lungfish (lobe-finned fish) - not a dinosaur",
-   "period": "Late Jurassic",
-   "maRange": [
-    155,
-    145
-   ],
-   "formation": "Morrison Formation, western USA",
-   "length": "about 1 m (estimate)",
-   "mass": "about 5 kg (estimate)",
-   "diet": "Shellfish and plants",
-   "types": [
-    "Aquatic",
-    "Mire"
-   ],
-   "baseStats": {
-    "hp": 70,
-    "atk": 55,
-    "def": 50,
-    "ins": 45,
-    "res": 55,
-    "spd": 30
-   },
-   "trait": "air-gulper",
-   "catchRate": 160,
-   "xpYield": 50,
-   "growthRate": "slow",
-   "stages": [
-    {
-     "name": "Fry",
-     "minLevel": 1,
-     "sprite": "potamoceratodus-0"
-    },
-    {
-     "name": "Juvenile",
-     "minLevel": 10,
-     "sprite": "potamoceratodus-1"
-    },
-    {
-     "name": "Adult",
-     "minLevel": 25,
-     "sprite": "potamoceratodus-2"
-    }
-   ],
-   "learnset": [
-    {
-     "level": 1,
-     "move": "mud-gulp"
-    },
-    {
-     "level": 5,
-     "move": "tooth-plate-crush"
-    },
-    {
-     "level": 10,
-     "move": "aestivate"
-    }
-   ],
-   "fact": "A lungfish that shared Morrison rivers with dinosaurs. Lungfish can breathe air, and some still live today.",
-   "sourceIds": [
-    "pardo-2010"
-   ],
-   "starter": false,
-   "simplifiedLineage": false,
-   "island": "marrow"
-  },
-  {
-   "id": "equisetites",
-   "number": 10,
-   "genus": "Equisetites",
-   "nameMeaning": "like a horsetail",
-   "clade": "horsetail (plant)",
-   "period": "Late Jurassic",
-   "maRange": [
-    155,
-    145
-   ],
-   "formation": "Morrison Formation, Utah, USA",
-   "length": "about 1-2 m tall stems",
-   "mass": "about 1 kg per stem (estimate)",
-   "diet": "Sunlight (plant)",
-   "types": [
-    "Flora",
-    "Mire"
-   ],
-   "baseStats": {
-    "hp": 55,
-    "atk": 30,
-    "def": 55,
-    "ins": 60,
-    "res": 55,
-    "spd": 30
-   },
-   "trait": "silica-stems",
-   "catchRate": 200,
-   "xpYield": 46,
-   "growthRate": "quick",
-   "stages": [
-    {
-     "name": "Shoot",
-     "minLevel": 1,
-     "sprite": "equisetites-0"
-    },
-    {
-     "name": "Young Stand",
-     "minLevel": 9,
-     "sprite": "equisetites-1"
-    },
-    {
-     "name": "Mature Stand",
-     "minLevel": 22,
-     "sprite": "equisetites-2"
-    }
-   ],
-   "learnset": [
-    {
-     "level": 1,
-     "move": "silica-scour"
-    },
-    {
-     "level": 1,
-     "move": "marsh-tangle"
-    },
-    {
-     "level": 7,
-     "move": "rhizome-spread"
-    }
-   ],
-   "fact": "Horsetails grew in wet ground along Morrison streams. There was no grass yet: it had not evolved.",
-   "sourceIds": [
-    "ash-tidwell-1998"
-   ],
-   "starter": false,
-   "simplifiedLineage": false,
-   "island": "marrow"
+   "epoch": "Late Jurassic"
   }
  ]
 }
