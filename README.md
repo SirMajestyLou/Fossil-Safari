@@ -1,4 +1,4 @@
-# Fossil Safari (0.7.1)
+# Fossil Safari (0.7.2)
 
 An original creature-collecting RPG about real prehistoric life, set in the Strata Isles.
 Phaser 4 + TypeScript + Vite, packaged with Capacitor (Android/iOS) and Tauri (desktop).

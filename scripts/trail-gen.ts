@@ -290,7 +290,7 @@ export function genTrail(sp: TrailSpec): Built {
   }
   // undergrowth: every forest cell without a trunk gets a bush, a young palm or a sapling, and green islands get a dark fern floor, so no bare ground shows between the crowns
   const under = cold ? ['bush3', 'sapling', 'bush3'] : T.trees.includes('palm') ? ['bush', 'bush2', 'sapling', 'bush', 'bush2'] : ['bush', 'sapling', 'bush', 'bush2'];
-  for (let i = 0; i < W * H; i++) if (wantTree[i]) { m.coll[i] = 1; const x = i % W, y = Math.floor(i / W); if (T.soil[0].startsWith('ground')) m.set(x, y, (x + y) % 2 ? 'fern' : 'fern2'); if (!trunk[i]) m.set(x, y, under[((x * 7 + y * 13 + ((x * y) >> 1)) >>> 0) % under.length], 'decor'); }
+  for (let i = 0; i < W * H; i++) if (wantTree[i]) { m.coll[i] = 1; const x = i % W, y = Math.floor(i / W); m.set(x, y, cold ? ((x + y) % 2 ? 'frost1' : 'frost2') : (x + y) % 2 ? 'thick1' : 'thick2'); if (!trunk[i]) m.set(x, y, under[((x * 7 + y * 13 + ((x * y) >> 1)) >>> 0) % under.length], 'decor'); }
   // a few lone rocks on open ground
   for (let n = 0, tries = 0; n < (W * H) / 90 && tries < 600; tries++) { const x = ri(2, W - 3), y = ri(2, H - 3); if (!isolated(x, y, 1, 1)) continue; KR[I(x, y)] = ROCKS; m.set(x, y, T.rocks[n % T.rocks.length], 'decor'); n++; }
   // ---- 0.7.0 pirate islands: a moored ship by the ferry dock, a wreck or two, lone palms, and sea-dog clutter ----

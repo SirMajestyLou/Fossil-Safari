@@ -17,7 +17,7 @@ export const SINGLES = ['blank', 'ground1', 'ground2', 'ground3', 'path', 'path2
   'shallows', 'shallows2', 'reef', 'reef2', 'mat', 'mat2', 'turf', 'turf2', 'scrub', 'scrub2', 'tuft', 'tuft2', 'flowers', 'flowers2', 'tundra', 'tundra2', 'drift', 'drift2',
   'stromatolite', 'boulder', 'ice-rock', 'tent',
   'gate', 'bridge', 'bridge2', 'cliff', 'cliff2', 'stairs', 'banner', 'statue', 'torch', 'flag', 'seal-stone', 'arena', 'arena2',
-  'chest', 'cannon', 'anchor', 'jolly', 'shells', 'starfish', 'bush', 'bush2', 'sapling', 'bush3'] as const;
+  'chest', 'cannon', 'anchor', 'jolly', 'shells', 'starfish', 'bush', 'bush2', 'sapling', 'bush3', 'thick1', 'thick2', 'frost1', 'frost2'] as const;
 export const COLLIDE = new Set(['water', 'water-n', 'water-s', 'water-w', 'water-e', 'water-nw', 'water-ne', 'water-sw', 'water-se', 'rock', 'cycad', 'fence', 'sign', 'lamp', 'barrel', 'crate', 'log', 'block',
   'wall', 'wall-window', 'counter', 'bookshelf', 'table', 'fossil-display', 'heal-station', 'archive', 'plant-pot', 'hatchling-bench', 'wall-shelf', 'stromatolite', 'boulder', 'ice-rock', 'tent',
   'gate', 'cliff', 'cliff2', 'banner', 'statue', 'torch', 'flag', 'seal-stone', 'chest', 'cannon', 'anchor', 'jolly', 'bush', 'bush2', 'sapling', 'bush3']);
@@ -53,10 +53,11 @@ export const tileRect = (index: number) => ({ x: TILE_MARGIN + (index % COLS) * 
 
 // ---------------- ground families ----------------
 // A family is one kind of ground. Where two families meet, the game lays a soft overhang of the higher one over the lower one.
-type Fam = 'thicket' | 'grass' | 'marsh' | 'snow' | 'peat' | 'red' | 'shale' | 'sand' | 'mud' | 'path' | 'shallows' | 'water';
+type Fam = 'canopy' | 'frost' | 'thicket' | 'grass' | 'marsh' | 'snow' | 'peat' | 'red' | 'shale' | 'sand' | 'mud' | 'path' | 'shallows' | 'water';
 /** Highest first: each family overhangs everything after it. */
-export const FAMILY_ORDER: Fam[] = ['thicket', 'marsh', 'grass', 'snow', 'peat', 'red', 'shale', 'sand', 'mud', 'path', 'shallows', 'water'];
+export const FAMILY_ORDER: Fam[] = ['canopy', 'frost', 'thicket', 'marsh', 'grass', 'snow', 'peat', 'red', 'shale', 'sand', 'mud', 'path', 'shallows', 'water'];
 const famOf = (n: string): Fam | undefined => {
+  if (/^thick\d$/.test(n)) return 'canopy'; if (/^frost\d$/.test(n)) return 'frost';
   if (/^(ground\d|flowers2?)$/.test(n)) return 'grass'; if (/^fern2?$/.test(n)) return 'thicket'; if (/^marsh2?$/.test(n)) return 'marsh';
   if (/^(sand\d|reef2?|mat2?|turf2?|tuft2?)$/.test(n)) return 'sand'; if (/^peat\d$/.test(n)) return 'peat'; if (/^(red\d|scrub2?)$/.test(n)) return 'red';
   if (/^(snow\d|tundra2?|drift2?)$/.test(n)) return 'snow'; if (/^shale\d$/.test(n)) return 'shale'; if (/^path2?$/.test(n)) return 'path'; if (n === 'mud') return 'mud';
@@ -74,6 +75,9 @@ const BASE = new Set<string>([...SINGLES.filter(n => /^(ground|sand|peat|red|sno
 
 const SOIL: Record<string, { c: [string, string, string]; f: number; k: number; grain: number; seed: number }> = {
   grass: { c: ['#63a44d', '#77b95b', '#8bc96c'], f: 3, k: 0.8, grain: 0.05, seed: 11 },
+  // 0.7.2: the floor of forest you cannot walk into. Far darker than any walkable ground so the wall of trees reads at a glance.
+  canopy: { c: ['#0f2a1c', '#173a24', '#22502c'], f: 4, k: 1.0, grain: 0.05, seed: 163 },
+  frost: { c: ['#8ea4bc', '#a3b7cb', '#b9c9d9'], f: 3, k: 0.9, grain: 0.03, seed: 167 },
   thicket: { c: ['#255a30', '#2f6b36', '#3d7f3f'], f: 3, k: 1.0, grain: 0.05, seed: 23 },
   marsh: { c: ['#4b5f38', '#5f7440', '#74894b'], f: 3, k: 1.0, grain: 0.05, seed: 31 },
   sand: { c: ['#e0cb94', '#efdfb0', '#faf0cc'], f: 3, k: 0.9, grain: 0.06, seed: 41 },
@@ -112,6 +116,15 @@ function pebble(g: Ctx, x: number, y: number, rx: number, col: string) { ellipse
 function detail(g: Ctx, fam: string, seed: number) {
   const r = rng(seed), R = (a: number, b: number) => a + r() * (b - a);
   switch (fam) {
+    case 'canopy': { // packed dark leaves in deep shade, with a few lit leaf tips
+      for (let i = 0; i < 4; i++) { const x = R(2.5, 13.5), y = R(2.5, 13.5), s = R(2, 3.2); ellipse(g, x, y, s, s * 0.75, rad(g, x, y, s, 0, 'rgba(4,14,10,0.55)', 1, 'rgba(4,14,10,0)')); }
+      for (let i = 0; i < 14; i++) { const x = R(1.8, 14.2), y = R(2.2, 14.2), w = R(1, 1.7); curve(g, i % 3 ? 'rgba(52,118,60,0.85)' : 'rgba(96,160,84,0.8)', 0.36, x - w, y + 0.5, x, y - 0.8, x + w, y + 0.5); curve(g, 'rgba(4,16,10,0.6)', 0.26, x - w, y + 0.95, x, y - 0.3, x + w, y + 0.95); }
+      return; }
+    case 'frost': { // shaded snow under the trees with dark twigs
+      for (let i = 0; i < 3; i++) { const x = R(3, 13), y = R(3, 13), s = R(2, 3); ellipse(g, x, y, s, s * 0.7, rad(g, x, y, s, 0, 'rgba(30,48,78,0.45)', 1, 'rgba(30,48,78,0)')); }
+      for (let i = 0; i < 6; i++) { const x = R(2, 13), y = R(2.5, 13.5), w = R(1.2, 2.2); line(g, 'rgba(34,44,58,0.8)', 0.26, x, y, x + w, y - R(0.3, 1)); line(g, 'rgba(34,44,58,0.7)', 0.2, x + w * 0.5, y - 0.3, x + w * 0.7, y + 0.6); }
+      for (let i = 0; i < 4; i++) ellipse(g, R(2, 14), R(2, 14), 0.9, 0.35, 'rgba(225,238,250,0.6)');
+      return; }
     case 'grass': { // a mossy fern floor: soft mounds and small sprigs (no true grass before the Cenozoic)
       for (let i = 0; i < 5; i++) { const x = R(2.5, 13.5), y = R(2.5, 13.5), s = R(1.6, 2.6); ellipse(g, x, y, s, s * 0.7, rad(g, x - s * 0.2, y - s * 0.2, s, 0, 'rgba(170,225,120,0.30)', 1, 'rgba(170,225,120,0)')); }
       for (let i = 0; i < 4; i++) { const x = R(2.5, 13.5), y = R(3, 13.5), s = R(1.4, 2.2); ellipse(g, x, y, s, s * 0.6, rad(g, x, y, s, 0, 'rgba(40,90,40,0.22)', 1, 'rgba(40,90,40,0)')); }
@@ -389,7 +402,7 @@ function reach(x: number, y: number, mask: number, corner: number, v: number) {
   if (corner >= 0) { const cx = corner === 0 || corner === 1 ? 16 : 0, cy = corner === 1 || corner === 2 ? 16 : 0; s = Math.max(s, R0 - Math.hypot(x - cx, y - cy)); }
   return s;
 }
-const FX_COLS = 16, EDGE_FAMS: (Fam | 'foam')[] = ['thicket', 'marsh', 'grass', 'snow', 'peat', 'red', 'shale', 'sand', 'mud', 'path', 'shallows', 'foam'];
+const FX_COLS = 16, EDGE_FAMS: (Fam | 'foam')[] = ['canopy', 'frost', 'thicket', 'marsh', 'grass', 'snow', 'peat', 'red', 'shale', 'sand', 'mud', 'path', 'shallows', 'foam'];
 export function buildTileFx() {
   const frames: ((raw: Ctx, g: Ctx, px: number, py: number) => void)[] = [];
   const edge: Record<string, number> = {}, cover: Record<string, number> = {}, sway: Record<string, number> = {}, fringe: Record<string, [number, number]> = {};
@@ -404,7 +417,7 @@ export function buildTileFx() {
           const a = clamp(Math.max(tint, line1, line2)), w = clamp(Math.max(line1, line2) / (a || 1)); return [150 + 105 * w, 225 + 30 * w, 228 + 27 * w, a * 255]; }
         const soft = fam === 'shallows' ? 1.6 : 0.3, a = smooth(-soft, soft, s); if (a <= 0) { // a faint shade just beyond the edge gives the upper layer some thickness
           const sh = fam === 'shallows' || fam === 'path' ? 0 : 0.2 * smooth(-1.3, -0.2, s); return [30, 22, 12, sh * 255]; }
-        const c = soilAt(fam, 0, u, v, x, y), lip = fam === 'thicket' || fam === 'grass' || fam === 'marsh' ? -0.16 * smooth(1.1, 0, s) : fam === 'snow' ? -0.07 * smooth(1.1, 0, s) : 0.06 * smooth(1.1, 0, s);
+        const c = soilAt(fam, 0, u, v, x, y), lip = fam === 'canopy' || fam === 'frost' ? -0.45 * smooth(1.6, 0, s) : fam === 'thicket' || fam === 'grass' || fam === 'marsh' ? -0.16 * smooth(1.1, 0, s) : fam === 'snow' ? -0.07 * smooth(1.1, 0, s) : 0.06 * smooth(1.1, 0, s);
         return [clamp(c[0] * (1 + lip), 0, 255), clamp(c[1] * (1 + lip), 0, 255), clamp(c[2] * (1 + lip), 0, 255), a * 255];
       })); }
   }
