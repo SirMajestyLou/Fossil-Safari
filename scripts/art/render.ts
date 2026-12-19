@@ -6,10 +6,12 @@ import * as A from './plans-a';
 import * as B from './plans-b';
 import * as C from './plans-c';
 import * as D from './plans-d';
+import * as E from './plans-e';
+import * as F from './plans-f';
 const PLANS: Record<string, (x: Ctx, st: number, s: any) => void> = {
   theropod: A.theropod, sauropod: A.sauropod, ornithopod: A.ornithopod, quadDino: A.quadDino, sprawler: A.sprawler,
   mammal: B.mammal, bird: B.bird, pterosaur: B.pterosaur, bat: B.bat, marine: B.marine, fish: B.fish,
-  arthropod: C.arthropod, plant: C.plant, ...D.PLANS,
+  arthropod: C.arthropod, plant: C.plant, ...D.PLANS, ...E.PLANS, ...F.PLANS,
 };
 export const hasSpec = (id: string) => !!SPEC[id] && !!PLANS[SPEC[id].p];
 export function drawSpecies(x: Ctx, id: string, st: number) { const s = SPEC[id]; if (!s || !PLANS[s.p]) throw new Error(`no creature art for "${id}"`); PLANS[s.p](x, st, s); }
