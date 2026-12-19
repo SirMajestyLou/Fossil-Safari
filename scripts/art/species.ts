@@ -162,7 +162,7 @@ const N = (p: string, c: [string, string, string], o: Record<string, any> = {}):
 const OLD_TG: Record<string, string | undefined> = Object.fromEntries(Object.entries(SPEC).map(([k, v]) => [k, v.tg]));
 Object.assign(SPEC, {
   // elephants and relatives
-  mammuthus: N('elephant', ['#7a4e2a', '#8e6a44', '#4a3020'], { fur: 'woolly', L: 27, hipH: 34, shH: 44, hump: 3.5, depth: 21, dome: 1.3, headY: -3.5, ear: 0.62, tusk: 'mammoth', tuskL: 0.86, shag: 9, trunk: 0.94 , hs: 1.25}),
+  mammuthus: N('elephant', ['#7a4e2a', '#8e6a44', '#4a3020'], { fur: 'woolly', L: 31, hipH: 35, shH: 44, hump: 3.5, depth: 27, dome: 1.3, headY: -3.5, ear: 0.62, tusk: 'mammoth', tuskL: 0.9, shag: 11, trunk: 0.94, hs: 1.08, legW: 5.8 }),
   mammut: N('elephant', ['#6a5440', '#86705a', '#463628'], { fur: 'woolly', L: 33, hipH: 32, shH: 34, depth: 20, dome: 0.78, ear: 0.85, tusk: 'mastodon', tuskL: 0.84, shag: 2.6, trunk: 0.78, topknot: false, legW: 4.5 , hs: 1.2 }),
   palaeoloxodon: N('elephant', ['#8c8678', '#a39c8c', '#5e584e'], { fur: 'none', L: 26, hipH: 40, shH: 45, depth: 21, dome: 1.12, twinDome: true, headY: -2, ear: 1.3, tusk: 'straight', tuskL: 1.08, trunk: 1.02, legW: 4.2 , hs: 1.1 }),
   deinotherium: N('elephant', ['#7e7468', '#9a9084', '#544c44'], { fur: 'none', L: 27, hipH: 40, shH: 44, depth: 20, dome: 0.74, ear: 1.1, tusk: 'down', tuskL: 1, trunk: 0.92, legW: 4.1 , hs: 1.08 }),

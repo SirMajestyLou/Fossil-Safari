@@ -45,10 +45,12 @@ export type { PartOpts };
 
 /** Eye with a pupil and a catch-light; bigger for young animals. */
 export function eye(x: Ctx, cx: number, cy: number, r: number, outline: string, iris = '#e8c050', pupil = '#120a06') {
-  F(x, outline); x.beginPath(); x.ellipse(cx, cy, r + 0.6, r * 0.9 + 0.5, 0, 0, 7); x.fill();
-  F(x, iris); x.beginPath(); x.ellipse(cx, cy, r, r * 0.88, 0, 0, 7); x.fill();
-  F(x, pupil); x.beginPath(); x.ellipse(cx + r * 0.15, cy, r * 0.55, r * 0.8, 0, 0, 7); x.fill();
-  F(x, '#fffbe8'); x.beginPath(); x.ellipse(cx - r * 0.25, cy - r * 0.35, Math.max(0.45, r * 0.28), Math.max(0.45, r * 0.28), 0, 0, 7); x.fill();
+  // A real animal's eye is small and mostly dark: a dark ball with a thin rim of iris colour and one small catch-light.
+  r *= 0.62; const rim = mix(iris, '#20140c', 0.45);
+  F(x, outline); x.beginPath(); x.ellipse(cx, cy, r + 0.45, r * 0.86 + 0.4, 0, 0, 7); x.fill();
+  F(x, rim); x.beginPath(); x.ellipse(cx, cy, r, r * 0.84, 0, 0, 7); x.fill();
+  F(x, pupil); x.beginPath(); x.ellipse(cx + r * 0.05, cy, r * 0.78, r * 0.72, 0, 0, 7); x.fill();
+  F(x, '#fffbe8'); x.beginPath(); x.ellipse(cx - r * 0.3, cy - r * 0.32, Math.max(0.3, r * 0.22), Math.max(0.3, r * 0.22), 0, 0, 7); x.fill();
 }
 export function line(x: Ctx, c: string, w: number, ...p: number[]) { use(c); x.strokeStyle = c; x.lineWidth = w; x.lineCap = 'round'; x.beginPath(); x.moveTo(p[0], p[1]); for (let i = 2; i < p.length; i += 2) x.lineTo(p[i], p[i + 1]); x.stroke(); }
 export function curve(x: Ctx, c: string, w: number, x0: number, y0: number, cx: number, cy: number, x1: number, y1: number) { use(c); x.strokeStyle = c; x.lineWidth = w; x.lineCap = 'round'; x.beginPath(); x.moveTo(x0, y0); x.quadraticCurveTo(cx, cy, x1, y1); x.stroke(); }

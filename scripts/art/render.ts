@@ -28,6 +28,23 @@ export function measure(id: string, st: number) {
   if (e < 0) throw new Error(`creature art for "${id}" stage ${st} drew nothing`);
   const r = [(a - OX) / S, (b - OY) / S, (e + 1 - OX) / S, (f + 1 - OY) / S]; BOX.set(key, r); return r;
 }
+/** Daylight on the finished drawing: light from above and in front, a shaded belly and far side, and a fine grain so skin and
+ *  fur do not look like flat fills. Applied inside the silhouette only. This is what gives the bodies weight. */
+function light(c: Canvas) {
+  const w = c.width, h = c.height, g = c.getContext('2d'), d = g.getImageData(0, 0, w, h), p = d.data;
+  // per column: top and bottom of the body, to shade each part by its own height
+  const top = new Int32Array(w).fill(-1), bot = new Int32Array(w).fill(-1); let x0 = w, x1 = 0;
+  for (let x = 0; x < w; x++) for (let y = 0; y < h; y++) if (p[(y * w + x) * 4 + 3] > 128) { if (top[x] < 0) top[x] = y; bot[x] = y; if (x < x0) x0 = x; if (x > x1) x1 = x; }
+  let s = 12345; const rnd = () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = (y * w + x) * 4; if (p[i + 3] < 8 || top[x] < 0) continue;
+    const t = (y - top[x]) / Math.max(8, bot[x] - top[x]), u = (x - x0) / Math.max(1, x1 - x0);
+    let k = 1.16 - 0.5 * t * t - 0.1 * (1 - u); // bright back, dark belly, far (tail) end slightly darker
+    if (t < 0.12) k += 0.12 * (1 - t / 0.12); // rim of sky light along the top line
+    k *= 0.97 + rnd() * 0.06;
+    const warm = k > 1 ? (k - 1) * 30 : 0, cool = k < 1 ? (1 - k) * 22 : 0;
+    p[i] = Math.max(0, Math.min(255, p[i] * k + warm - cool * 0.6)); p[i + 1] = Math.max(0, Math.min(255, p[i + 1] * k + warm * 0.7 - cool * 0.3)); p[i + 2] = Math.max(0, Math.min(255, p[i + 2] * k + cool * 0.5)); }
+  g.putImageData(d, 0, 0);
+}
 const STAGE_SCALE = [0.72, 0.86, 1];
 /** Transparent padding kept on every side of a frame (at 256px) so smooth sampling and scaling never bleed between frames. */
 export const PAD = 10;
@@ -48,9 +65,10 @@ export function speciesSprite(id: string, st: number, size: number) {
   const k = Math.min(inner / Math.max(aw, ah) * STAGE_SCALE[st], inner / Math.max(bw, bh));
   const big = createCanvas(size * SS, size * SS), x = big.getContext('2d') as unknown as Ctx;
   x.scale(SS, SS); x.translate((size - bw * k) / 2 - x0 * k, size - pad - bh * k - y0 * k); x.scale(k, k); x.lineJoin = 'round'; drawSpecies(x, id, st);
-  const lined = contour(big, size * SS / 256 * 1.5, '#1b130e', 0.2);
+  light(big);
+  const lined = contour(big, size * SS / 256 * 0.9, '#1b130e', 0.22);
   const out = createCanvas(size, size), o = out.getContext('2d'); o.imageSmoothingEnabled = true; o.imageSmoothingQuality = 'high'; o.drawImage(lined as never, 0, 0, size, size);
-  return pixelate(out, Math.max(1, Math.round(size / 128)), { step: 6, dark: 50, colors: 24 });
+  return pixelate(out, Number(process.env.CPIX ?? 2), { step: 6, dark: 50, colors: 32 }); // realistic drawing, then a crisp pixel finish (the player picked "Realistic but pixel art")
 }
 /** High-quality reduction of a frame (repeated halving), for the small-icon atlas. */
 export function shrink(c: Canvas, size: number) {

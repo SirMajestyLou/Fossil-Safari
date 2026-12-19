@@ -93,7 +93,8 @@ const grainAt = (x: number, y: number, s: number) => { let h = (x * 374761393 + 
 function soilAt(fam: string, variant: number, u: number, v: number, x: number, y: number): [number, number, number] {
   const so = SOIL[fam], P = fbm(u, v, so.f, so.seed); let n = P;
   if (variant) { const d = Math.min(u, 1 - u, v, 1 - v) * 16, w = smooth(0, 3.5, d); n = P + (fbm(u, v, so.f, so.seed + variant * 101) - P) * w; }
-  const t = 0.5 + (n - 0.5) * so.k * 1.7 + grainAt(x, y, so.seed) * so.grain * 2;
+  // 0.5.0: clean flat ground. One base colour with a few soft-edged lighter and darker patches, no grain (the mottled look read as clunky).
+  const w = 0.5 + (n - 0.5) * so.k * 1.7, t = w < 0.36 ? 0.36 : w > 0.66 ? 0.64 : 0.5;
   return RAMPS[fam](t);
 }
 const RAMPS: Record<string, (t: number) => [number, number, number]> = {}; for (const [k, s] of Object.entries(SOIL)) RAMPS[k] = ramp3(s.c);

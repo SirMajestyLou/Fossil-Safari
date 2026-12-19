@@ -9,7 +9,7 @@ export interface Kit { B: string[]; D: string[]; BL: string[]; A: string[]; AD: 
 export function kit(st: number, s: Spec): Kit {
   const t = [0.16, 0.07, 0][st];
   const B = young(ramp(s.c[0]), t), BL = young(ramp(s.c[1]), t), A = young(ramp(s.c[2]), t * 0.5);
-  return { B, D: dark(B, 0.68), BL, A, AD: dark(A, 0.7), hk: [1.42, 1.17, 1][st], er: [1.5, 1.22, 1][st], st, s };
+  return { B, D: dark(B, 0.68), BL, A, AD: dark(A, 0.7), hk: [1.14, 1.06, 1][st], er: [1.1, 1.04, 1][st] /* young animals: only slightly larger heads and eyes, as in life (0.4.2: the big-headed look read as cartoon) */, st, s };
 }
 /** Scale a head (or any part) about a pivot so young animals get big heads. */
 export function headAt(x: Ctx, px: number, py: number, k: number, draw: () => void) { x.save(); x.translate(px, py); x.scale(k, k); x.translate(-px, -py); draw(); x.restore(); }

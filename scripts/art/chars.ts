@@ -93,13 +93,112 @@ function drawFrame(g: Ctx, dir: number, frame: number, L: Look) {
   g.restore();
 }
 /** 192x256 sheet: columns = frames, rows = down, up, left, right. Right is the mirror of left. */
-export function charSheet(L: Look) {
-  const F = 16 * S, c = canvas(3 * F, 4 * F), g = c.getContext('2d'); g.lineJoin = 'round'; g.lineCap = 'round';
-  for (let dir = 0; dir < 4; dir++) for (let f = 0; f < 3; f++) {
-    g.save(); g.beginPath(); g.rect(f * F, dir * F, F, F); g.clip(); g.translate(f * F, dir * F); g.scale(S, S); if (dir === 3) { g.translate(16, 0); g.scale(-1, 1); }
-    drawFrame(g, dir, f, L); g.restore();
+// ---------------------------------------------------------------------------------------------------------------------
+// 0.5.0: people are pixel art placed by hand, dot by dot, on a 16 x 24 grid (one dot = one map pixel), the way sprite
+// artists work: big readable head, small body, a dark outline, two or three flat tones per material. Nothing is shrunk
+// from a painting. Every role keeps its outfit from LOOKS. Rows: down, up, left, right. Columns: stand, step A, step B.
+export const CHAR_W = 16, CHAR_H = 24;
+type Grid = (string | null)[][];
+function pixFrame(dir: number, frame: number, L: Look): Grid {
+  const G: Grid = Array.from({ length: CHAR_H }, () => Array<string | null>(CHAR_W).fill(null));
+  const small = (L.size ?? 1) < 0.9, oy = small ? 2 : 0, step = frame === 0 ? 0 : frame === 1 ? 1 : -1, bob = step ? 1 : 0;
+  const P = (x: number, y: number, c: string) => { if (x >= 0 && x < CHAR_W && y >= 0 && y < CHAR_H) G[y][x] = c; };
+  const R = (x0: number, y0: number, x1: number, y1: number, c: string) => { for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) P(x, y, c); };
+  const sh = (c: string) => dk(c, 0.22), hi = (c: string) => lt(c, 0.25);
+  const body = L.robe ?? L.top, hair = L.hair, skin = L.skin, hy = oy + bob; // head rides the bob
+  const side = dir >= 2, back = dir === 1;
+  // ---------------- legs and boots ----------------
+  const legTop = 19 + oy, bootY = 22;
+  if (L.robe) { R(4, 18 + oy + bob, 11, 21, body); R(3, 20, 12, 21, body); R(11, 18 + oy + bob, 11, 21, sh(body)); R(3, 22, 12, 22, L.trim ?? sh(body)); if (step) P(step > 0 ? 4 : 11, 23, L.boots); }
+  else if (!side) {
+    const ll = step > 0 ? 1 : 0, rl = step < 0 ? 1 : 0; // the lifted leg is one dot shorter
+    if (!small) { R(5, legTop, 7, 21 - ll, L.legs); R(8, legTop, 10, 21 - rl, L.legs); P(7, legTop + 1, sh(L.legs)); P(8, legTop + 1, sh(L.legs)); R(10, legTop, 10, 21 - rl, sh(L.legs)); }
+    else { R(5, 21, 7, 21 - ll, L.legs); R(8, 21, 10, 21 - rl, L.legs); }
+    R(4, bootY - ll, 7, bootY - ll, L.boots); R(8, bootY - rl, 11, bootY - rl, L.boots);
+  } else {
+    if (!step) { R(6, small ? 21 : legTop, 9, 21, L.legs); R(9, small ? 21 : legTop, 9, 21, sh(L.legs)); R(5, bootY, 9, bootY, L.boots); }
+    else { const f = step > 0 ? 0 : 1; // scissor stride
+      R(4 + f, small ? 21 : legTop, 6 + f, 21, L.legs); R(9 - f, small ? 21 : legTop, 11 - f, 21, sh(L.legs)); R(3 + f, bootY, 6 + f, bootY, L.boots); R(9 - f, bootY - 1, 12 - f, bootY - 1, L.boots); }
   }
-  return pixelate(c, Number(process.env.CPIX ?? 2), { step: 6, colors: 20, rim: 0.45 });
+  // ---------------- torso and arms ----------------
+  const ty = 12 + oy + bob, tb = 18 + oy; // torso rows ty..tb
+  if (!side) {
+    R(4, ty, 11, tb, body); R(11, ty + 1, 11, tb, sh(body)); R(4, tb, 11, tb, sh(body));
+    const la = step > 0 ? -1 : 0, ra = step < 0 ? -1 : 0; // arm swing
+    R(3, ty + 1, 3, ty + 4 + la, L.coat ?? body); R(12, ty + 1, 12, ty + 4 + ra, sh(L.coat ?? body)); P(3, ty + 5 + la, skin); P(12, ty + 5 + ra, skin);
+    if (L.coat) { R(4, ty, 5, tb + 2, L.coat); R(10, ty, 11, tb + 2, L.coat); R(11, ty + 1, 11, tb + 2, sh(L.coat)); if (!back) R(6, ty, 9, tb, L.top); else R(6, ty, 9, tb + 2, L.coat); }
+    if (L.vest && !back) { R(4, ty, 5, tb - 1, L.vest); R(10, ty, 11, tb - 1, L.vest); } else if (L.vest) R(4, ty, 11, tb - 1, L.vest);
+    if (L.apron && !back) { R(5, ty + 2, 10, tb + 2, L.apron); R(10, ty + 2, 10, tb + 2, sh(L.apron)); }
+    if (L.sash) R(4, ty + 4, 11, ty + 4, L.sash);
+    if (L.scarf) { R(4, ty, 11, ty, L.scarf); if (!back) R(9, ty + 1, 10, ty + 2, sh(L.scarf)); }
+    if (L.pack) { if (back) { R(5, ty + 1, 10, tb - 1, L.pack); R(10, ty + 1, 10, tb - 1, sh(L.pack)); R(5, ty + 1, 10, ty + 1, hi(L.pack)); } else { R(5, ty, 5, ty + 3, sh(L.pack)); R(10, ty, 10, ty + 3, sh(L.pack)); } }
+    if (!back && !L.robe && !L.apron) R(5, tb, 10, tb, dk(L.legs, 0.35)); // belt
+    if (L.cane) R(13, ty + 2, 13, 22, '#7a5230');
+  } else {
+    R(5, ty, 10, tb, body); R(5, tb, 10, tb, sh(body)); R(9, ty + 1, 10, tb, sh(body));
+    if (L.coat) { R(5, ty, 10, tb + 2, L.coat); R(9, ty + 1, 10, tb + 2, sh(L.coat)); R(5, ty, 5, tb, L.top); }
+    if (L.vest) R(6, ty, 9, tb - 1, L.vest);
+    if (L.apron) R(5, ty + 2, 6, tb + 2, L.apron);
+    if (L.sash) R(5, ty + 4, 10, ty + 4, L.sash);
+    if (L.pack) { R(10, ty + 1, 12, tb - 1, L.pack); R(12, ty + 1, 12, tb - 1, sh(L.pack)); R(10, ty + 1, 12, ty + 1, hi(L.pack)); }
+    const ax = 7 - step * 2; R(ax, ty + 1, ax + 1, ty + 4, L.coat ?? (L.vest ? L.top : sh(body))); R(ax, ty + 5, ax + 1, ty + 5, skin); // the near arm swings
+    if (L.scarf) R(5, ty, 10, ty, L.scarf);
+    if (L.cane) R(3, ty + 3, 3, 22, '#7a5230');
+  }
+  // ---------------- head ----------------
+  const skD = dk(skin, 0.16), hD = sh(hair), hH = hi(hair), eye = '#2a1c14';
+  if (!side) {
+    R(5, 2 + hy, 10, 2 + hy, hair); R(4, 3 + hy, 11, 3 + hy, hair); R(3, 4 + hy, 12, 5 + hy, hair); R(6, 3 + hy, 8, 3 + hy, hH);
+    if (back) { R(3, 6 + hy, 12, 9 + hy, hair); R(4, 10 + hy, 11, 10 + hy, hD); R(3, 9 + hy, 12, 9 + hy, hD); R(6, 11 + hy, 9, 11 + hy, skD); }
+    else {
+      R(3, 6 + hy, 12, 9 + hy, skin); R(4, 10 + hy, 11, 10 + hy, skin); R(5, 11 + hy, 10, 11 + hy, skD);
+      P(3, 6 + hy, hair); P(4, 6 + hy, hair); P(11, 6 + hy, hair); P(12, 6 + hy, hair); P(3, 7 + hy, hair); P(12, 7 + hy, hair); P(5, 6 + hy, hD); P(10, 6 + hy, hD);
+      R(5, 8 + hy, 5, 9 + hy, eye); R(10, 8 + hy, 10, 9 + hy, eye); P(5, 8 + hy, '#4a3424'); P(10, 8 + hy, '#4a3424'); P(4, 10 + hy, mixc(skin, '#e87a6a', 0.35)); P(11, 10 + hy, mixc(skin, '#e87a6a', 0.35)); P(7, 10 + hy, skD); P(8, 10 + hy, skD);
+      if (L.glasses) { for (const x of [4, 6, 9, 11]) P(x, 8 + hy, '#e8f2f6'); P(7, 8 + hy, '#5a4a3a'); P(8, 8 + hy, '#5a4a3a'); }
+      if (L.beard) { R(4, 10 + hy, 11, 10 + hy, L.beard); R(5, 11 + hy, 10, 11 + hy, sh(L.beard)); P(3, 9 + hy, L.beard); P(12, 9 + hy, L.beard); }
+    }
+    if (L.style === 'long') { R(3, 6 + hy, 3, 13 + hy, hair); R(12, 6 + hy, 12, 13 + hy, hD); if (back) R(3, 6 + hy, 12, 13 + hy, hair), R(3, 13 + hy, 12, 13 + hy, hD); }
+    if (L.style === 'bob') { R(3, 6 + hy, 4, 9 + hy, hair); R(11, 6 + hy, 12, 9 + hy, hD); if (back) R(3, 10 + hy, 12, 10 + hy, hD); }
+    if (L.style === 'bun') { R(7, 0 + hy, 8, 1 + hy, hair); P(8, 1 + hy, hD); }
+    if (L.style === 'spiky') { for (const x of [4, 6, 8, 10, 12]) P(x, 1 + hy + (x % 4 ? 0 : 1), hair); R(4, 2 + hy, 11, 2 + hy, hair); }
+    if (L.style === 'thin') { R(5, 2 + hy, 10, 3 + hy, skin); R(4, 3 + hy, 4, 3 + hy, hair); R(11, 3 + hy, 11, 3 + hy, hair); if (!back) R(5, 4 + hy, 10, 5 + hy, skin); }
+    if (L.hat === 'brim') { const c = L.hatCol ?? '#c9a465'; R(5, 1 + hy, 10, 1 + hy, c); R(4, 2 + hy, 11, 3 + hy, c); R(2, 4 + hy, 13, 4 + hy, c); R(2, 5 + hy, 13, 5 + hy, sh(c)); R(4, 3 + hy, 11, 3 + hy, dk(c, 0.4)); }
+    if (L.hat === 'cap') { const c = L.hatCol ?? '#5f8a4e'; R(5, 1 + hy, 10, 1 + hy, c); R(4, 2 + hy, 11, 3 + hy, c); R(3, 4 + hy, 12, 4 + hy, c); if (!back) R(4, 5 + hy, 11, 5 + hy, sh(c)); R(6, 2 + hy, 7, 2 + hy, hi(c)); }
+    if (L.hat === 'captain') { const c = L.hatCol ?? '#26304a'; R(4, 1 + hy, 11, 2 + hy, '#f1ede4'); R(3, 3 + hy, 12, 4 + hy, c); if (!back) { R(4, 5 + hy, 11, 5 + hy, '#1c1a1a'); R(7, 3 + hy, 8, 3 + hy, L.trim ?? '#ffd66a'); } }
+    if (L.hat === 'band') R(3, 4 + hy, 12, 4 + hy, L.hatCol ?? '#d8453a');
+  } else { // facing left
+    R(5, 2 + hy, 11, 2 + hy, hair); R(4, 3 + hy, 12, 3 + hy, hair); R(3, 4 + hy, 12, 5 + hy, hair); R(6, 3 + hy, 8, 3 + hy, hH);
+    R(3, 6 + hy, 12, 9 + hy, skin); R(4, 10 + hy, 11, 10 + hy, skin); R(5, 11 + hy, 9, 11 + hy, skD);
+    R(8, 6 + hy, 12, 9 + hy, hair); R(9, 10 + hy, 11, 10 + hy, hD); R(3, 6 + hy, 5, 6 + hy, hair); P(7, 7 + hy, hair); P(12, 9 + hy, hD); P(7, 8 + hy, skD); // ear
+    R(4, 8 + hy, 4, 9 + hy, eye); P(4, 8 + hy, '#4a3424'); P(2, 9 + hy, skin); P(4, 10 + hy, mixc(skin, '#e87a6a', 0.35));
+    if (L.glasses) { P(3, 8 + hy, '#e8f2f6'); P(5, 8 + hy, '#e8f2f6'); R(6, 8 + hy, 7, 8 + hy, '#5a4a3a'); }
+    if (L.beard) { R(3, 10 + hy, 8, 10 + hy, L.beard); R(4, 11 + hy, 8, 11 + hy, sh(L.beard)); }
+    if (L.style === 'long') R(9, 6 + hy, 12, 13 + hy, hair), R(12, 6 + hy, 12, 13 + hy, hD);
+    if (L.style === 'bob') R(8, 6 + hy, 12, 10 + hy, hair);
+    if (L.style === 'bun') { R(11, 1 + hy, 12, 2 + hy, hair); P(12, 2 + hy, hD); }
+    if (L.style === 'spiky') { for (const x of [4, 6, 8, 10, 12]) P(x, 1 + hy + (x % 4 ? 0 : 1), hair); }
+    if (L.style === 'thin') { R(4, 2 + hy, 9, 4 + hy, skin); R(3, 5 + hy, 7, 5 + hy, skin); }
+    if (L.hat === 'brim') { const c = L.hatCol ?? '#c9a465'; R(5, 1 + hy, 11, 1 + hy, c); R(4, 2 + hy, 12, 3 + hy, c); R(1, 4 + hy, 13, 4 + hy, c); R(1, 5 + hy, 13, 5 + hy, sh(c)); R(4, 3 + hy, 12, 3 + hy, dk(c, 0.4)); }
+    if (L.hat === 'cap') { const c = L.hatCol ?? '#5f8a4e'; R(5, 1 + hy, 11, 1 + hy, c); R(4, 2 + hy, 12, 3 + hy, c); R(3, 4 + hy, 12, 4 + hy, c); R(1, 5 + hy, 6, 5 + hy, sh(c)); }
+    if (L.hat === 'captain') { const c = L.hatCol ?? '#26304a'; R(4, 1 + hy, 12, 2 + hy, '#f1ede4'); R(3, 3 + hy, 12, 4 + hy, c); R(1, 5 + hy, 6, 5 + hy, '#1c1a1a'); }
+    if (L.hat === 'band') R(3, 4 + hy, 12, 4 + hy, L.hatCol ?? '#d8453a');
+  }
+  // ---------------- ink outline: every empty dot touching the figure ----------------
+  const INKC = '#2a1c14', out: [number, number][] = [];
+  for (let y = 0; y < CHAR_H; y++) for (let x = 0; x < CHAR_W; x++) if (!G[y][x] && ((x > 0 && G[y][x - 1]) || (x < CHAR_W - 1 && G[y][x + 1]) || (y > 0 && G[y - 1][x]) || (y < CHAR_H - 1 && G[y + 1][x]))) out.push([x, y]);
+  for (const [x, y] of out) G[y][x] = INKC;
+  if (dir === 3) for (const row of G) row.reverse();
+  return G;
+}
+const mixc = (a: string, b: string, t: number) => { const p = (h: string) => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), A = p(a), B = p(b); return '#' + A.map((v, i) => Math.round(v + (B[i] - v) * t).toString(16).padStart(2, '0')).join(''); };
+export function charSheet(L: Look) {
+  const FW = CHAR_W * S, FH = CHAR_H * S, c = canvas(3 * FW, 4 * FH), g = c.getContext('2d');
+  for (let dir = 0; dir < 4; dir++) for (let f = 0; f < 3; f++) {
+    const G = pixFrame(dir, f, L), ox = f * FW, oy = dir * FH;
+    g.fillStyle = 'rgba(20,14,8,0.28)'; g.fillRect(ox + 4 * S, oy + 23 * S, 8 * S, S); g.fillRect(ox + 5 * S, oy + 22 * S + S / 2, 6 * S, S / 2); // ground shadow
+    for (let y = 0; y < CHAR_H; y++) for (let x = 0; x < CHAR_W; x++) if (G[y][x]) { g.fillStyle = G[y][x]!; g.fillRect(ox + x * S, oy + y * S, S, S); }
+  }
+  return c;
 }
 export const SKINS = [['#f4cda2', '#d8a070'], ['#cf9566', '#a86e42'], ['#96623f', '#6e4228'], ['#68422b', '#462a18']];
 const sk = (i: number) => SKINS[i][0];

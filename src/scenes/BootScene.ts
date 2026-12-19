@@ -24,7 +24,7 @@ export class BootScene extends Phaser.Scene {
     this.load.image('title', 'assets/title.png');
     for (const k of BATTLE_BGS) this.load.image(k, `assets/${k}.png`);
     this.load.image('capsule', 'assets/capsule.png');
-    for (const k of PEOPLE) this.load.spritesheet('char-' + k, `assets/chars/${k}.png`, { frameWidth: 64, frameHeight: 64 });
+    for (const k of PEOPLE) this.load.spritesheet('char-' + k, `assets/chars/${k}.png`, { frameWidth: 64, frameHeight: 96 });
     loadCreatureArt(this, C.creatureList.length);
     for (const m of MAPS) this.load.tilemapTiledJSON('map-' + m, `maps/${m}.tmj`);
   }

@@ -76,12 +76,12 @@ export class OverworldScene extends Phaser.Scene {
       const p = propsOf(o); if (p.hideIfFlag && G.s.flags[p.hideIfFlag]) continue; if (p.showIfFlag && !G.s.flags[p.showIfFlag]) continue;
       const n: Npc = { name: o.name, x: o.x! / 16, y: o.y! / 16, dir: (p.dir ?? 'down') as Dir, props: p, kind: o.type ?? 'npc' };
       if (p.gate && this.gateOpen(p)) { this.openGateTile(n.x, n.y); continue; }
-      if (p.sprite) { n.sprite = this.add.sprite(n.x * 16 + 8, n.y * 16 + 8, this.textures.exists('char-' + p.sprite) ? 'char-' + p.sprite : 'char-hiker', DIR_ROW[n.dir] * 3).setScale(0.25).setDepth(10 + n.y + 0.5); n.home = { x: n.x, y: n.y }; n.nextWander = this.time.now + 1500 + Math.random() * 3000; }
+      if (p.sprite) { n.sprite = this.add.sprite(n.x * 16 + 8, n.y * 16 + 8, this.textures.exists('char-' + p.sprite) ? 'char-' + p.sprite : 'char-hiker', DIR_ROW[n.dir] * 3).setOrigin(0.5, 2 / 3).setScale(0.25).setDepth(10 + n.y + 0.5); n.home = { x: n.x, y: n.y }; n.nextWander = this.time.now + 1500 + Math.random() * 3000; }
       this.npcs.push(n);
     }
     this.px = tx; this.py = ty; G.s.map = name; G.s.x = tx; G.s.y = ty; this.mv = null; this.path = [];
     this.shadow = this.add.ellipse(tx * 16 + 8, ty * 16 + 14, 10, 3.5, 0x000000, 0.25).setDepth(9).setVisible(false); // the soft shadow is painted into the 4x sprite now
-    this.player = this.add.sprite(tx * 16 + 8, ty * 16 + 8, 'char-player-' + G.s.player.look, DIR_ROW[this.dir] * 3).setScale(0.25).setDepth(10 + ty + 0.5);
+    this.player = this.add.sprite(tx * 16 + 8, ty * 16 + 8, 'char-player-' + G.s.player.look, DIR_ROW[this.dir] * 3).setOrigin(0.5, 2 / 3).setScale(0.25).setDepth(10 + ty + 0.5);
     const gids = (k: string) => new Set(String(this.mapProps[k] ?? '').split(',').filter(Boolean).map(Number)); this.wetGids = gids('wetGids'); this.tallGids = gids('tallGids'); this.setCovers([[tx, ty]]);
     this.updateCamera();
     Audio.play(this.mapSong());
@@ -214,7 +214,7 @@ export class OverworldScene extends Phaser.Scene {
       if (!found) continue; under ??= map.createBlankLayer('under', ts, 0, 0)!.setDepth(-1).setScale(K); under.putTileAt(found, x, y);
     }
     if (under) this.layers.push(under);
-    if (!this.mapProps.indoor && this.textures.exists('mottle')) this.layers.push(this.add.tileSprite(0, 0, w * 16, h * 16, 'mottle').setOrigin(0).setTileScale(K).setDepth(0.7).setAlpha(0.5)); // broad light and shade over all ground
+    if (!this.mapProps.indoor && this.textures.exists('mottle')) this.layers.push(this.add.tileSprite(0, 0, w * 16, h * 16, 'mottle').setOrigin(0).setTileScale(K).setDepth(0.7).setAlpha(0.18)); // broad light and shade over all ground
     const at = (x: number, y: number) => (x < 0 || y < 0 || x >= w || y >= h ? undefined : fam[y * w + x]);
     // a single tile of shallows with land on all four sides is drawn as a puddle in that land, not as a square of water
     const isWet = (g: string | undefined) => g === 'water' || g === 'shallows', pools = new Set<number>(), src = fam.slice(), srcAt = (x: number, y: number) => (x < 0 || y < 0 || x >= w || y >= h ? undefined : src[y * w + x]);
