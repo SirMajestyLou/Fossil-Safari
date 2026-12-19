@@ -1,0 +1,148 @@
+// The story half of `npm run content`: encounter zones, trainers, Wardens, rival and every map script, built by rule
+// from whatever roster the creature half produced. No species id is written in this file.
+import { ISLANDS } from '../../src/world/islands';
+import { TRIALS, wardenId, openedBy, trialOf, type Trial } from '../../src/world/story';
+import { CAST, WARDENS } from './people';
+
+type Cr = { id: string; genus: string; island: string; tier?: number; habitat?: string; types: string[]; baseStats: Record<string, number>; catchRate: number; starter?: boolean };
+type Step = Record<string, unknown>;
+export interface WorldIn { creatures: Cr[]; enc: { zones: Record<string, any> }; trainers: { trainers: any[] }; dialogue: { scripts: Record<string, Step[]> }; errors: string[]; facts?: Record<string, { sign: string; facts: string[] }> }
+
+/** How strong a creature is, for ordering: base stats, nudged up when it is hard to catch. */
+export const strength = (c: Cr) => Object.values(c.baseStats).reduce((a, b) => a + b, 0) + (255 - c.catchRate) * 0.5;
+const isWater = (c: Cr) => (c.habitat ? c.habitat === 'water' || c.habitat === 'shore' : c.types.includes('Aquatic'));
+const hash = (s: string) => { let h = 2166136261; for (const ch of s) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0; return h; };
+const rngOf = (s: string) => { let x = hash(s) || 1; return () => ((x = (Math.imul(x, 1664525) + 1013904223) >>> 0) / 4294967296); };
+
+/** The creatures that live on a trial's trail, weakest first. Islands with two trials are split by `tier`
+ *  (or, when the roster has no tier 2 on that island, by strength: the stronger half lives on the second trail). */
+export function trailPool(creatures: Cr[], t: Trial): Cr[] {
+  const all = creatures.filter(c => c.island === t.island).sort((a, b) => strength(a) - strength(b) || a.id.localeCompare(b.id));
+  const two = TRIALS.filter(x => x.island === t.island).length > 1;
+  if (!two) return all;
+  if (all.some(c => c.tier === 2)) return all.filter(c => (c.tier ?? 1) === t.tier);
+  const half = Math.ceil(all.length / 2); return t.tier === 1 ? all.slice(0, half) : all.slice(half);
+}
+/** Wild level range on a trial's trail: a few below the Warden. */
+export const wildLevels = (t: Trial) => ({ lo: Math.max(2, t.level - 6), hi: t.level - 3 });
+
+const ZONE_NAMES: Record<string, [a: string, b: string, c: string, w: string]> = {
+  'morrison-trail': ['Fern thicket', 'Conifer grove', 'Deep fern brake', 'Creek shallows'], 'isle-cambria': ['Sponge garden', 'Reef flats', 'Deep reef', 'Tide pools'],
+  'isle-devonia': ['Shore scrub', 'First forest', 'Reef deeps', 'Reef shallows'], 'isle-coalmire': ['Club moss floor', 'Scale tree wood', 'Fern brake', 'Swamp pools'],
+  'isle-redbed': ['Red plains', 'Dry scrub', 'Seed fern stand', 'Drying lake'], 'isle-dunewater': ['Dune scrub', 'Oasis edge', 'Conifer wash', 'Oasis lagoon'],
+  'marrow-coast': ['Coast ferns', 'Sauropod grove', 'Sea cliffs', 'Sundance shallows'], 'isle-lancebank': ['Flower meadow', 'Magnolia wood', 'Flood plain', 'River shallows'],
+  'isle-lancebank-2': ['Badland scrub', 'Dry gullies', 'Tyrant grounds', 'Inland sea shore'], 'isle-oilshale': ['Forest floor', 'Palm wood', 'Grass plain', 'Lake shallows'],
+  'isle-mammoth': ['Steppe grass', 'Dwarf willow', 'Snow drifts', 'Frozen lakeshore'], 'isle-mammoth-2': ['Wind-swept steppe', 'Glacier edge', 'Deep drifts', 'Meltwater pools'],
+};
+export const ZONE_KINDS = ['a', 'b', 'c', 'w'] as const;
+
+export function buildWorld({ creatures, enc, trainers, dialogue, errors, facts }: WorldIn) {
+  const S = dialogue.scripts;
+  const say = (line: string, speaker = ''): Step => (speaker ? { say: line, speaker } : { say: line });
+  const isle = (id: string) => ISLANDS.find(i => i.id === id)!;
+  const pools: Record<number, Cr[]> = {};
+
+  for (const t of TRIALS) {
+    const cast = CAST[t.trail]; if (!cast) { errors.push(`no cast for ${t.trail}`); continue; }
+    const pool = (pools[t.n] = trailPool(creatures, t)); if (pool.length < 3) { errors.push(`${t.trail}: only ${pool.length} creatures live here`); continue; }
+    const bg = t.island === 'marrow' ? 'battle-ferns' : `battle-${t.island}`;
+    // ----- encounter zones: land animals in the grass, water and shore animals in the shallows, the strong and rare deep in -----
+    const { lo, hi } = wildLevels(t);
+    let land = pool.filter(c => !isWater(c)), wet = pool.filter(isWater); if (!land.length) land = wet; if (!wet.length) wet = land;
+    const wt = (c: Cr) => Math.max(1, Math.round(c.catchRate / 12));
+    const rows = (list: Cr[], l0: number, l1: number, w: (c: Cr, i: number) => number = wt) => list.map((c, i) => ({ species: c.id, minLevel: Math.min(hi, l0), maxLevel: Math.min(hi, Math.max(l0, l1)), weight: Math.max(1, Math.round(w(c, i))) }));
+    const names = ZONE_NAMES[t.trail];
+    const deep = [...new Set([...land.slice(Math.floor(land.length / 2)), ...wet.slice(Math.floor(wet.length / 2))])];
+    enc.zones[`${t.trail}-a`] = { name: names[0], rate: 0.11, bg, entries: rows(land.slice(0, Math.max(1, Math.ceil(land.length * 0.6))), lo, lo + 1) };
+    enc.zones[`${t.trail}-b`] = { name: names[1], rate: 0.11, bg, entries: rows(land, lo + 1, lo + 2, (c, i) => wt(c) * (i < land.length * 0.4 ? 0.5 : 1.5)) };
+    enc.zones[`${t.trail}-c`] = { name: names[2], rate: 0.1, bg, entries: rows(deep, hi - 1, hi) };
+    enc.zones[`${t.trail}-w`] = { name: names[3], rate: 0.11, bg: t.island === 'marrow' ? 'battle-marsh' : bg, entries: rows(wet, lo, lo + 2) };
+    // ----- trail trainers: parties picked from this trail's creatures by rising strength -----
+    const req = cast.trainers.filter(r => !r.optional);
+    cast.trainers.forEach(row => {
+      const i = row.optional ? 1 : req.indexOf(row); const r = rngOf(row.id);
+      const size = Math.min(pool.length, Math.max(1, Math.min(4, 2 + Math.floor(t.n / 4)) - (i === 0 ? 1 : 0)));
+      const top = row.optional ? t.level - 2 : t.level - 4 + Math.min(2, i);
+      // a window of the strength-ordered pool: early trainers use the weak end, later ones the middle; Wardens keep the very top
+      const centre = Math.round((pool.length - 1) * (row.optional ? 0.55 : (i + 0.6) / (req.length + 1.2))), span = Math.max(size, Math.ceil(pool.length / 4));
+      const from = Math.max(0, Math.min(pool.length - span, centre - Math.floor(span / 2))); const win = pool.slice(from, from + span);
+      const picks: Cr[] = []; while (picks.length < size && win.length) picks.push(win.splice(Math.floor(r() * win.length), 1)[0]);
+      picks.sort((a, b) => strength(a) - strength(b));
+      const party = picks.map((c, k) => ({ species: c.id, level: Math.max(2, top - (picks.length - 1 - k)) }));
+      const who = `${row.title} ${row.name}`;
+      trainers.trainers.push({ id: row.id, name: row.name, title: row.title, sprite: row.sprite, reward: top * 30 * (row.optional ? 2 : 1), bg, party, intro: `${row.id}-intro`, defeat: `${row.id}-lose`, victory: `${row.id}-win` });
+      S[`${row.id}-intro`] = [say(row.intro, who)]; S[`${row.id}-lose`] = [say(row.lose, who)]; S[`${row.id}-win`] = [say(row.win, who)]; S[`${row.id}-after`] = [say(row.after, who)];
+    });
+    // ----- the Trial Warden: the strongest of the trail, the ace at the trial level -----
+    const W = WARDENS[t.n], wid = wardenId(t.n), wname = `${t.wardenTitle} ${t.warden}`, fill = (s: string) => s.replace(/\{seal\}/g, t.seal);
+    const team = pool.slice(-Math.min(t.team, pool.length));
+    trainers.trainers.push({ id: wid, name: t.warden, title: t.wardenTitle, sprite: W.sprite, reward: 500 * t.n, bg, seal: t.n, rewardItem: W.reward[0], rewardCount: W.reward[1],
+      party: team.map((c, k) => ({ species: c.id, level: Math.max(t.level - 2, t.level - (team.length - 1 - k)) })), intro: `${wid}-intro`, defeat: `${wid}-lose`, victory: `${wid}-win` });
+    S[`${wid}-intro`] = W.pre.map(l => say(l, wname)); S[`${wid}-lose`] = W.lose.map(l => say(fill(l), wname)); S[`${wid}-win`] = [say(W.win, wname)];
+    S[`${wid}-after`] = [say(W.after, wname), say(W.fact, wname)];
+    // what the Warden says once the Seal is in your hand: the true fact, then where the story goes next
+    const next: Step[] = [say(W.fact, wname)]; const opened = openedBy(t.n), nt = TRIALS[t.n];
+    if (t.n === 6) next.push(say('Prof. Calder called on the radio. The next trouble is back home: the gate to the Sundance Coast, by the Morrison ferry dock, has opened for you.', wname));
+    else if (opened) next.push(say(`The rift ferry will sail to ${opened.name} for you now. ${nt.wardenTitle} ${nt.warden} keeps the next layer.`, wname));
+    else if (nt) next.push(say(`The gate behind my hall is open for you now. Beyond it lies ${nt.place}, and the ${nt.seal}.`, wname));
+    S[`seal-${t.n}`] = next;
+    S[`sealstone-${t.n}`] = [{ ...say(`A Seal Stone. The ${t.seal} rested here until a ranger earned it. The stone is warm, and the air around it is still.`), ifFlag: `seal:${t.n}` }, { ...say(`A Seal Stone. The ${t.seal} glows inside it. Only ${wname} can award it.`), ifNotFlag: `seal:${t.n}` }];
+    S[`hall-sign-${t.n}`] = [say(`STRATA TRIAL ${t.n} of 12. ${wname}. Seal: the ${t.seal}.`)];
+    // ----- the trail's own people and signs -----
+    const first = TRIALS.find(x => x.island === t.island)!.n === t.n, F = facts?.[t.island];
+    S[`sign-${t.trail}`] = [say(first && F?.sign ? F.sign : cast.sign)];
+    S[`arrive-${t.trail}`] = [...cast.arrival.map(([who, line]) => say(line, who)), { setFlag: `arrived:${t.trail}` }];
+    S[`medic-${t.trail}`] = [say(cast.medic.line, `Medic ${cast.medic.name}`), { heal: true }, say('All rested. If your team gets worn out, you will wake up right here.', `Medic ${cast.medic.name}`)];
+    if (cast.ranger) {
+      S[`ranger-${t.trail}`] = [say(cast.ranger.line, `Ranger ${cast.ranger.name}`), { heal: true }, say('All rested. Their Vitality and Stamina are full again.', `Ranger ${cast.ranger.name}`)];
+      S[`shop-${t.trail}`] = [say('Outfitter Post. My stock grows with every Strata Seal you earn.', `Outfitter ${cast.outfitter}`), { shop: SHOP }];
+    }
+    const k0 = TRIALS.filter(x => x.island === t.island && x.n < t.n).length * cast.locals.length;
+    cast.locals.forEach((l, i) => { S[`local-${t.trail}-${i}`] = [say(F?.facts?.length ? F.facts[(k0 + i) % F.facts.length] : l.line, l.name)]; });
+    cast.hints.forEach((h, i) => { S[`hint-${t.trail}-${i}`] = [say(h)]; });
+    // two ranger supply caches per trail, tucked into side pockets; what is inside grows with the journey
+    const tier = t.n <= 2 ? 0 : t.n <= 5 ? 1 : t.n <= 8 ? 2 : 3;
+    const loot: [string, number][] = [[['amber-capsule', 'resin-capsule', 'copal-capsule', 'deep-amber-capsule'][tier], tier < 2 ? 3 : 2], [['fern-poultice', 'cycad-salve', 'horsetail-tonic', 'ginkgo-draught'][tier], tier < 2 ? 3 : 2]];
+    loot.forEach(([item, count], i) => { const f = `cache:${t.trail}:${i}`; S[`cache-${t.trail}-${i}`] = [{ ...say('The ranger supply cache is empty now.'), ifFlag: f }, { ...say('A ranger supply cache! A note says: "For whoever walks the trail. Take what you need."'), ifNotFlag: f }, { give: item, count, ifNotFlag: f }, { setFlag: f }]; });
+  }
+  for (const i of ISLANDS) S[`ferry-${i.id}`] = [say(i.id === 'marrow' ? 'All aboard the rift ferry! Where to, ranger?' : 'Back aboard? The Rift is calm enough to cross. Where to?', 'Captain Ode'), { ferry: true }];
+
+  // ----- Reza, the rival: his partner (the one that beats your starter) plus the pick of the trail -----
+  const rival = (id: string, n: number, extra: number) => {
+    const t = trialOf(n), pool = pools[n] ?? [], lv = t.level - 1; const below = pool.slice(0, Math.max(0, pool.length - t.team)).slice(-extra);
+    trainers.trainers.push({ id, name: 'Reza', title: 'Rival', sprite: 'rival', reward: lv * 50, bg: t.island === 'marrow' ? 'battle-ferns' : `battle-${t.island}`,
+      party: [...below.map((c, k) => ({ species: c.id, level: lv - (below.length - k) })), { species: '$rival', level: lv }], intro: `${id}-intro`, defeat: `${id}-lose`, victory: `${id}-win` });
+  };
+  rival('rival-2', 3, 1); rival('rival-3', 6, 2); rival('rival-4', 9, 3);
+  const R = 'Reza';
+  Object.assign(S, {
+    'rival-2-intro': [say('{player}! Wait up! I chased a stray across the Rift. A Jurassic flyer, on a Devonian reef!', R), say('It slipped home again. But I have been training the whole way. Battle me!', R)],
+    'rival-2-lose': [say('Still ahead of me. Not for long!', R), say('The Rift is fraying faster. The Professor sounded worried on the radio. We should both hurry.', R)],
+    'rival-2-win': [say('Ha! Told you I trained. Patch up and catch me if you can.', R)],
+    'rival-2-after': [say('Go on, get the Reef Seal. I already have a plan to pass you.', R)],
+    'rival-3-intro': [say('Six Trials! I am right behind you, {player}. Or in front. Let us find out!', R)],
+    'rival-3-lose': [say('Okay. Okay! You are good. I can say that. Once.', R), say('Hey. The Wardens whisper about a twelfth hall with no Warden in it. Strange, right?', R)],
+    'rival-3-win': [say('Yes! Finally! Do not worry, I will wait for you at the next one.', R)],
+    'rival-3-after': [say('A hall with no Warden. Who gives out its Seal, then?', R)],
+    'rival-4-intro': [say('I stopped racing you, you know. Somewhere back around the first flowers.', R), say('Now I only want to see how strong we both got. Ready?', R)],
+    'rival-4-lose': [say('Ha! That was our best one yet.', R), say('Go and get the Crown Seal. I will catch up. I always do.', R)],
+    'rival-4-win': [say('I won? I WON! Okay, go and heal. You still have to beat Regina, not me.', R)],
+    'rival-4-after': [say('See you on the ice, {player}.', R)],
+    'reza-gift': [{ ...say('Oh. It is you. I... bought too many of these. Take some.', R), ifNotFlag: 'reza-gift' }, { give: 'reviving-root', count: 2, ifNotFlag: 'reza-gift' }, { ...say('That was not me being nice. I just want a fair race.', R), ifNotFlag: 'reza-gift' }, { ...say('Sol is tough. Bring something that can take a hit.', R), ifFlag: 'reza-gift' }, { setFlag: 'reza-gift' }],
+    'reza-fire': [{ ...say('You look frozen. Sit down, I have a fire going.', R), ifNotFlag: 'rift-mended' }, { heal: true, ifNotFlag: 'rift-mended' }, { ...say('Take these too.', R), ifNotFlag: 'reza-fire' }, { give: 'ginkgo-draught', count: 3, ifNotFlag: 'reza-fire' },
+      { ...say('Whatever is in that hall, you should be the one to open the door. I will be right behind you. Go!', R), ifNotFlag: 'rift-mended' }, { setFlag: 'reza-fire' }],
+    'reza-warden': [say('Warden Reza of the Ice Age. Can you believe it? I am still learning where everything is.', 'Warden Reza'), say('Thanks for the race, {player}. I would not be standing here without it.', 'Warden Reza')],
+    // the ending, played in the twelfth hall after the last Seal
+    'ending': [say('The twelve Seals ring like bells. Out over the water the shimmer goes still.'), say('The Rift is mended.'),
+      say('Mended does not mean closed, {player}. The islands stay. Every creature stays safe in its own time, and nothing will stray again.', 'Prof. Calder'),
+      say('I missed it?! I ran the whole pass!', R), say('You missed nothing, Reza. This hall needs a Warden, and I am ready to go back to my books.', 'Prof. Calder'),
+      say('You raced a champion across all of time and never once gave up. Will you keep the Ice Age steady?', 'Prof. Calder'), say('Me? A Warden? Yes. YES!', R),
+      say('And you, {player}. Rift Keeper is a new job: you look after all twelve layers now. You could start by filling that Field Journal.', 'Prof. Calder'), { setFlag: 'rift-mended' }],
+    'gate-coast': [say('This gate leads to the Sundance Coast and the Grand Trial.')],
+    'dock-ranger': [say('Long walk back to town, isn\'t it? I keep a kit by the dock. Let me see your team.', 'Ranger Tove'), { heal: true }, say('All rested. Safe crossing!', 'Ranger Tove')],
+  });
+  S['sign-ferry'] = [say('RIFT FERRY DOCK. The ferry sails to an island once you hold the Seal before it. Twelve Seals mend the Rift.')];
+  S['outfitter'][1] = { shop: SHOP };
+}
+/** Everything an Outfitter can ever sell; the game shows only what the player's Seals have unlocked (ItemDef.minSeals). */
+export const SHOP = ['amber-capsule', 'resin-capsule', 'copal-capsule', 'deep-amber-capsule', 'fern-poultice', 'cycad-salve', 'horsetail-tonic', 'ginkgo-draught', 'spring-flask', 'reviving-root', 'clay-wrap'];

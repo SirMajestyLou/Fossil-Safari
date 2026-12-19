@@ -8,7 +8,7 @@ import { ROSTER_1 } from './roster-1';
 import { ROSTER_2 } from './roster-2';
 import { ROSTER_3 } from './roster-3';
 import { ISLANDS } from '../../src/world/islands';
-import { ISLAND_PEOPLE } from './people';
+import { buildWorld } from './world';
 import type { Sp } from './types';
 import type { TraitHook } from '../../src/core/types';
 
@@ -184,66 +184,15 @@ const finalMoves = moves.filter(m => learned.has(m.id));
 const usedSources = new Set<string>([...creatures.flatMap(c => c.sourceIds), ...finalMoves.flatMap(m => m.sourceIds)]);
 const sources = { ...baseSources, sources: [...baseSources.sources, ...Object.entries(ALL_NEW_SOURCES).filter(([id]) => !baseSources.sources.some((s: any) => s.id === id)).map(([id, citation]) => ({ id, citation }))].filter((s: any) => usedSources.has(s.id)) };
 
-// ---------- items ----------
+// ---------- items, encounters, trainers, dialogue: the story half lives in ./world.ts ----------
 const items = base('items.json');
-items.items.push(
-  { id: 'horsetail-tonic', name: 'Horsetail Tonic', kind: 'heal', price: 900, heal: 120, description: 'Restores 120 Vitality.' },
-  { id: 'ginkgo-draught', name: 'Ginkgo Draught', kind: 'heal', price: 2000, heal: 999, description: 'Restores all Vitality.' },
-);
-
-// ---------- encounters, trainers, dialogue ----------
 const enc = base('encounters.json');
 const trainers = base('trainers.json');
 const dialogue = base('dialogue.json');
-const byIsland = (id: string) => creatures.filter(c => c.island === id);
-// home island: the Morrison additions live in a conifer grove near the ferry dock
-enc.zones['basin-grove'] = { name: 'Conifer grove', rate: 0.12, entries: [
-  { species: 'camptosaurus', minLevel: 5, maxLevel: 8, weight: 22 }, { species: 'compsognathus', minLevel: 5, maxLevel: 8, weight: 22 },
-  { species: 'archaeopteryx', minLevel: 6, maxLevel: 8, weight: 14 }, { species: 'rhamphorhynchus', minLevel: 6, maxLevel: 8, weight: 14 },
-  { species: 'gargoyleosaurus', minLevel: 6, maxLevel: 9, weight: 10 }, { species: 'ceratosaurus', minLevel: 7, maxLevel: 9, weight: 6 },
-  { species: 'diplodocus', minLevel: 7, maxLevel: 10, weight: 5 }, { species: 'apatosaurus', minLevel: 7, maxLevel: 10, weight: 4 },
-  { species: 'brachiosaurus', minLevel: 8, maxLevel: 10, weight: 2 }, { species: 'torvosaurus', minLevel: 8, maxLevel: 10, weight: 1 } ] };
-const lvl = (isl: string) => ISLANDS.find(i => i.id === isl)!.levels.split('-').map(Number);
-const W = (c: any) => Math.max(1, Math.round(c.catchRate / 12));
-const ZONE_NAMES: Record<string, [string, string, string]> = {
-  cambria: ['Stromatolite shallows', 'Sponge reef', 'Deep reef'], devonia: ['Reef shallows', 'Early forest', 'Lagoon deeps'],
-  coalmire: ['Coal swamp pools', 'Club moss forest', 'Fern brake'], redbed: ['Drying lake', 'Red plains', 'Seed fern stand'],
-  dunewater: ['Oasis lagoon', 'Dune scrub', 'Conifer wash'], lancebank: ['Inland sea shore', 'Magnolia woods', 'Flood plain'],
-  oilshale: ['Messel lake', 'Palm forest', 'Riverbank'], mammoth: ['Frozen lakeshore', 'Steppe grassland', 'Tundra'],
-};
-for (const isl of ISLANDS) {
-  if (isl.id === 'marrow') continue;
-  const [lo, hi] = lvl(isl.id); const sp = byIsland(isl.id);
-  const wet = sp.filter(c => c.types.includes('Aquatic') || /Filter|Fish/.test(c.diet) || c.types.includes('Mire'));
-  const dry = sp.filter(c => !wet.includes(c));
-  const big = (c: any) => c.catchRate <= 30;
-  const z = ZONE_NAMES[isl.id];
-  const zone = (list: any[], extraLo = 0) => list.map(c => ({ species: c.id, minLevel: Math.min(hi, lo + extraLo + (big(c) ? 3 : 0)), maxLevel: Math.min(hi, lo + extraLo + (big(c) ? 6 : 4)), weight: W(c) }));
-  enc.zones[`${isl.id}-wet`] = { name: z[0], rate: 0.12, bg: `battle-${isl.id}`, entries: zone(wet.length ? wet : sp) };
-  enc.zones[`${isl.id}-dry`] = { name: z[1], rate: 0.12, bg: `battle-${isl.id}`, entries: zone(dry.length ? dry : sp) };
-  enc.zones[`${isl.id}-deep`] = { name: z[2], rate: 0.1, bg: `battle-${isl.id}`, entries: zone(sp, Math.max(0, hi - lo - 5)) };
-  const P = ISLAND_PEOPLE[isl.id];
-  P.trainers.forEach((t, i) => {
-    const party = t.party.map(([species, d]) => ({ species, level: Math.min(hi + 2, lo + d) }));
-    for (const p of party) if (!creatures.some(c => c.id === p.species)) errors.push(`${t.id}: unknown species ${p.species}`);
-    trainers.trainers.push({ id: t.id, name: t.name, title: t.title, sprite: t.sprite, reward: 60 * (lo + 4) * (i + 1), bg: `battle-${isl.id}`, party, intro: `${t.id}-intro`, defeat: `${t.id}-lose`, victory: `${t.id}-win` });
-    dialogue.scripts[`${t.id}-intro`] = [{ say: t.intro, speaker: `${t.title} ${t.name}` }];
-    dialogue.scripts[`${t.id}-lose`] = [{ say: t.lose, speaker: `${t.title} ${t.name}` }];
-    dialogue.scripts[`${t.id}-win`] = [{ say: t.win, speaker: `${t.title} ${t.name}` }];
-    dialogue.scripts[`${t.id}-after`] = [{ say: t.after, speaker: `${t.title} ${t.name}` }];
-  });
-  dialogue.scripts[`sign-${isl.id}`] = [{ say: P.sign }];
-  dialogue.scripts[`ranger-${isl.id}`] = [{ say: P.ranger, speaker: `Ranger ${P.rangerName}` }, { heal: true }, { say: 'All rested. Their Stamina is full again.', speaker: `Ranger ${P.rangerName}` }];
-  dialogue.scripts[`shop-${isl.id}`] = [{ say: 'Outfitter Post. Supplies for the crossing.', speaker: 'Outfitter' }, { shop: ['amber-capsule', 'resin-capsule', 'copal-capsule', 'fern-poultice', 'cycad-salve', 'horsetail-tonic', 'ginkgo-draught', 'clay-wrap'] }];
-  dialogue.scripts[`ferry-${isl.id}`] = [{ say: 'All aboard the rift ferry! Where to?', speaker: `Captain ${P.captain}` }, { ferry: true }];
-  P.locals.forEach((l, i) => { dialogue.scripts[`local-${isl.id}-${i}`] = [{ say: l.line, speaker: l.name }]; });
-}
-// home island ferry and new grove locals
-dialogue.scripts['sign-ferry'] = [{ say: 'RIFT FERRY DOCK. Crossings to every era island, from the Cambrian seas to the Ice Age steppe.' }, { say: 'Each island is from one slice of time only. Check the level range before you sail.' }];
-dialogue.scripts['ferry-marrow'] = [{ say: 'All aboard the rift ferry! Where to?', speaker: 'Captain Ode' }, { ferry: true }];
-dialogue.scripts['ferry-marrow-locked'] = [{ say: 'The rift is rough out there. Come back once you have a partner creature.', speaker: 'Captain Ode' }];
-dialogue.scripts['grove-watcher'] = [{ say: 'The conifer grove by the dock is where the big sauropods come to feed. Tread lightly!', speaker: 'Birdwatcher' }];
-dialogue.scripts['outfitter'][1].shop = ['amber-capsule', 'resin-capsule', 'fern-poultice', 'cycad-salve', 'horsetail-tonic', 'clay-wrap'];
+// true era facts for locals and signs come from the roster (scripts/content/island-facts.ts) when it provides them
+let ISLAND_FACTS: Record<string, { sign: string; facts: string[] }> | undefined;
+try { ISLAND_FACTS = (await import('./island-facts' as string)).ISLAND_FACTS; } catch { ISLAND_FACTS = undefined; }
+buildWorld({ creatures, enc, trainers, dialogue, errors, facts: ISLAND_FACTS });
 
 if (errors.length) { console.error('Content generation failed:\n  ' + errors.join('\n  ')); process.exit(1); }
 out('creatures.json', { creatures }); out('moves.json', { _comment: baseMoves._comment, moves: finalMoves }); out('traits.json', { traits: finalTraits });

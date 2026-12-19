@@ -1,5 +1,5 @@
 { "$schema": "http://json-schema.org/draft-07/schema#", "type": "object", "required": ["items"],
   "properties": { "items": { "type": "array", "items": { "type": "object", "required": ["id", "name", "kind", "price", "description"],
-    "properties": { "id": { "type": "string" }, "name": { "type": "string" }, "kind": { "enum": ["capsule", "heal", "cure"] }, "price": { "type": "integer", "minimum": 0 },
-      "catchMul": { "type": "number", "minimum": 0 }, "neverFails": { "type": "boolean" }, "storyOnly": { "type": "boolean" }, "heal": { "type": "integer", "minimum": 1 },
+    "properties": { "id": { "type": "string" }, "name": { "type": "string" }, "kind": { "enum": ["capsule", "heal", "cure", "revive"] }, "price": { "type": "integer", "minimum": 0 },
+      "catchMul": { "type": "number", "minimum": 0 }, "neverFails": { "type": "boolean" }, "storyOnly": { "type": "boolean" }, "heal": { "type": "integer", "minimum": 1 }, "revive": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 }, "restoreSp": { "type": "boolean" }, "minSeals": { "type": "integer", "minimum": 0, "maximum": 12 },
       "cures": { "type": "array", "items": { "type": "string" } }, "description": { "type": "string" } } } } } }

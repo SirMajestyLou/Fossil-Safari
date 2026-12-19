@@ -2,11 +2,14 @@ import Phaser from 'phaser';
 import { Input } from '../input';
 import { Audio } from '../audio/tracker';
 import { C } from '../core/content';
-import { G, saveGame, healParty, giveItem, markSeen, spawn, addCreature } from '../state';
+import { G, saveGame, healParty, giveItem, markSeen, spawn, addCreature, awardSeal } from '../state';
 import { weighted, randInt } from '../core/rng';
 import { DialogBox, pump, runMenu, label, setLabel, tablet, W, H, applyCamera, View, INK, AMBER, primary } from '../ui/ui';
 import { DV, OPP, DIR_ROW, crTex, CR_STARTER, type Dir } from '../world/sprites';
-import { ISLANDS } from '../world/islands';
+import { ISLANDS, islandOf } from '../world/islands';
+import { TRIAL_COUNT, trialOf, sealCount, hasSeal, ferryOpen, ferryLockText } from '../world/story';
+import { SONGS } from '../audio/songs';
+import { fmtTime } from '../ui/ui';
 import type { Creature } from '../core/types';
 
 type Props = Record<string, any>;
@@ -15,7 +18,9 @@ interface TileInfo { px: number; margin: number; spacing: number; cols: number; 
 interface Npc { name: string; x: number; y: number; dir: Dir; sprite?: Phaser.GameObjects.Sprite; props: Props; kind: string; home?: { x: number; y: number }; nextWander?: number; walking?: boolean }
 const propsOf = (o: { properties?: { name: string; value: any }[] }): Props => Object.fromEntries((o.properties ?? []).map(p => [p.name, p.value]));
 const STARTER_COUNTER: Record<string, string> = { allosaurus: 'stegosaurus', stegosaurus: 'camarasaurus', camarasaurus: 'allosaurus' };
-export interface BattleRequest { wild: boolean; foe: Creature[]; trainerId?: string; trainerName?: string; bg: string; canLose?: boolean }
+export interface BattleRequest { wild: boolean; foe: Creature[]; trainerId?: string; trainerName?: string; bg: string; canLose?: boolean; /** Battle song id; BattleScene picks the usual one when omitted. */ music?: string }
+/** A song id if the music set has it, otherwise a fallback that always exists. */
+const song = (id: string, fallback: string) => (SONGS[id] ? id : fallback);
 const WALK_MS = 200, RUN_MS = 115;
 
 export class OverworldScene extends Phaser.Scene {
@@ -49,7 +54,7 @@ export class OverworldScene extends Phaser.Scene {
     this.menuBtn = this.add.container(0, 0, [g, t, z]).setDepth(450).setScrollFactor(0, 0, true);
   }
   // ---------------- map loading ----------------
-  loadMap(name: string, tx: number, ty: number, announce = true) {
+  loadMap(name: string, tx: number, ty: number, announce = true, runEnter = true) {
     this.layers.forEach(l => { this.tweens.killTweensOf(l); l.destroy(); }); this.layers = []; this.npcs.forEach(n => n.sprite?.destroy()); this.npcs = []; this.player?.destroy(); this.shadow?.destroy();
     this.covers.forEach(c => c.destroy()); this.covers = [];
     this.mapName = name; const TI = this.tileInfo();
@@ -68,6 +73,7 @@ export class OverworldScene extends Phaser.Scene {
     for (const o of obj('npcs')) {
       const p = propsOf(o); if (p.hideIfFlag && G.s.flags[p.hideIfFlag]) continue; if (p.showIfFlag && !G.s.flags[p.showIfFlag]) continue;
       const n: Npc = { name: o.name, x: o.x! / 16, y: o.y! / 16, dir: (p.dir ?? 'down') as Dir, props: p, kind: o.type ?? 'npc' };
+      if (p.gate && this.gateOpen(p)) { this.openGateTile(n.x, n.y); continue; }
       if (p.sprite) { n.sprite = this.add.sprite(n.x * 16 + 8, n.y * 16 + 8, this.textures.exists('char-' + p.sprite) ? 'char-' + p.sprite : 'char-hiker', DIR_ROW[n.dir] * 3).setScale(0.25).setDepth(10 + n.y + 0.5); n.home = { x: n.x, y: n.y }; n.nextWander = this.time.now + 1500 + Math.random() * 3000; }
       this.npcs.push(n);
     }
@@ -76,10 +82,30 @@ export class OverworldScene extends Phaser.Scene {
     this.player = this.add.sprite(tx * 16 + 8, ty * 16 + 8, 'char-player-' + G.s.player.look, DIR_ROW[this.dir] * 3).setScale(0.25).setDepth(10 + ty + 0.5);
     const gids = (k: string) => new Set(String(this.mapProps[k] ?? '').split(',').filter(Boolean).map(Number)); this.wetGids = gids('wetGids'); this.tallGids = gids('tallGids'); this.setCovers([[tx, ty]]);
     this.updateCamera();
-    Audio.play(this.mapProps.music ?? 'town');
+    Audio.play(this.mapSong());
     if (announce) this.banner(this.mapProps.title ?? name);
-    if (name !== 'field-station' || G.s.flags.gotStarter) { const isle = ISLANDS.find(i => i.map === name); if (isle && !G.s.flags['visited:' + isle.id]) G.s.flags['visited:' + isle.id] = true; }
-    if (this.mapProps.onEnter && !G.s.flags[this.mapProps.onEnterIfNotFlag]) { this.busy = true; this.time.delayedCall(350, () => this.runScript(this.mapProps.onEnter)); }
+    if (name !== 'field-station' || G.s.flags.gotStarter) { const isle = islandOf(name); if (isle && !G.s.flags['visited:' + isle.id]) G.s.flags['visited:' + isle.id] = true; }
+    if (runEnter && this.enterPending()) { this.busy = true; this.time.delayedCall(350, () => this.runScript(this.mapProps.onEnter)); }
+  }
+  /** True while this map's arrival scene has not been played yet. */
+  private enterPending() { return !!this.mapProps.onEnter && !!C.scripts[this.mapProps.onEnter] && !G.s.flags[this.mapProps.onEnterIfNotFlag]; }
+  /** The map's song. Trial Halls ask for 'trial'; until the music set has it they play their island's song. */
+  private mapSong() { const id = this.mapProps.music ?? 'town'; if (SONGS[id]) return id; const isle = islandOf(this.mapName); return isle && SONGS[isle.id] ? isle.id : 'route'; }
+  // ---------------- gates ----------------
+  /** A Trial Gate opens when every trail trainer it names is beaten; a Seal gate opens for the holder of its Seal. */
+  private gateOpen(p: Props) { return p.gate === 'trail' ? String(p.need ?? '').split(',').filter(Boolean).every(id => G.s.flags['beat:' + id]) : hasSeal(G.s, p.seal); }
+  private openGateTile(x: number, y: number) { this.map.removeTileAt(x, y, true, false, 'decor'); if (this.coll[y]) this.coll[y][x] = 0; }
+  /** Open any gate whose condition has just been met. Returns true if one opened. */
+  private refreshGates() {
+    const open = this.npcs.filter(n => n.kind === 'gate' && this.gateOpen(n.props)); if (!open.length) return false;
+    for (const g of open) this.openGateTile(g.x, g.y); this.npcs = this.npcs.filter(n => !open.includes(n));
+    Audio.sfxPlay('door'); if (!G.options.reducedFlashing) this.cameras.main.shake(260, 0.004);
+    return true;
+  }
+  private gateText(p: Props) {
+    if (p.gate === 'seal') return `This gate is sealed. It opens only for a holder of the ${trialOf(p.seal).seal}.`;
+    const left = String(p.need ?? '').split(',').filter(id => id && !G.s.flags['beat:' + id]).length;
+    return `The Trial Gate is shut. ${left === 1 ? 'One trail trainer still waits' : `${left} trail trainers still wait`} along this trail. Beat ${left === 1 ? 'them' : 'them all'} and it will open.`;
   }
   /** Keep the player centred; small rooms sit in the middle of the screen. Scroll snaps to whole device pixels so nothing shimmers. */
   private updateCamera() {
@@ -104,7 +130,7 @@ export class OverworldScene extends Phaser.Scene {
   blocked(x: number, y: number) {
     if (x < 0 || y < 0 || x >= this.map.width || y >= this.map.height) return true;
     if (this.coll[y]?.[x]) return true;
-    return this.npcs.some(n => n.x === x && n.y === y && (n.sprite || n.kind === 'sign'));
+    return this.npcs.some(n => n.x === x && n.y === y && (n.sprite || n.kind === 'sign' || n.kind === 'gate'));
   }
   setFacing(d: Dir) { this.dir = d; G.s.dir = d; this.player.anims.stop(); this.player.setFrame(DIR_ROW[d] * 3); }
   override update(time: number, dt: number) {
@@ -254,7 +280,7 @@ export class OverworldScene extends Phaser.Scene {
       n.dir = d; n.sprite.setFrame(DIR_ROW[d] * 3);
       if (Math.abs(nx - n.home!.x) > 2 || Math.abs(ny - n.home!.y) > 2 || this.blocked(nx, ny) || (nx === this.px && ny === this.py) || this.at(this.warps, nx, ny) || (this.mv && nx === this.px && ny === this.py)) continue;
       n.walking = true; n.x = nx; n.y = ny; n.sprite.anims.play(`${n.props.sprite}-walk-${d}`, true);
-      this.tweens.add({ targets: n.sprite, x: nx * 16 + 8, y: ny * 16 + 8, duration: 300, onUpdate: () => n.sprite!.setDepth(10 + n.sprite!.y / 16), onComplete: () => { n.walking = false; n.sprite?.anims.stop(); n.sprite?.setFrame(DIR_ROW[n.dir] * 3); } });
+      this.tweens.add({ targets: n.sprite, x: nx * 16 + 8, y: ny * 16 + 8, duration: 300, onUpdate: () => { if (n.sprite?.active) n.sprite.setDepth(10 + n.sprite.y / 16); }, onComplete: () => { n.walking = false; if (!n.sprite?.active) return; n.sprite.anims.stop(); n.sprite.setFrame(DIR_ROW[n.dir] * 3); } });
     }
   }
   // ---------------- tap / click to walk ----------------
@@ -272,7 +298,7 @@ export class OverworldScene extends Phaser.Scene {
     const route = this.bfs(this.px, this.py, (x, y) => x === tx && y === ty); if (route) { this.path = route; this.pathTarget = null; }
   }
   private counterNpc(tx: number, ty: number) { const t = this.map.getTileAt(tx, ty, true, 'ground'); if (!t || t.index - 1 !== 34) return undefined; return this.npcs.find(n => n.x === tx && (n.y === ty - 1 || n.y === ty + 1)); }
-  private isCounter(x: number, y: number, n: Npc) { const t = this.map.getTileAt(x, (y + n.y) / 2, true, 'ground'); return x === n.x && Math.abs(y - n.y) === 2 && !!t && t.index - 1 === 34; }
+  private isCounter(x: number, y: number, n: Npc) { if (x !== n.x || Math.abs(y - n.y) !== 2) return false; const t = this.map.getTileAt(x, (y + n.y) / 2, true, 'ground'); return !!t && t.index - 1 === 34; }
   private bfs(sx: number, sy: number, goal: (x: number, y: number) => boolean): { x: number; y: number }[] | null {
     if (goal(sx, sy)) return [];
     const W2 = this.map.width, prev = new Map<number, number>(); const q = [sy * W2 + sx]; prev.set(q[0], -1);
@@ -295,9 +321,9 @@ export class OverworldScene extends Phaser.Scene {
     if (!n) return;
     this.busy = true; this.player.anims.stop();
     if (n.sprite) { n.dir = OPP[this.dir]; n.sprite.setFrame(DIR_ROW[n.dir] * 3); n.nextWander = this.time.now + 4000; }
-    if (n.props.trainer && !G.s.flags['beat:' + n.props.trainer]) await this.trainerBattle(n);
-    else if (n.props.script && C.scripts[n.props.script]) await this.runScript(n.props.script, n);
-    else await this.dlg.say(n.props.line ?? 'Lovely day for fieldwork, isn\'t it?', n.props.speaker);
+    if (n.kind === 'gate') await this.dlg.say(this.gateText(n.props));
+    else if (n.props.trainer && !G.s.flags['beat:' + n.props.trainer]) await this.trainerBattle(n);
+    else { if (n.props.line) await this.dlg.say(n.props.line, n.props.speaker); if (n.props.script && C.scripts[n.props.script]) await this.runScript(n.props.script, n); else if (!n.props.line) await this.dlg.say('Lovely day for fieldwork, isn\'t it?', n.props.speaker); }
     this.dlg.hide(); this.busy = false;
   }
   private trainerSeeing(): { n: Npc; k: number } | null {
@@ -317,7 +343,7 @@ export class OverworldScene extends Phaser.Scene {
     await this.trainerBattle(n);
   }
   wait(ms: number) { return new Promise<void>(r => this.time.delayedCall(ms, () => r())); }
-  private fill(s: string) { return s.replace(/\{player\}/g, G.s.player.name).replace(/\{rival\}/g, 'Reza').replace(/\{starter\}/g, G.s.starter ? C.creatures[G.s.starter].genus : 'your partner').replace(/\{rivalStarter\}/g, G.s.rivalStarter ? C.creatures[G.s.rivalStarter].genus : 'one').replace(/\{caught\}/g, String(G.s.journal.caught.length)); }
+  private fill(s: string) { return s.replace(/\{player\}/g, G.s.player.name).replace(/\{rival\}/g, 'Reza').replace(/\{starter\}/g, G.s.starter ? C.creatures[G.s.starter].genus : 'your partner').replace(/\{rivalStarter\}/g, G.s.rivalStarter ? C.creatures[G.s.rivalStarter].genus : 'one').replace(/\{caught\}/g, String(G.s.journal.caught.length)).replace(/\{seals\}/g, String(sealCount(G.s))); }
   async runScript(id: string, npc?: Npc) {
     const steps = C.scripts[id]; if (!steps) return; this.busy = true;
     for (const st of steps) {
@@ -326,8 +352,8 @@ export class OverworldScene extends Phaser.Scene {
       if (st.starterChoice) await this.starterChoice();
       if (st.give) { giveItem(st.give, st.count ?? 1); Audio.sfxPlay('confirm'); await this.dlg.say(`${G.s.player.name} received ${st.count ?? 1} ${C.items[st.give].name}${(st.count ?? 1) > 1 ? 's' : ''}.`); }
       if (st.setFlag) G.s.flags[st.setFlag] = true;
-      if (st.heal) { if (this.mapName.startsWith('isle-')) G.s.lastCamp = { map: this.mapName, x: this.px, y: this.py }; Audio.duck(1500); Audio.sfxPlay('heal'); healParty(); this.cameras.main.flash(G.options.reducedFlashing ? 0 : 400, 255, 240, 200); await this.wait(1300); }
-      if (st.shop) { this.dlg.hide(); await this.openMenu('shop', { stock: st.shop }); }
+      if (st.heal) { G.s.lastCamp = { map: this.mapName, x: this.px, y: this.py }; Audio.duck(1500); Audio.sfxPlay('heal'); healParty(); this.cameras.main.flash(G.options.reducedFlashing ? 0 : 400, 255, 240, 200); await this.wait(1300); }
+      if (st.shop) { this.dlg.hide(); await this.openMenu('shop', { stock: (st.shop as string[]).filter(id => C.items[id] && !C.items[id].storyOnly && (C.items[id].minSeals ?? 0) <= sealCount(G.s)) }); }
       if (st.archive) { this.dlg.hide(); await this.openMenu('archive'); }
       if (st.ferry) { this.dlg.hide(); if (await this.ferry()) return; }
       if (st.battle) { this.dlg.hide(); const tr = C.trainers[st.battle]; const npcR = this.npcs.find(n => n.props.sprite === tr.sprite) ?? npc; await this.trainerBattle(npcR ?? { name: tr.id, x: 0, y: 0, dir: 'down', props: {}, kind: 'npc' }, true, tr.id); }
@@ -336,19 +362,22 @@ export class OverworldScene extends Phaser.Scene {
     if (id === 'calder-intro') { const r = this.npcs.find(n => n.name === 'rival'); if (r?.sprite) { r.sprite.anims.play('rival-walk-down', true); this.tweens.add({ targets: r.sprite, y: r.sprite.y + 80, duration: 900, onComplete: () => { r.sprite?.destroy(); this.npcs = this.npcs.filter(n => n !== r); } }); } }
     if (!npc) this.busy = false;
   }
-  /** The rift ferry: pick an island to sail to. Returns true if we travelled. */
+  /** The rift ferry: pick an island to sail to. It only sails to islands whose Seal requirement is met. Returns true if we travelled. */
   private async ferry(): Promise<boolean> {
-    const here = ISLANDS.find(i => i.map === this.mapName || i.dock?.map === this.mapName);
-    const items = ISLANDS.map(i => ({ label: i.name, right: `${i.era}, Lv ${i.levels}`, value: i.id, disabled: i.id === here?.id }));
+    const here = islandOf(this.mapName);
+    const items = ISLANDS.map(i => { const open = ferryOpen(G.s, i.id); return { label: i.name, right: i.id === here?.id ? 'You are here' : open ? `${i.era}, Lv ${i.levels}` : ferryLockText(i.id), value: i.id, disabled: i.id === here?.id || !open }; });
     items.push({ label: 'Stay here', right: '', value: '', disabled: false });
-    const head = tablet(this, 2, 2, W - 4, 16, 0xf6ecd4, 340); const ht = label(this, 9, 5, 'Where to? The ferry sails to every era island.', { size: 8, w: W - 20, depth: 341 });
-    const v = await runMenu(this, items, { x: 2, y: 19, w: W - 4, maxRows: 7, rowH: 12, depth: 350 });
+    const head = tablet(this, 2, 2, W - 4, 16, 0xf6ecd4, 340); const ht = label(this, 9, 5, `Where to? You hold ${sealCount(G.s)} of ${TRIAL_COUNT} Strata Seals.`, { size: 8, w: W - 20, depth: 341 });
+    const v = await runMenu(this, items, { x: 2, y: 19, w: W - 4, maxRows: 7, rowH: 12, depth: 350, start: Math.max(0, items.findIndex(i => !i.disabled)) });
     head.destroy(); ht.destroy();
     if (!v) return false;
-    const isle = ISLANDS.find(i => i.id === v)!; const dest = isle.dock;
+    const isle = ISLANDS.find(i => i.id === v)!; const props = Object.fromEntries((((this.cache.tilemap.get('map-' + isle.dock.map)?.data?.properties as any[]) ?? [])).map(p => [p.name, p.value]));
     Audio.sfxPlay('door'); this.cameras.main.fadeOut(500, 10, 30, 50); await this.wait(520);
-    this.loadMap(dest.map, dest.x, dest.y); this.setFacing('down'); this.cameras.main.fadeIn(500);
-    await this.dlg.say(`The ferry crosses the rift and docks at ${isle.name}. ${isle.blurb}`); this.dlg.hide(); this.busy = false;
+    this.loadMap(isle.dock.map, props.dockX ?? props.spawnX, props.dockY ?? props.spawnY, true, false); this.setFacing('down'); this.cameras.main.fadeIn(500);
+    G.s.lastCamp = { map: this.mapName, x: this.px, y: this.py };
+    if (this.enterPending()) { await this.wait(300); await this.runScript(this.mapProps.onEnter); }
+    else { await this.dlg.say(`The ferry crosses the Rift and docks at ${isle.name}.`); this.dlg.hide(); }
+    this.busy = false;
     return true;
   }
   private async starterChoice() {
@@ -388,13 +417,58 @@ export class OverworldScene extends Phaser.Scene {
   private async trainerBattle(n: Npc, fromScript = false, trainerId?: string) {
     const tr = C.trainers[trainerId ?? n.props.trainer]; if (!tr) return;
     await this.runScriptLines(tr.intro);
-    const foe = tr.party === 'counterStarter' ? [spawn(G.s.rivalStarter ?? 'stegosaurus', tr.level ?? 5)] : tr.party.map(p => spawn(p.species, p.level));
+    const rivalPartner = G.s.rivalStarter && C.creatures[G.s.rivalStarter] ? G.s.rivalStarter : (C.creatureList.find(c => c.starter && c.id !== G.s.starter) ?? C.creatureList[0]).id;
+    const foe = tr.party === 'counterStarter' ? [spawn(rivalPartner, tr.level ?? 5)] : tr.party.map(p => spawn(p.species === '$rival' ? rivalPartner : p.species, p.level));
     const canLose = tr.id === 'rival-1';
-    const r = await this.startBattle({ wild: false, foe, trainerId: tr.id, trainerName: `${tr.title} ${tr.name}`, bg: tr.bg ?? (this.mapProps.battleBg ? 'battle-' + this.mapProps.battleBg : 'battle-ferns'), canLose });
+    const r = await this.startBattle({ wild: false, foe, trainerId: tr.id, trainerName: `${tr.title} ${tr.name}`, bg: tr.bg ?? (this.mapProps.battleBg ? 'battle-' + this.mapProps.battleBg : 'battle-ferns'), canLose, music: tr.seal ? song('warden', 'trainer') : undefined });
     this.busy = true;
-    if (r === 'win') { G.s.flags['beat:' + tr.id] = true; await this.runScriptLines(tr.defeat); G.s.money += tr.reward; await this.dlg.say(`You received ${tr.reward} research funds for the win.`); }
+    if (r === 'win') {
+      G.s.flags['beat:' + tr.id] = true; await this.runScriptLines(tr.defeat); G.s.money += tr.reward;
+      if (tr.seal) await this.earnSeal(tr);
+      else { await this.dlg.say(`You received ${tr.reward}g of research funds for the win.`); if (this.refreshGates()) await this.dlg.say('Every trainer on this trail is beaten. Somewhere ahead, the Trial Gate swings open!'); }
+    }
     else { await this.runScriptLines(tr.victory); if (canLose) { G.s.flags['beat:' + tr.id] = true; healParty(); await this.dlg.say('Prof. Calder patched up your hatchling. No harm done.'); } else await this.blackout(); }
     this.dlg.hide(); if (!fromScript) this.busy = false;
+  }
+  /** Beating a Trial Warden: the Seal, the fanfare, the Warden's gift, then where the story goes next. */
+  private async earnSeal(tr: typeof C.trainers[string]) {
+    const t = trialOf(tr.seal!), who = `${tr.title} ${tr.name}`; awardSeal(t.n); const n = sealCount(G.s);
+    if (SONGS['seal']) Audio.play('seal'); else Audio.sfxPlay('seal');
+    this.cameras.main.flash(G.options.reducedFlashing ? 0 : 500, 255, 236, 170);
+    const card = this.sealCard(t.seal, t.n);
+    await this.dlg.say(`${G.s.player.name} earned the ${t.seal}! That makes ${n} of ${TRIAL_COUNT} Strata Seals.`);
+    card.forEach(o => o.destroy()); Audio.play(this.mapSong());
+    await this.dlg.say(`${who} awards you ${tr.reward}g of research funds.`);
+    if (tr.rewardItem && C.items[tr.rewardItem]) { const k = tr.rewardCount ?? 1; giveItem(tr.rewardItem, k); Audio.sfxPlay('confirm'); await this.dlg.say(`${who} also gives you ${k} ${C.items[tr.rewardItem].name}${k > 1 ? 's' : ''}.`); }
+    await this.runScriptLines('seal-' + t.n);
+    if (t.n === TRIAL_COUNT || n === TRIAL_COUNT) { if (!G.s.flags['rift-mended']) await this.ending(); }
+    await saveGame(); this.toast('Autosaved');
+  }
+  /** A tablet showing the Seal just earned and all twelve sockets. */
+  private sealCard(name: string, n: number) {
+    const objs: Phaser.GameObjects.GameObject[] = [tablet(this, 40, 18, 160, 62, 0xfff8e6, 310)];
+    objs.push(label(this, W / 2, 23, `STRATA SEAL ${n} OF ${TRIAL_COUNT}`, { size: 7, weight: 900, color: 0x8a6a46, align: 'center', w: 150, depth: 311 }));
+    objs.push(label(this, W / 2, 33, name, { size: 13, weight: 900, align: 'center', w: 150, depth: 311 }));
+    const g = this.add.graphics().setScrollFactor(0).setDepth(311); objs.push(g);
+    for (let i = 1; i <= TRIAL_COUNT; i++) { const x = 54 + (i - 1) * 12, y = 65, held = hasSeal(G.s, i); g.fillStyle(INK, 1).fillCircle(x, y, 4.6); g.fillStyle(held ? AMBER : 0xd8c8b0, 1).fillCircle(x, y, 3.8); if (held) g.fillStyle(0xfff2c0, 1).fillCircle(x - 1.2, y - 1.2, 1.1); if (i === n) g.lineStyle(1, 0xc2392b, 1).strokeCircle(x, y, 6); }
+    this.tweens.add({ targets: objs, alpha: { from: 0, to: 1 }, duration: 250 });
+    return objs;
+  }
+  /** The ending: the Rift is mended. A short scene, the credits, then the game carries on. */
+  private async ending() {
+    await this.wait(400); this.cameras.main.flash(G.options.reducedFlashing ? 0 : 900, 255, 255, 255); Audio.play(song('ending', 'title'));
+    await this.runScript('ending'); this.busy = true;
+    const r = this.npcs.find(x => x.name === 'reza'); if (!r && this.map.getObjectLayer('npcs')?.objects.some(o => o.name === 'reza')) { this.cameras.main.fadeOut(300); await this.wait(320); this.loadMap(this.mapName, this.px, this.py, false, false); this.cameras.main.fadeIn(300); this.busy = true; }
+    const objs: Phaser.GameObjects.GameObject[] = [this.add.rectangle(0, 0, W, H, 0x10180f, 0.92).setOrigin(0).setScrollFactor(0).setDepth(600)];
+    const secs = G.s.playSeconds + Math.floor((Date.now() - G.sessionStart) / 1000);
+    const lines: [string, number, number, number][] = [['FOSSIL SAFARI', 16, 900, 12], ['The Rift is mended.', 10, 900, 36], [`Rift Keeper ${G.s.player.name}`, 9, 700, 52], [`${TRIAL_COUNT} Strata Seals   ·   ${G.s.journal.caught.length} of ${C.creatureList.length} creatures recorded   ·   ${fmtTime(secs)} played`, 7.5, 700, 63],
+      ['Every creature in this game was a real animal. Every fact was checked against the fossil record.', 7.5, 700, 86], ['Thank you for playing!', 9, 900, 110]];
+    for (const [text, size, weight, y] of lines) objs.push(label(this, W / 2, y, text, { light: true, size, weight, align: 'center', w: 220, lines: 2, h: 22, depth: 601, shadow: true }));
+    this.tweens.add({ targets: objs, alpha: { from: 0, to: 1 }, duration: 600 });
+    this.dlg.hide(); this.menuBtn.setVisible(false);
+    await runMenu(this, [{ label: 'Continue playing', value: true }], { x: 70, y: 126, w: 100, depth: 610, cancel: false, grid: true, cols: 1, rowH: 16 });
+    objs.forEach(o => o.destroy()); Audio.play(this.mapSong());
+    await this.dlg.say('You can keep exploring every island, catch what you missed, and challenge Warden Reza up Glacier Pass.'); this.dlg.hide();
   }
   private async runScriptLines(id: string) { for (const st of C.scripts[id] ?? []) if (st.say) await this.dlg.say(this.fill(st.say), st.speaker); }
   private async blackout() {

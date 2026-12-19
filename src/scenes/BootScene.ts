@@ -4,7 +4,8 @@ import { CHAR_KEYS, loadCreatureArt, smoothCreatureArt } from '../world/sprites'
 import { applyCamera } from '../ui/ui';
 
 import { ISLANDS } from '../world/islands';
-export const MAPS = ['marrow-creek', 'field-station', 'ranger-camp', 'morrison-trail', ...ISLANDS.filter(i => i.id !== 'marrow').map(i => i.map)];
+import { ALL_MAPS } from '../world/story';
+export const MAPS = ALL_MAPS;
 /** People sheets: the shared list plus the roles added with the 4x art. 64px frames, shown at 1/4 scale. */
 export const PEOPLE = [...new Set([...CHAR_KEYS, 'warden', 'captain', 'elder'])];
 export const BATTLE_BGS = ['battle-ferns', 'battle-marsh', 'battle-coast', 'battle-trial', ...ISLANDS.filter(i => i.id !== 'marrow').map(i => 'battle-' + i.id)];

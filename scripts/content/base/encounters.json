@@ -1,14 +1,3 @@
 {
-  "zones": {
-    "basin-ferns": { "name": "Fern thicket", "rate": 0.12, "entries": [
-      { "species": "dryosaurus", "minLevel": 3, "maxLevel": 5, "weight": 30 },
-      { "species": "compsognathus", "minLevel": 2, "maxLevel": 4, "weight": 30 },
-      { "species": "ornitholestes", "minLevel": 3, "maxLevel": 5, "weight": 25 },
-      { "species": "rhamphorhynchus", "minLevel": 4, "maxLevel": 6, "weight": 15 } ] },
-    "basin-marsh": { "name": "Horsetail marsh", "rate": 0.12, "entries": [
-      { "species": "camptosaurus", "minLevel": 3, "maxLevel": 5, "weight": 40 },
-      { "species": "pterodactylus", "minLevel": 3, "maxLevel": 6, "weight": 30 },
-      { "species": "dimorphodon", "minLevel": 4, "maxLevel": 6, "weight": 20 },
-      { "species": "archaeopteryx", "minLevel": 3, "maxLevel": 5, "weight": 10 } ] }
-  }
+ "zones": {}
 }

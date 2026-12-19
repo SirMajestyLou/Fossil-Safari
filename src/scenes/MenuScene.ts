@@ -2,9 +2,11 @@ import Phaser from 'phaser';
 import { Input } from '../input';
 import { Audio } from '../audio/tracker';
 import { C } from '../core/content';
-import { G, saveGame, saveOptions, giveItem, listSlots, loadSlot } from '../state';
+import { G, saveGame, saveOptions, giveItem, listSlots, loadSlot, repair } from '../state';
+import { TRIALS, TRIAL_COUNT, sealCount, hasSeal, objective, ferryOpen, ferryLockText } from '../world/story';
 import { maxHp, nameOf, sciName, livedText, stageIndex, calcStat, xpForLevel } from '../core/creature';
 import { effectiveness } from '../core/typeChart';
+import { useItemOn } from '../core/items';
 import { exportSave, importSave } from '../core/save';
 import { downloadText, pickTextFile } from '../platform/storage';
 import { fit, tablet, label, setLabel, runMenu, DialogBox, pump, typeBadge, hpBar, W, H, INK, AMBER, fmtTime, applyCamera, chip, popIn, DEEP, backButton, primary } from '../ui/ui';
@@ -65,12 +67,17 @@ export class MenuScene extends Phaser.Scene {
     for (;;) {
       this.clear();
       const dim = this.keep(this.add.rectangle(0, 0, W, H, 0x000000, 0.35).setOrigin(0).setDepth(90)); popIn(this, [dim], 0, 120);
-      const card = this.keep(tablet(this, 4, 4, 112, 44));
+      const card = this.keep(tablet(this, 4, 4, 142, 84));
       const isle = islandOf(G.s.map);
-      const t1 = this.keep(label(this, 11, 7, G.s.player.name, { size: 10, weight: 900, w: 98 }));
-      const t2 = this.keep(label(this, 11, 19, `${G.s.money}g funds   ${fmtTime(G.s.playSeconds + Math.floor((Date.now() - G.sessionStart) / 1000))} played`, { size: 7.5, w: 98 }));
-      const t3 = this.keep(label(this, 11, 29, `${isle ? isle.name : 'Strata Isles'}  ·  ${G.s.journal.caught.length}/${C.creatureList.length} caught`, { size: 7.5, w: 98 }));
-      popIn(this, [card, t1, t2, t3], 3, 140);
+      const t1 = this.keep(label(this, 11, 7, G.s.player.name, { size: 10, weight: 900, w: 128 }));
+      const t2 = this.keep(label(this, 11, 19, `${G.s.money}g funds   ${fmtTime(G.s.playSeconds + Math.floor((Date.now() - G.sessionStart) / 1000))} played`, { size: 7.5, w: 128 }));
+      const t3 = this.keep(label(this, 11, 29, `${isle ? isle.name : 'Strata Isles'}  ·  ${G.s.journal.caught.length}/${C.creatureList.length} caught`, { size: 7.5, w: 128 }));
+      // Strata Seals: a socket for each of the twelve, filled as they are earned, and the next thing to do
+      const t4 = this.keep(label(this, 11, 40, `Seals ${sealCount(G.s)}/${TRIAL_COUNT}`, { size: 7.5, weight: 900, w: 44 }));
+      const sg = this.keep(this.add.graphics().setDepth(101)); for (let i = 1; i <= TRIAL_COUNT; i++) { const x = 60 + (i - 1) * 7, y = 45.5; sg.fillStyle(INK, 1).fillCircle(x, y, 2.8); sg.fillStyle(hasSeal(G.s, i) ? AMBER : 0xd8c8b0, 1).fillCircle(x, y, 2.1); }
+      const t5 = this.keep(label(this, 11, 52, 'NEXT', { size: 6, weight: 900, color: 0x8a6a46 }));
+      const t6 = this.keep(label(this, 11, 59, objective(G.s), { size: 7.5, min: 6, w: 128, lines: 3, h: 26 }));
+      popIn(this, [card, t1, t2, t3, t4, sg, t5, t6], 3, 140);
       const items = [{ label: 'Field Journal', value: 'journal' }, { label: 'Party', value: 'party', disabled: !G.s.party.length }, { label: 'Bag', value: 'bag' }, { label: 'Island Map', value: 'map' },
         { label: 'Save Game', value: 'save' }, { label: 'Load Game', value: 'load' }, { label: 'Options', value: 'options' }, { label: 'Quit to Title', value: 'quit' }, { label: 'Resume', value: 'close' }];
       const v = await runMenu(this, items, { x: 150, y: 4, w: 86, start: last, depth: 200, rowH: 12.5 }); last = Math.max(0, items.findIndex(i => i.value === v));
@@ -245,8 +252,8 @@ export class MenuScene extends Phaser.Scene {
       const t = await this.party('field');
       if (t == null) continue;
       if (mode === 'battle') return { itemId: v, target: t };
-      const c = G.s.party[t], mx = maxHp(C, c);
-      if (it.kind === 'heal') { if (c.hp <= 0 || c.hp >= mx) { await this.say('It would have no effect.'); continue; } c.hp = Math.min(mx, c.hp + (it.heal ?? 0)); G.s.bag[v]--; Audio.sfxPlay('heal'); await this.say(`${nameOf(C, c)} recovered Vitality.`); }
+      const c = G.s.party[t];
+      if (it.kind === 'heal' || it.kind === 'revive') { const msg = useItemOn(C, it, c); if (!msg) { await this.say('It would have no effect.'); continue; } G.s.bag[v]--; Audio.sfxPlay('heal'); await this.say(msg); }
       if (it.kind === 'cure') { if (!c.status) { await this.say('It would have no effect.'); continue; } c.status = null; G.s.bag[v]--; await this.say(`${nameOf(C, c)} is back to normal.`); }
     }
   }
@@ -281,20 +288,23 @@ export class MenuScene extends Phaser.Scene {
   }
   // ---------------- map ----------------
   async islandMap() {
-    this.backdrop('The Strata Isles', 'Click an island to look at it');
+    this.backdrop('The Strata Isles', `Seals ${sealCount(G.s)}/${TRIAL_COUNT}`);
     const g = this.keep(this.add.graphics().setDepth(100)); g.fillStyle(0x2f6f9a).fillRect(0, 19, W, 141);
     for (let i = 0; i < 40; i++) g.fillStyle(0x3d82be, 0.6).fillRoundedRect((i * 53) % W, 24 + ((i * 37) % 130), 10, 1, 0.5);
     const here = islandOf(G.s.map);
     let selIdx = Math.max(0, ISLANDS.findIndex(i => i.id === here?.id));
-    this.keep(tablet(this, 0, 145, W, 15, 0xf6ecd4, 101)); const info = this.keep(label(this, W / 2, 147.5, '', { size: 7.5, min: 6, align: 'center', w: 228, depth: 102 }));
+    this.keep(tablet(this, 0, 139, W, 21, 0xf6ecd4, 101)); const info = this.keep(label(this, W / 2, 141.5, '', { size: 7.5, min: 6, align: 'center', w: 228, lines: 2, h: 17, depth: 102 }));
     const mark = this.keep(this.add.graphics().setDepth(103));
     for (const isle of ISLANDS) {
       const { mx: x, my: y } = isle; const visited = !!G.s.flags['visited:' + isle.id] || isle.id === 'marrow';
       g.fillStyle(0xe8d29a).fillEllipse(x, y, 30, 16); g.fillStyle(visited ? isle.color : 0x8a7e64).fillEllipse(x, y - 1, 24, 11);
       this.keep(label(this, x, y + 8, isle.name, { light: true, size: 6.5, align: 'center', shadow: true, depth: 101 }));
+      // one socket per Strata Trial on this island, filled when its Seal is held
+      const ts = TRIALS.filter(t => t.island === isle.id); ts.forEach((t, k) => { const sx = x + (k - (ts.length - 1) / 2) * 8, sy = y - 12; g.fillStyle(INK, 1).fillCircle(sx, sy, 3.2); g.fillStyle(hasSeal(G.s, t.n) ? AMBER : 0x6f7f8a, 1).fillCircle(sx, sy, 2.4); if (hasSeal(G.s, t.n)) g.fillStyle(0xfff2c0, 1).fillCircle(sx - 0.8, sy - 0.8, 0.8); });
     }
-    const sel = (i: number) => { const isle = ISLANDS[i]; const caught = C.creatureList.filter(d => d.period === isle.era && G.s.journal.caught.includes(d.id)).length; const total = C.creatureList.filter(d => d.period === isle.era).length;
-      setLabel(info, `${isle.name}: ${isle.era}. Creatures Lv ${isle.levels}. Caught ${caught} of ${total}.`); mark.clear().lineStyle(1, 0xffffff, 1).strokeEllipse(isle.mx, isle.my, 34, 19);
+    const sel = (i: number) => { const isle = ISLANDS[i]; const caught = C.creatureList.filter(d => d.island === isle.id && G.s.journal.caught.includes(d.id)).length; const total = C.creatureList.filter(d => d.island === isle.id).length;
+      const ts = TRIALS.filter(t => t.island === isle.id), held = ts.filter(t => hasSeal(G.s, t.n));
+      setLabel(info, `${isle.name}: ${isle.era}, Lv ${isle.levels}. Caught ${caught}/${total}. ${held.length === ts.length ? `Seal${ts.length > 1 ? 's' : ''} earned: ${held.map(t => t.seal.replace(' Seal', '')).join(', ')}.` : ferryOpen(G.s, isle.id) ? `Seals ${held.length}/${ts.length}: next, the ${ts.find(t => !hasSeal(G.s, t.n))!.seal}.` : `Ferry locked. ${ferryLockText(isle.id)}.`}`); mark.clear().lineStyle(1, 0xffffff, 1).strokeEllipse(isle.mx, isle.my, 34, 19);
       if (here?.id === isle.id) mark.fillStyle(0xe0483a, 1).fillCircle(isle.mx, isle.my - 2, 2.2); };
     sel(selIdx);
     await new Promise<void>(res => { const f = () => { if (Input.pressed('right') || Input.pressed('down')) { selIdx = (selIdx + 1) % ISLANDS.length; sel(selIdx); Audio.sfxPlay('select'); } if (Input.pressed('left') || Input.pressed('up')) { selIdx = (selIdx + ISLANDS.length - 1) % ISLANDS.length; sel(selIdx); Audio.sfxPlay('select'); } if (Input.consume('back') || Input.consume('confirm') || Input.consume('menu')) { this.events.off('update', f); res(); } }; this.events.on('update', f);
@@ -313,7 +323,7 @@ export class MenuScene extends Phaser.Scene {
       if (v == null) return;
       if (v.startsWith('slot')) { const i = +v.slice(4); if (slots[i] && i !== G.slot && !(await this.ask(`Slot ${i + 1} has ${slots[i]!.player.name}'s game. Replace it with this one?`, 'Replace', 'Cancel'))) continue; G.slot = i; await saveGame(); Audio.sfxPlay('save'); await this.say(`Saved to slot ${i + 1}.`); }
       if (v === 'export') { downloadText(`fossil-safari-${G.s.player.name}.json`, exportSave(G.s)); await this.say('Save file exported. Check your downloads.'); }
-      if (v === 'import') { const t = await pickTextFile(); if (!t) continue; try { const s = importSave(t); G.save = s; await saveGame(); await this.say(`Imported ${s.player.name}'s save into slot ${G.slot + 1}. Use Load Game to play it.`); } catch (e: any) { await this.say('That file could not be read: ' + e.message); } }
+      if (v === 'import') { const t = await pickTextFile(); if (!t) continue; try { const s = repair(importSave(t)); G.save = s; await saveGame(); await this.say(`Imported ${s.player.name}'s save into slot ${G.slot + 1}. Use Load Game to play it.`); } catch (e: any) { await this.say('That file could not be read: ' + e.message); } }
     }
   }
   async loadMenu(): Promise<boolean> {
