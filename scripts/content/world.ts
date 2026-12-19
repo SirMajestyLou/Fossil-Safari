@@ -11,7 +11,7 @@ export interface WorldIn { creatures: Cr[]; enc: { zones: Record<string, any> };
 /** How strong a creature is, for ordering: base stats, nudged up when it is hard to catch. */
 /** Battle balance (see scripts/sim-balance.ts): how many levels each Warden's team sits below the trial level. The late Wardens lead the
  *  strongest animals in the game, so they give up a few levels to stay beatable by a team caught along the way. */
-const WARDEN_EASE: number[] = (process.env.WEASE ?? '1,-1,-2,-2,0,-1,-2,1,3,4,7,7').split(',').map(Number);
+const WARDEN_EASE: number[] = (process.env.WEASE ?? '1,-1,-2,-2,0,-1,0,1,3,3,5,5').split(',').map(Number);
 export const strength = (c: Cr) => Object.values(c.baseStats).reduce((a, b) => a + b, 0) + (255 - c.catchRate) * 0.5;
 const isWater = (c: Cr) => (c.habitat ? c.habitat === 'water' || c.habitat === 'shore' : c.types.includes('Water'));
 const hash = (s: string) => { let h = 2166136261; for (const ch of s) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0; return h; };
@@ -37,6 +37,20 @@ const ZONE_NAMES: Record<string, [a: string, b: string, c: string, w: string]> =
   'isle-lancebank-2': ['Badland scrub', 'Dry gullies', 'Tyrant grounds', 'Inland sea shore'], 'isle-oilshale': ['Forest floor', 'Palm wood', 'Grass plain', 'Lake shallows'],
   'isle-mammoth': ['Steppe grass', 'Dwarf willow', 'Snow drifts', 'Frozen lakeshore'], 'isle-mammoth-2': ['Wind-swept steppe', 'Glacier edge', 'Deep drifts', 'Meltwater pools'],
 };
+/** What people on each trail say about the legendary chameleon (organism 151). One local per trail tells one of these. */
+const RUMOURS = [
+  'They say a chameleon lives on these islands that nobody has ever caught. Number 151.',
+  'My grandmother saw the Chameleon once. She blinked, and it was gone.',
+  'The Chameleon is real. It hides in the deepest grass, on every island at once.',
+  'Wardens fear only one creature: the Chameleon. It takes the colour of whatever it faces.',
+  'I have searched ten years for the Chameleon. Deep grass. Always the deep grass.',
+  'Some say the Chameleon is older than the Rift itself.',
+  'You could walk past the Chameleon a hundred times and never know.',
+  'A ranger swore the grass looked back at her. That was the Chameleon.',
+  'Catch all 150 and you are great. Catch the Chameleon and you are a legend.',
+  'The Chameleon only shows itself to the patient. Keep walking the deep grass.',
+  'Bring your best net if you hunt the Chameleon. It will not wait for a second throw.',
+  'Even Professor Calder has never seen the Chameleon. Maybe you will be the first.'];
 export const ZONE_KINDS = ['a', 'b', 'c', 'w'] as const;
 
 export function buildWorld({ creatures, enc, trainers, dialogue, errors, facts }: WorldIn) {
@@ -47,7 +61,7 @@ export function buildWorld({ creatures, enc, trainers, dialogue, errors, facts }
 
   for (const t of TRIALS) {
     const cast = CAST[t.trail]; if (!cast) { errors.push(`no cast for ${t.trail}`); continue; }
-    const pool = (pools[t.n] = trailPool(creatures, t)); if (pool.length < 3) { errors.push(`${t.trail}: only ${pool.length} creatures live here`); continue; }
+    const pool = (pools[t.n] = trailPool(creatures.filter(c => !(c as any).legendary), t)); if (pool.length < 3) { errors.push(`${t.trail}: only ${pool.length} creatures live here`); continue; }
     const bg = t.trail === 'marrow-coast' ? 'battle-coast' : t.island === 'marrow' ? 'battle-ferns' : `battle-${t.island}`;
     // ----- encounter zones: land animals in the grass, water and shore animals in the shallows, the strong and rare deep in -----
     const { lo, hi } = wildLevels(t);
@@ -59,6 +73,7 @@ export function buildWorld({ creatures, enc, trainers, dialogue, errors, facts }
     enc.zones[`${t.trail}-a`] = { name: names[0], rate: 0.11, bg, entries: rows(land.slice(0, Math.max(1, Math.ceil(land.length * 0.6))), lo, lo + 1) };
     enc.zones[`${t.trail}-b`] = { name: names[1], rate: 0.11, bg, entries: rows(land, lo + 1, lo + 2, (c, i) => wt(c) * (i < land.length * 0.4 ? 0.5 : 1.5)) };
     enc.zones[`${t.trail}-c`] = { name: names[2], rate: 0.1, bg, entries: rows(deep, hi - 1, hi) };
+    enc.zones[`${t.trail}-c`].entries.push({ species: 'chameleon', minLevel: hi, maxLevel: hi, weight: 1 }); // the legendary chameleon: a faint chance in the deepest grass of every trail
     enc.zones[`${t.trail}-w`] = { name: names[3], rate: 0.11, bg: t.island === 'marrow' ? 'battle-marsh' : bg, entries: rows(wet, lo, lo + 2) };
     // ----- trail trainers: parties picked from this trail's creatures by rising strength -----
     const req = cast.trainers.filter(r => !r.optional);
@@ -102,7 +117,7 @@ export function buildWorld({ creatures, enc, trainers, dialogue, errors, facts }
       S[`shop-${t.trail}`] = [say('Outfitter Post. More Seals, more stock.', `Outfitter ${cast.outfitter}`), { shop: SHOP }];
     }
     const k0 = TRIALS.filter(x => x.island === t.island && x.n < t.n).length * cast.locals.length;
-    cast.locals.forEach((l, i) => { S[`local-${t.trail}-${i}`] = [say(F?.facts?.length ? F.facts[(k0 + i) % F.facts.length] : l.line, l.name)]; });
+    cast.locals.forEach((l, i) => { S[`local-${t.trail}-${i}`] = [say(i === 0 ? RUMOURS[(t.n - 1) % RUMOURS.length] : F?.facts?.length ? F.facts[(k0 + i) % F.facts.length] : l.line, l.name)]; });
     cast.hints.forEach((h, i) => { S[`hint-${t.trail}-${i}`] = [say(h)]; });
     // four ranger supply caches per trail, tucked into side pockets; what is inside grows with the journey
     const tier = t.n <= 2 ? 0 : t.n <= 5 ? 1 : t.n <= 8 ? 2 : 3;

@@ -10,6 +10,7 @@ import { ROSTER_3 } from './roster-3';
 import { ROSTER_4A, SOURCES_4 } from './roster-4a';
 import { ROSTER_4B } from './roster-4b';
 import { ROSTER_4C } from './roster-4c';
+import { ROSTER_5 } from './roster-5';
 import { CUT } from './cut';
 import { ISLANDS } from '../../src/world/islands';
 import { buildWorld } from './world';
@@ -25,10 +26,27 @@ function balanced(bs: number[], starter: boolean) {
   const t = bs.reduce((a, b) => a + b, 0), f = (BAL.mid + (t - BAL.mid) * BAL.keep) / t * (starter ? BAL.starter : 1), v = bs.map(x => Math.max(20, Math.round(x * f)));
   return { hp: v[0], atk: v[1], def: v[2], ins: v[3], res: v[4], spd: v[5] };
 }
+/** 0.6.0 realistic power: the player asked that strength follow nature ("a rabbit won't eat a T. rex"). An organism's stat total is set from its real
+ *  adult body mass on a log scale, plus a bonus for real weapons (a predator's bite, venom). The shape of its stats (fast, tough, ...) is kept.
+ *  Plants and fungi cannot use their bulk to fight, so their mass counts for less. Roughly: 1 kg 385, 100 kg 427, 1 t 448, 10 t 469, 100 t 490. */
+export function massKg(m: string): number | null {
+  const t = m.toLowerCase().replace(/,/g, '');
+  const w: [RegExp, number][] = [[/thousands of tonnes/, 3e6], [/more than 1000 t/, 1e6], [/many tonnes|several tonnes/, 5000], [/hundreds of kilograms/, 300], [/tens of kilograms/, 30], [/several kilograms|a few kilograms/, 4], [/a few grams/, 0.003], [/milligram/, 0.00001], [/almost nothing/, 0.001]];
+  for (const [re, v] of w) if (re.test(t)) return v;
+  const all = [...t.matchAll(/(\d+(?:\.\d+)?)(?:\s*-\s*(\d+(?:\.\d+)?))?\s*(t|kg|g|mg)\b/g)]; if (!all.length) return null;
+  const [, a, b, u] = all[0], n = b ? (Number(a) + Number(b)) / 2 : Number(a); return n * ({ t: 1000, kg: 1, g: 0.001, mg: 0.000001 } as Record<string, number>)[u];
+}
+function mightTotal(c: any): number | null {
+  const kg = massKg(String(c.mass ?? '')); if (kg == null) return null;
+  const sessile = (c.tags ?? []).some((t: string) => t === 'roots' || t === 'spores');
+  let total = 385 + 21 * Math.max(-2, Math.min(5.2, Math.log10(kg))) * (sessile ? 0.45 : 1);
+  if (c.types.includes('Fang')) total += 12; if (c.types.includes('Poison')) total += 14; if (sessile) total += 18;
+  return Math.round(Math.max(350, Math.min(505, total)));
+}
 const base = (f: string) => JSON.parse(fs.readFileSync(path.join(import.meta.dirname, 'base', f), 'utf8'));
 const out = (f: string, o: unknown) => fs.writeFileSync(path.join(root, 'content', f), JSON.stringify(o, null, 1) + '\n');
 const slug = (s: string) => s.toLowerCase().replace(/'/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-const ROSTER: Sp[] = [...ROSTER_1, ...ROSTER_2, ...ROSTER_3, ...ROSTER_4A, ...ROSTER_4B, ...ROSTER_4C].filter(s => !CUT.has(s.id));
+const ROSTER: Sp[] = [...ROSTER_1, ...ROSTER_2, ...ROSTER_3, ...ROSTER_4A, ...ROSTER_4B, ...ROSTER_4C, ...ROSTER_5].filter(s => !CUT.has(s.id));
 const PERIOD: Record<string, string> = Object.fromEntries(ISLANDS.map(i => [i.id, i.era]));
 const SPAN: Record<string, [number, number]> = Object.fromEntries(ISLANDS.map(i => [i.id, i.span]));
 /** Islands with two Strata Trials: their creatures are split into an early (1) and a late (2) tier. */
@@ -177,14 +195,18 @@ const creatures: any[] = [];
 // The three partners offered at the Field Station: famous Late Jurassic animals of the Morrison Formation. They open the Journal, grow up on the same
 // schedule, live on the first trail and carry the partner bonus. (Camarasaurus, then Brachiosaurus, was the third partner; in 0.4.0 the player asked for the Woolly Mammoth instead. It is an Ice Age animal, far from the Jurassic pair in time: the professor says so when offering it.)
 const STARTERS = ['allosaurus', 'stegosaurus', 'mammuthus'];
+/** 0.6.0: number 151, the legendary chameleon the player asked for. It is the rarest organism: it is in no trainer's team and no normal wild list, only a faint chance deep in each trail. */
+const LEGEND = 'chameleon';
 { const all = [...m1, ...built], raw = (c: any) => [c.baseStats.hp, c.baseStats.atk, c.baseStats.def, c.baseStats.ins, c.baseStats.res, c.baseStats.spd];
   for (const c of m1) c.baseStats = balanced(raw(c), false);
   for (const c of all) { c.starter = STARTERS.includes(c.id); }
+  for (const c of all) { const want = c.id === LEGEND ? null : mightTotal(c); if (want == null) continue; const cur = raw(c).reduce((x: number, y: number) => x + y, 0), f = want / cur; for (const k of Object.keys(c.baseStats)) c.baseStats[k] = Math.max(20, Math.round(c.baseStats[k] * f)); c.xpYield = Math.round(want / 5.5); }
   for (const id of STARTERS) { const c = all.find(x => x.id === id); if (!c) { errors.push(`starter ${id} is not in the roster`); continue; }
     c.tier = 1; c.growthRate = 'steady'; c.catchRate = 45; c.stages.forEach((st: any, i: number) => (st.minLevel = [1, 12, 30][i])); const f = BAL.starterTotal / Object.values(c.baseStats as Record<string, number>).reduce((x, y) => x + y, 0); for (const k of Object.keys(c.baseStats)) c.baseStats[k] = Math.round(c.baseStats[k] * f); }
   const rank = (c: any) => { const i = STARTERS.indexOf(c.id); return i < 0 ? 9 : i; }; const sorted = [...all].sort((a, b) => rank(a) - rank(b)); m1.length = 0; built.length = 0; built.push(...sorted); }
 for (const c of built) if (c.starter) creatures.push({ ...c, number: creatures.length + 1 }); // the three partners open the Journal, wherever they live
-for (const [isl, tier] of STORY) for (const c of [...m1, ...built]) if (!c.starter && c.island === isl && c.tier === tier) creatures.push({ ...c, number: creatures.length + 1 });
+for (const [isl, tier] of STORY) for (const c of [...m1, ...built]) if (!c.starter && c.id !== LEGEND && c.island === isl && c.tier === tier) creatures.push({ ...c, number: creatures.length + 1 });
+{ const c = built.find(x => x.id === LEGEND); if (c) creatures.push({ ...c, legendary: true, number: creatures.length + 1 }); else errors.push('the legendary chameleon is missing'); }
 if (creatures.length !== m1.length + built.length) errors.push('some creatures are on no story step (check island and tier)');
 { const ids = creatures.map(c => c.id); for (const id of ids) if (ids.indexOf(id) !== ids.lastIndexOf(id)) errors.push(`duplicate creature id ${id}`); }
 // every creature must have its own ability, both by name and by what it does
@@ -221,7 +243,7 @@ if (ISLAND_FACTS) {
   const mentions = (line: string, n: string) => new RegExp(`\\b${n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`, 'i').test(line);
   for (const [isl, F] of Object.entries(ISLAND_FACTS)) {
     const kept = F.facts.filter(l => !gone.some(n => mentions(l, n)));
-    const fresh = [...ROSTER_4A, ...ROSTER_4B, ...ROSTER_4C].filter(r => r.isl === isl).map(r => r.fact.split(/(?<=[.!?])\s/)[0]).filter(l => l.length <= 140);
+    const fresh = [...ROSTER_4A, ...ROSTER_4B, ...ROSTER_4C, ...ROSTER_5].filter(r => r.isl === isl).map(r => r.fact.split(/(?<=[.!?])\s/)[0]).filter(l => l.length <= 140);
     ISLAND_FACTS[isl] = { sign: F.sign, facts: [...kept, ...fresh] };
   }
 }

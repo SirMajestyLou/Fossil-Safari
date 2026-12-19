@@ -107,3 +107,11 @@ The player said there were too many dinosaurs, approved a new list of 150 organi
 - **Battle music.** Player loved the exploring music and found the phonk battle songs "too wild" with "annoying sounds". The four battle songs now use the same lo-fi band at 98 to 108 bpm; cowbell, choir and claps are no longer used.
 - **Small things.** Cloud shadows removed (they were ovals fixed to the screen). Grass rustle is about a third as loud.
 - **Net.** The throw is now a weighted cast net that spreads open in the air, drops over the animal, shakes while it struggles, then is drawn tight (caught) or thrown off (escaped).
+
+## Round 12 (0.6.0): epic organisms, realistic power, legendary chameleon
+- **Roster.** The player asked for only epic organisms ("a rabbit won't eat a T. rex") and approved a swap on a card: 46 small everyday organisms out, 46 record holders and top predators in (40 new living species in `roster-5.ts`, six fossil giants back from the cut list).
+- **Realistic power.** `mightTotal` in `gen-content.ts` sets each organism's stat total from its real adult body mass on a log scale (1 kg about 385, 1 t about 448, 100 t about 490), plus a bonus for a predator's bite or venom. Rooted plants and fungi count less of their bulk. The stat shape is kept. Partners stay at 420.
+- **Chameleon, number 151.** At the player's request the chameleon is the legendary organism: 500 stat total, catch rate 12, in no trainer team and no normal wild list, with a weight-1 entry in the deepest zone of every trail. One local on every trail tells a rumour about it (`RUMOURS` in `world.ts`). It is a real veiled chameleon; its strength is a story choice, not biology.
+- **Send-out.** Organisms enter battle from a thrown net bundle that bursts open (`BattleScene.release`).
+- **Balance.** `WARDEN_EASE` retuned: a careful player wins each Trial first try 81-100% of the time.
+- **Open.** Facts and sizes for the 40 new species were written from general knowledge. Some drawings reuse a near relative's plan (coconut crab, pitcher plant, peregrine falcon).

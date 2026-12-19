@@ -221,6 +221,9 @@
     "starter": {
      "type": "boolean"
     },
+    "legendary": {
+     "type": "boolean"
+    },
     "simplifiedLineage": {
      "type": "boolean"
     },

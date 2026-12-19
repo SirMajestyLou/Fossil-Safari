@@ -79,7 +79,7 @@ export function validateContent(dir: string): Problem[] {
     const zones = ['a', 'b', 'c', 'w'].map(k => data.encounters.zones[`${t.trail}-${k}`]);
     if (zones.some(z => !z)) { p('encounters.json', `${f}: ${t.trail} needs zones a, b, c and w`); continue; }
     const here = new Set(zones.flatMap((z: any) => z.entries.map((e: any) => e.species)));
-    for (const id of here) if (data.creatures.creatures.find((c: any) => c.id === id)?.island !== t.island) p('encounters.json', `${f}: ${id} does not belong on ${t.island}`);
+    for (const id of here) if (!data.creatures.creatures.find((c: any) => c.id === id)?.legendary && data.creatures.creatures.find((c: any) => c.id === id)?.island !== t.island) p('encounters.json', `${f}: ${id} does not belong on ${t.island}`);
     for (const z of zones) for (const e of z.entries) if (e.maxLevel >= t.level) p('encounters.json', `${f}: wild ${e.species} Lv ${e.maxLevel} is not below the Warden (Lv ${t.level})`);
     // which creatures must live here: this island's, split by tier where it has two trials (by strength if the roster gives no tiers)
     const all = data.creatures.creatures.filter((c: any) => c.island === t.island).sort((a: any, b: any) => str(a) - str(b) || a.id.localeCompare(b.id));

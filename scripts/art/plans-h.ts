@@ -307,11 +307,57 @@ function squirrel(x: Ctx, st: number, s: Spec) {
   part(x, tubeLoop([[52, 32], [55, 26], [62, 24.6], [69, 28], [72.6, 32.6], [69, 36.4], [60, 38], [54, 36.6]]), K.B, { fn: x => part(x, tubeLoop([[62, 35], [72, 32.4], [69, 36.6], [60, 38.4]]), K.BL, { line: false, flat: true }) });
   eye(x, 64.6, 30, 1.7 * K.er, K.B[0], '#2a1a10'); dot(x, '#2a1c18', 72.6, 32, 0.9, 0.7); for (let i = 0; i < 3; i++) line(x, '#f4f0e6', 0.28, 70, 33.4 + i * 0.5, 76, 32.4 + i * 1.5);
 }
+// ---------------- 0.6.0: the great whales, walrus and the big fish ----------------
+function greatWhale(x: Ctx, st: number, s: Spec) {
+  const K = kit(st, s), kind = s.kind as string;
+  if (kind === 'sperm') { // huge square head a third of the body, small low jaw, wrinkled skin, low hump
+    part(x, tubeLoop([[12, 36], [3, 27], [8, 37], [3, 47], [12, 40]]), K.D, { lw: 0.4 });
+    part(x, tubeLoop([[10, 38], [24, 33], [46, 29], [70, 27], [90, 27], [96, 31], [96, 45], [90, 49], [66, 50], [44, 48], [24, 43]]), K.B, { fn: x => { for (let i = 0; i < 16; i++) curve(x, K.B[2], 0.4, 22 + i * 3, 33 - (i > 8 ? 4 : i * 0.4), 24 + i * 3, 40, 22 + i * 3, 47); part(x, tubeLoop([[60, 48], [80, 47.4], [94, 46], [92, 50], [66, 51]]), K.BL, { line: false, flat: true }); } });
+    part(x, tube([[66, 50, 1.2], [80, 52.6, 1.3], [92, 51.6, 0.9]], 1), K.BL, { lw: 0.4, fn: x => { for (let i = 0; i < 9; i++) tri(x, '#f4f0e0', 70 + i * 2.4, 51.4, 70.6 + i * 2.4, 49.6, 71.2 + i * 2.4, 51.4); } });
+    part(x, poly([[40, 30], [36, 26.6], [45, 29]]), K.D, { lw: 0.35 }); part(x, tube([[60, 47, 2.2], [54, 53, 2], [50, 55, 0.9]], 1), K.D, { lw: 0.4 }); eye(x, 68, 44, 1 * K.er, K.B[0], '#1a1410'); return; }
+  if (kind === 'narwhal') { // small mottled Arctic whale with one long spiral tusk
+    part(x, tubeLoop([[16, 40], [8, 32], [12, 41], [8, 50], [16, 44]]), K.D, { lw: 0.4 });
+    part(x, tube([[14, 42, 1.4], [28, 42, 4.6], [46, 42, 7.6], [62, 42, 7.8], [72, 42, 6], [78, 43, 3.6]], 1), K.BL, { fn: x => { const r = rng(4); for (let i = 0; i < 90; i++) dot(x, r() > 0.4 ? K.B[2] : K.B[1], 16 + r() * 62, 34 + r() * 9, 0.5 + r() * 0.6); } });
+    part(x, tube([[60, 47, 2], [54, 52, 1.8], [50, 53, 0.8]], 1), K.D, { lw: 0.4 }); eye(x, 70.6, 42.4, 0.9 * K.er, K.B[0], '#1a1410'); curve(x, K.B[0], 0.5, 73, 45, 76, 45.4, 78.6, 44.4);
+    if (st > 0) { const L = st === 1 ? 10 : 20; part(x, poly([[78, 41.4], [78 + L, 39.2], [78, 42.8]]), IVORYR, { lw: 0.35, fn: x => { for (let i = 0; i < L / 1.6; i++) line(x, '#b0a080', 0.3, 79 + i * 1.6, 40.6, 79.8 + i * 1.6, 42.6); } }); } return; }
+  // humpback: knobbly head, pleated throat, very long white-edged flippers
+  part(x, tubeLoop([[10, 36], [2, 27], [6, 37], [2, 47], [10, 40]]), K.D, { lw: 0.4, fn: x => line(x, K.BL[4], 0.8, 3, 28, 6, 36) });
+  part(x, tube([[8, 38, 1.4], [22, 38, 4.6], [44, 39, 9.4], [64, 40, 10], [82, 41, 7.4], [93, 42, 3.2]], 1), K.B, { fn: x => { part(x, tube([[48, 47.6, 3.4], [70, 48.6, 4.8], [91, 45, 2.8]]), K.BL, { line: false, flat: true }); for (let i = 0; i < 10; i++) curve(x, K.BL[1], 0.4, 52, 44.4 + i * 0.9, 74, 46 + i * 0.8, 92, 42.6 + i * 0.5); } });
+  for (let i = 0; i < 7; i++) dot(x, K.B[1], 80 + i * 2, 36.6 + i * 0.7, 0.8); part(x, poly([[32, 31.6], [30, 28.4], [37, 30.6]]), K.D, { lw: 0.35 });
+  part(x, tubeLoop([[68, 46], [62, 54], [50, 59], [40, 60], [44, 56], [56, 50]]), K.BL, { lw: 0.45, fn: x => { for (let i = 0; i < 6; i++) dot(x, K.B[2], 44 + i * 4, 58 - i * 1.8, 0.9); } });
+  eye(x, 80, 43, 1 * K.er, K.B[0], '#1a1410'); curve(x, K.B[0], 0.6, 80, 45.4, 88, 45.4, 94.6, 43);
+  if (st === 2) { x.globalAlpha = 0.7; for (let i = 0; i < 5; i++) line(x, '#eaf4fb', 0.6, 74, 30, 72 + i * 1.2, 22 - (i % 2) * 2); x.globalAlpha = 1; }
+}
+const IVORYR = ['#5a4a34', '#9a8a6c', '#cdbf9e', '#e6dcc2', '#f4eedc', '#fffcf2'];
+function walrus(x: Ctx, st: number, s: Spec) {
+  const K = kit(st, s);
+  part(x, tubeLoop([[14, 58], [8, 55], [12, 51], [22, 53]]), K.D, { lw: 0.4 });
+  part(x, tubeLoop([[14, 56], [22, 44], [40, 37], [58, 33], [70, 26], [80, 27], [84, 36], [80, 48], [70, 57], [40, 60], [20, 60]]), K.B, { fn: x => { for (let i = 0; i < 9; i++) curve(x, K.B[2], 0.5, 40 + i * 4, 36 - i * 0.6, 43 + i * 4, 46, 40 + i * 4, 58); part(x, tubeLoop([[58, 58], [72, 54], [80, 46], [78, 58]]), K.BL, { line: false, flat: true }); } });
+  part(x, tubeLoop([[58, 52], [66, 56], [78, 60], [62, 61], [54, 58]]), K.D, { lw: 0.45 });
+  part(x, ell(81, 36, 5.4, 4.6), K.BL, { lw: 0.4, fn: x => { const r = rng(2); for (let i = 0; i < 14; i++) line(x, '#f4f0e0', 0.3, 80 + r() * 5, 34 + r() * 5, 85 + r() * 3, 37 + r() * 5); } }); dot(x, '#2a1c18', 84.6, 33.4, 1, 0.7); eye(x, 76, 30.4, 1 * K.er, K.B[0], '#1a1410');
+  if (st > 0) { const L = st === 1 ? 6 : 14; for (const dx of [0, 3]) part(x, poly([[79 + dx, 39], [81 + dx, 39], [81.6 + dx - 1, 39 + L], [80 + dx - 1, 39 + L]]), IVORYR, { lw: 0.35 }); }
+}
+function bigFish(x: Ctx, st: number, s: Spec) {
+  const K = kit(st, s), kind = s.kind as string;
+  if (kind === 'hammer') {
+    part(x, tubeLoop([[14, 38], [4, 24], [10, 38], [6, 48], [14, 42]]), K.D, { lw: 0.4 });
+    part(x, tube([[12, 40, 1.6], [28, 40, 4.4], [48, 40, 7], [66, 40, 6.6], [80, 40, 4.4], [86, 40, 2.6]], 1), K.B, { fn: x => part(x, tube([[30, 45, 2.6], [56, 46.4, 3.4], [84, 43, 2]]), K.BL, { line: false, flat: true }) });
+    part(x, poly([[50, 34], [44, 20], [58, 33]]), K.D, { lw: 0.4 }); part(x, tube([[60, 45, 2], [52, 54, 1.8], [48, 55, 0.8]], 1), K.D, { lw: 0.4 }); part(x, poly([[30, 37], [27, 32], [34, 36.6]]), K.D, { lw: 0.35 });
+    part(x, tubeLoop([[84, 28], [90, 27], [92, 40], [90, 53], [84, 52], [86, 40]]), K.B, { lw: 0.45 }); dot(x, '#f4f0e0', 88.6, 29.6, 1.3); dot(x, '#120a06', 88.9, 29.6, 0.7); dot(x, '#f4f0e0', 88.6, 50.6, 1.3); dot(x, '#120a06', 88.9, 50.6, 0.7);
+    for (let i = 0; i < 4; i++) line(x, K.B[1], 0.4, 70 + i * 1.8, 37, 70 + i * 1.8, 43); return; }
+  // swordfish: long flat bill, tall sickle fins, crescent tail, deep blue back and silver belly
+  part(x, tubeLoop([[16, 40], [4, 24], [11, 40], [4, 56], [16, 42]]), K.D, { lw: 0.4 });
+  part(x, tube([[14, 41, 1.2], [26, 41, 3.6], [44, 41, 6.8], [58, 41, 7], [68, 41, 5.4], [74, 41.4, 3.4]], 1), K.B, { fn: x => part(x, tube([[26, 45, 2.4], [48, 47, 3.6], [72, 44, 2.2]]), K.BL, { line: false, flat: true }) });
+  part(x, poly([[62, 35], [50, 19], [54, 33], [44, 34]]), K.D, { lw: 0.4 }); part(x, tube([[60, 46, 1.8], [52, 55, 1.4], [48, 57, 0.6]], 1), K.D, { lw: 0.4 });
+  if (st > 0) part(x, poly([[73, 39.8], [st === 1 ? 86 : 98, 40.6], [73, 42.4]]), K.D, { lw: 0.35 }); else part(x, poly([[73, 40], [79, 41], [73, 42.4]]), K.D, { lw: 0.35 });
+  dot(x, '#f4f0e0', 69.4, 39.6, 1.7); dot(x, '#120a06', 69.8, 39.6, 1); curve(x, K.B[0], 0.4, 70, 43, 73, 43.6, 76, 42.6);
+}
 export function extra(x: Ctx, st: number, s: Spec) {
   switch (s.form) {
     case 'mushroom': return mushroom(x, st, s); case 'antfungus': return antFungus(x, st, s); case 'flower': return flower(x, st, s); case 'tree': return tree(x, st, s);
     case 'jelly': return jelly(x, st, s); case 'squid': return squid(x, st, s); case 'ray': return ray(x, st, s); case 'seahorse': return seahorse(x, st, s); case 'reeffish': return reefFish(x, st, s);
     case 'horseshoe': return horseshoe(x, st, s); case 'insect': return insect(x, st, s); case 'spider': return spider(x, st, s); case 'frog': return frog(x, st, s); case 'penguin': return penguin(x, st, s); case 'platypus': return platypus(x, st, s); case 'panda': return panda(x, st, s); case 'rabbit': return rabbit(x, st, s); case 'whale': return whale(x, st, s);
+    case 'greatwhale': return greatWhale(x, st, s); case 'walrus': return walrus(x, st, s); case 'bigfish': return bigFish(x, st, s);
     case 'koala': return koala(x, st, s); case 'sloth': return sloth(x, st, s); case 'chameleon': return chameleon(x, st, s); case 'owl': return owl(x, st, s); case 'squirrel': return squirrel(x, st, s);
     default: throw new Error(`plans-h: unknown form ${s.form}`);
   }

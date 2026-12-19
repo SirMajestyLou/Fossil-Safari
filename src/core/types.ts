@@ -26,7 +26,7 @@ export interface CreatureDef {
   id: string; number: number; commonName: string; genus: string; species?: string; nameMeaning: string; clade: string; period: string; maRange: [number, number];
   formation: string; length: string; mass: string; diet: string; types: string[]; baseStats: Record<StatKey, number>; trait: string;
   catchRate: number; xpYield: number; growthRate: 'quick' | 'steady' | 'slow'; stages: StageDef[]; learnset: { level: number; move: string }[];
-  fact: string; sourceIds: string[]; starter: boolean; simplifiedLineage: boolean; island: string; epoch: string; tier: 1 | 2; habitat: 'land' | 'water' | 'air' | 'shore'; tags: string[]; body?: string; contested?: string;
+  fact: string; sourceIds: string[]; starter: boolean; simplifiedLineage: boolean; legendary?: boolean; island: string; epoch: string; tier: 1 | 2; habitat: 'land' | 'water' | 'air' | 'shore'; tags: string[]; body?: string; contested?: string;
 }
 export type TraitHook =
   | { kind: 'statMul'; stat: StatKey; mul: number }

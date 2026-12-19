@@ -117,8 +117,8 @@ export const CAST: Record<string, TrailCast> = {
       T('dunewater-sandy', 'Kid', 'Sandy', 'kid', 'I built a sand castle and you stepped on it! Battle!', 'Fine. It was a small castle.', 'Castle avenged!', 'Pterosaurs were the first animals with backbones to fly. The earliest ones we know lived in the Triassic.', true),
     ],
     locals: [
-      { name: 'Hiker', sprite: 'hiker', line: 'A platypus is a mammal that lays eggs. The male has a venomous spur on each back leg.' },
-      { name: 'Researcher', sprite: 'assistant', line: 'A koala eats almost nothing but eucalyptus leaves, and sleeps for most of the day.' },
+      { name: 'Hiker', sprite: 'hiker', line: 'A saltwater crocodile can swim hundreds of kilometres out to sea between islands.' },
+      { name: 'Researcher', sprite: 'assistant', line: 'The cassowary has a claw like a dagger on each foot. Keep your distance.' },
     ],
     hints: ['Footprints in the sand: sneakers, running. Reza is ahead of you.', 'Warden Dawn says: be quick to change.', 'Trial Gate ahead. Unbeaten trail trainers keep it shut.'],
   },
@@ -184,7 +184,7 @@ export const CAST: Record<string, TrailCast> = {
     ],
     locals: [
       { name: 'Researcher', sprite: 'assistant', line: 'Whales came from four-legged land animals. Basilosaurus, an early whale, still had tiny back legs.' },
-      { name: 'Hiker', sprite: 'hiker', line: 'Bamboo is a grass, and some kinds can grow almost a metre in a single day.' },
+      { name: 'Hiker', sprite: 'hiker', line: 'A sperm whale dives more than 2,000 metres to hunt squid in the dark.' },
     ],
     hints: ['The lake is too still. Even the Rift seems to be holding its breath.', 'Warden Moss says: quiet patience wins in the end.', 'Trial Gate ahead. Unbeaten trail trainers keep it shut.'],
   },

@@ -83,21 +83,35 @@ export class BattleScene extends Phaser.Scene {
   }
   private say(s: string) { return this.dlg.say(s, undefined, false, ({ slow: 1050, normal: 620, fast: 330 } as const)[G.options.textSpeed]); }
   private wait(ms: number) { return new Promise<void>(r => this.time.delayedCall(ms, () => r())); }
-  private sendPlayer() {
-    const cr = this.b.p; this.still(this.plSpr); this.tweens.killTweensOf(this.plSpr); this.plSpr.setTexture(...crTex(cr.species, stageIndex(C.creatures[cr.species], cr.level))).setVisible(true).setAlpha(1).setScale(CR_BASE.back).setPosition(-40, 112); this.time.delayedCall(320, () => this.breathe(this.plSpr));
-    this.tweens.add({ targets: this.plSpr, x: 62, duration: 300, ease: 'Back.easeOut' }); this.plPanel.setVisible(true); this.drawPanel('player');
+  /** Send-out: a bundled net is tossed onto the field, bursts open in a flash with flying rope ends and dust, and the organism springs out of it and lands. */
+  private async release(spr: Phaser.GameObjects.Image, x: number, y: number, fromX: number, scale: number) {
+    this.still(spr); this.tweens.killTweensOf(spr); spr.setVisible(true).setAlpha(0).setAngle(0).setPosition(x, y).setScale(scale * 0.05);
+    const ball = this.makeNet(27, 44).setPosition(fromX, y - 8).setScale(0.2); Audio.sfxPlay('throw');
+    await new Promise<void>(r => { const o = { t: 0 }; this.tweens.add({ targets: o, t: 1, duration: 380, onUpdate: () => { ball.x = fromX + (x - fromX) * o.t; ball.y = y - 8 - 34 * Math.sin(Math.PI * o.t) + 8 * o.t; ball.angle = o.t * 540; }, onComplete: () => r() }); });
+    ball.destroy(); Audio.sfxPlay('bump');
+    const flash = this.add.ellipse(x, y - 16, 12, 12, 0xfff6d8, 0.95).setDepth(21); this.tweens.add({ targets: flash, scaleX: 6.5, scaleY: 5, alpha: 0, duration: 300, ease: 'Quad.easeOut', onComplete: () => flash.destroy() });
+    for (let k = 0; k < 10; k++) { const a = Math.PI * 2 * k / 10 + 0.3, rope = this.add.rectangle(x, y - 14, 7, 1.4, k % 2 ? 0xf2ead0 : 0xb8823a).setDepth(21).setRotation(a);
+      this.tweens.add({ targets: rope, x: x + Math.cos(a) * 34, y: y - 14 + Math.sin(a) * 24 + 10, rotation: a + 3, alpha: 0, duration: 460, ease: 'Quad.easeOut', onComplete: () => rope.destroy() }); }
+    for (const d of [-1, 1]) for (let k = 0; k < 3; k++) { const puff = this.add.ellipse(x + d * 6, y - 1, 7, 4, 0xe8dcc0, 0.7).setDepth(4.5); this.tweens.add({ targets: puff, x: x + d * (18 + k * 9), y: y - 2 - k * 2, scaleX: 1.8, scaleY: 1.5, alpha: 0, duration: 420 + k * 90, delay: 120, onComplete: () => puff.destroy() }); }
+    spr.setAlpha(1); await this.tw({ targets: spr, scaleX: scale, scaleY: scale, y: y - 7, duration: 170, ease: 'Back.easeOut' });
+    await this.tw({ targets: spr, y, duration: 110, ease: 'Quad.easeIn' }); await this.tw({ targets: spr, scaleY: scale * 0.9, scaleX: scale * 1.06, duration: 70, yoyo: true });
+    spr.setScale(scale).setPosition(x, y); this.breathe(spr);
+  }
+  private async sendPlayer() {
+    const cr = this.b.p; this.plSpr.setTexture(...crTex(cr.species, stageIndex(C.creatures[cr.species], cr.level))); this.plPanel.setVisible(true); this.drawPanel('player');
+    await this.release(this.plSpr, 62, 112, -10, CR_BASE.back);
   }
   private async play(events: BattleEvent[]) {
     for (const e of events) {
       switch (e.t) {
         case 'msg': if (e.text) await this.say(e.text); break;
-        case 'send': if (e.side === 'player') { this.sendPlayer(); await this.wait(300); } else { this.still(this.foeSpr); this.tweens.killTweensOf(this.foeSpr); this.foeSpr.setTexture(...crTex(this.b.f.species, stageIndex(C.creatures[this.b.f.species], this.b.f.level))).setAlpha(1).setPosition(176, 66).setScale(CR_BASE.front); this.breathe(this.foeSpr); this.drawPanel('foe'); } break;
+        case 'send': if (e.side === 'player') await this.sendPlayer(); else { this.foeSpr.setTexture(...crTex(this.b.f.species, stageIndex(C.creatures[this.b.f.species], this.b.f.level))); this.drawPanel('foe'); await this.release(this.foeSpr, 176, 66, 250, CR_BASE.front); } break;
         case 'hp': await this.tweenHp(e.side, e.hp, e.max); break;
         case 'status': this.drawPanel(e.side); break;
         case 'anim': await this.anim(e.side, e.kind, e); break;
         case 'capsule': await this.capsuleAnim(e.wobbles, e.caught); break;
         case 'level': Audio.sfxPlay('levelup'); this.drawPanel('player'); break;
-        case 'growth': this.sendPlayer(); this.cameras.main.flash(G.options.reducedFlashing ? 0 : 300, 255, 230, 160); break;
+        case 'growth': { const cr = this.b.p; this.still(this.plSpr); this.plSpr.setTexture(...crTex(cr.species, stageIndex(C.creatures[cr.species], cr.level))).setScale(CR_BASE.back * 0.6); this.drawPanel('player'); this.tweens.add({ targets: this.plSpr, scaleX: CR_BASE.back, scaleY: CR_BASE.back, duration: 420, ease: 'Back.easeOut', onComplete: () => this.breathe(this.plSpr) }); } this.cameras.main.flash(G.options.reducedFlashing ? 0 : 300, 255, 230, 160); break;
         case 'xp': this.drawHp('player', this.b.p.hp, maxHp(C, this.b.p)); break;
         case 'needSwitch': { await this.say('Choose your next creature.'); const i = await this.choosePartner(false); this.plSpr.setVisible(false); await this.play(this.b.sendNext(i!)); break; }
         case 'end': break;
