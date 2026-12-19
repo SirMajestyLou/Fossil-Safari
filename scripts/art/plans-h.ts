@@ -1,7 +1,7 @@
 // Body plans, part H (0.5.0): plants, fungi and the small or soft-bodied animals that the older plans cannot draw.
 // Every painter draws three true life stages (st 0, 1, 2), for example caterpillar, chrysalis, butterfly. All face right; the ground is y = 60.
 import { type Ctx } from './lib';
-import { tube, poly, ell, tubeLoop, ramp, part, eye, line, curve, dot, tri, type Pt } from './geom';
+import { tube, poly, ell, tubeLoop, ramp, dark, part, eye, line, curve, dot, tri, type Pt } from './geom';
 import { rng, shade, mix } from './lib';
 import { kit, type Spec } from './plans-a';
 import { PLANS as DP } from './plans-d';
@@ -57,10 +57,12 @@ function flower(x: Ctx, st: number, s: Spec) {
       for (let k = 1; k < 4; k++) { const px = 50 + (ex - 50) * k / 4, py = 59 + (ey - 59) * k / 4; tri(x, '#6a3a2a', px, py, px + 1.6, py - 0.6, px + 0.4, py + 1); leaf(x, G, px, py, a + (k % 2 ? 1.2 : -1.2), 5, 1.8); }
       if (st === 2 || i % 2 === 0) { const q = st === 1 ? 1.6 : 3; part(x, ell(ex, ey, q, q), st === 1 ? G : K.B, { lw: 0.4 }); if (st === 2) { for (let k = 0; k < 5; k++) part(x, ell(ex + Math.cos(k * 1.26) * q, ey + Math.sin(k * 1.26) * q, q * 0.9, q * 0.7, k * 1.26), K.B, { lw: 0.35 }); dot(x, '#f0c838', ex, ey, 1.1); } } }
     return; }
-  if (kind === 'lily') { // floating pads with upturned rims and one big flower
-    part(x, tube([[14, 59, 2.2], [86, 59, 2.2]], 1), ramp('#3a7ea8'), { lw: 0.4 });
-    for (const [cx, w] of (st === 1 ? [[40, 12], [62, 10]] : [[30, 17], [62, 20], [84, 9]]) as number[][]) part(x, poly([[cx - w, 57], [cx - w, 54.6], [cx - w + 1.4, 56.4], [cx + w - 1.4, 56.4], [cx + w, 54.6], [cx + w, 57], [cx + w - 2, 58.6], [cx - w + 2, 58.6]]), G, { fn: x => { for (let i = -3; i <= 3; i++) line(x, G[1], 0.35, cx, 57.4, cx + i * w * 0.3, 56.4); } });
-    if (st === 2) { for (let i = 0; i < 9; i++) { const a = -Math.PI / 2 + (i - 4) * 0.3; leaf(x, K.B, 46, 55, a, 10, 2.4); } dot(x, '#f0c838', 46, 52, 1.6); } return; }
+  if (kind === 'lily') { // giant water lily: huge round pads with upturned rims, seen at an angle, and a big many-petalled flower
+    const W = ramp('#3a7ea8'); part(x, ell(50, 50, 46, 10.5), W, { lw: 0.4, fn: x => { for (let i = 0; i < 6; i++) curve(x, W[4], 0.4, 10 + i * 13, 44 + (i % 3) * 5, 18 + i * 13, 43 + (i % 3) * 5, 26 + i * 13, 44 + (i % 3) * 5); } });
+    const pad = (cx: number, cy: number, rx: number) => { const ry = rx * 0.3; part(x, ell(cx, cy, rx, ry), dark(G, 0.8), { lw: 0.45 }); part(x, ell(cx, cy - 1.6, rx, ry), G, { lw: 0.45, fn: x => { part(x, ell(cx, cy - 1.2, rx - 1.5, ry - 0.9), G.map(c => mix(c, '#ffffff', 0.12)), { line: false, flat: true }); for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6; line(x, G[1], 0.35, cx, cy - 1.6, cx + Math.cos(a) * rx, cy - 1.6 + Math.sin(a) * ry); } } }); };
+    if (st === 1) { pad(34, 50, 13); pad(64, 52, 11); part(x, tube([[52, 47, 1], [52, 41, 1.4]], 1), G, { lw: 0.4 }); part(x, ell(52, 38.6, 2.6, 3.6), K.BL, { lw: 0.4 }); return; }
+    pad(26, 47, 17); pad(74, 47, 18); pad(50, 54, 21);
+    for (let ring = 0; ring < 3; ring++) { const n = 9 - ring * 2, L = 15 - ring * 3; for (let i = 0; i < n; i++) { const a = -Math.PI / 2 + (i - (n - 1) / 2) * (1.5 / n) * 2; leaf(x, ring === 2 ? K.BL : K.B, 50, 49, a, L, 2.9 - ring * 0.4); } } dot(x, '#f0c838', 50, 44.6, 2.4, 1.8); return; }
   if (kind === 'corpse') { // a tall spike rising from a frilled, dark red collar
     part(x, tube([[50, 59, 4], [50, 54, 3.4]], 0.4), G);
     part(x, poly([[50 - pr * 1.5, 54 - h * 0.34], [50 - pr * 1.1, 54], [50 + pr * 1.1, 54], [50 + pr * 1.5, 54 - h * 0.34], [50 + pr * 0.9, 54 - h * 0.26], [50 + pr * 0.4, 54 - h * 0.36], [50, 54 - h * 0.27], [50 - pr * 0.4, 54 - h * 0.36], [50 - pr * 0.9, 54 - h * 0.26]]), K.B, { fn: x => { for (let i = -6; i <= 6; i++) line(x, K.B[1], 0.4, 50 + i * pr * 0.17, 54, 50 + i * pr * 0.24, 54 - h * 0.34); } });
@@ -120,10 +122,14 @@ function squid(x: Ctx, st: number, s: Spec) {
   part(x, tube([[62 - L, cy, 0.8], [62 - L * 0.7, cy, 5 * g], [62 - L * 0.25, cy, 6.4 * g], [60, cy, 5 * g]], 0.5), K.B, { fn: x => { const r = rng(4); for (let i = 0; i < 26; i++) dot(x, K.A[2], 62 - r() * L, cy - 5 + r() * 10, 0.6); } });
   eye(x, 60, cy - 1, 2.6 * g * K.er, K.B[0], '#e8e0c0');
 }
-function ray(x: Ctx, st: number, s: Spec) {
-  const K = kit(st, s); curve(x, K.B[1], 0.9, 30, 40, 16, 42, 6, 46);
-  part(x, poly([[30, 40], [44, 30], [50, 12], [58, 30], [72, 34], [78, 40], [72, 44], [58, 46], [50, 58], [44, 48]]), K.B, { fn: x => { part(x, poly([[44, 44], [58, 43], [72, 42], [58, 46], [50, 58], [46, 48]]), K.BL, { line: false, flat: true }); for (let i = 0; i < 5; i++) line(x, K.BL[1], 0.4, 56 + i * 1.6, 42.6, 56 + i * 1.6, 45); } });
-  part(x, tube([[76, 36, 1.4], [82, 34, 1.2], [84, 37, 0.8]], 1), K.B); part(x, tube([[76, 43, 1.4], [82, 45, 1.2], [84, 42, 0.8]], 1), K.D); eye(x, 73, 37, 1.5 * K.er, K.B[0], '#2a2018');
+function ray(x: Ctx, st: number, s: Spec) { // manta seen from above and a little in front, gliding to the right
+  const K = kit(st, s); curve(x, K.B[1], 0.9, 30, 37, 16, 40, 4, 46);
+  part(x, tubeLoop([[84, 36], [74, 28], [60, 16], [50, 5], [44, 6], [42, 18], [32, 33], [30, 37], [34, 42], [44, 50], [48, 59], [54, 59], [62, 50], [76, 43]]), K.B, { fn: x => {
+    part(x, tubeLoop([[46, 46], [62, 44], [78, 40], [76, 43], [62, 50], [54, 59], [48, 59]]), K.BL, { line: false, flat: true });
+    x.globalAlpha = 0.8; part(x, tubeLoop([[66, 26], [72, 30], [66, 33], [58, 28]]), K.BL, { line: false, flat: true }); part(x, tubeLoop([[40, 20], [46, 14], [50, 22], [44, 30]]), K.A, { line: false, flat: true }); x.globalAlpha = 1;
+    for (let i = 0; i < 5; i++) line(x, K.BL[1], 0.4, 58 + i * 2, 45.4 - i * 0.3, 57 + i * 2, 48.6 - i * 0.5); curve(x, K.B[1], 0.5, 36, 37, 56, 34, 78, 36); } });
+  part(x, tubeLoop([[80, 31], [88, 27], [91, 29], [88, 33], [83, 35]]), K.B, { lw: 0.45 }); part(x, tubeLoop([[80, 41], [88, 42], [91, 40], [88, 37.6], [83, 37.6]]), K.D, { lw: 0.45 });
+  dot(x, '#14100c', 85.6, 35.6, 2.2, 1.3); eye(x, 79, 31.6, 1.4 * K.er, K.B[0], '#2a2018');
 }
 function seahorse(x: Ctx, st: number, s: Spec) {
   const K = kit(st, s); const P: [number, number, number][] = [[58, 20, 4.2], [54, 27, 5], [52, 35, 6.2], [54, 43, 5], [56, 49, 3.4], [54, 55, 2.3], [49, 57, 1.7], [46, 53, 1.3], [49, 50, 0.9]];
@@ -231,11 +237,82 @@ function whale(x: Ctx, st: number, s: Spec) {
   part(x, poly([[30, 33.6], [27, 30.4], [34, 33]]), K.D, { lw: 0.35 }); part(x, tube([[66, 46, 2.4], [58, 53, 2.2], [52, 56, 0.9]], 1), K.D, { lw: 0.4 });
   curve(x, K.B[0], 0.6, 80, 44.4, 88, 44.6, 95, 42.6); eye(x, 80, 42.4, 1 * K.er, K.B[0], '#1a1410'); if (st === 2) { x.globalAlpha = 0.7; for (let i = 0; i < 5; i++) line(x, '#eaf4fb', 0.6, 84, 31, 82 + i * 1.2, 23 - (i % 2) * 2); x.globalAlpha = 1; }
 }
+// ---------------- 0.5.1: animals the shared plans drew poorly ----------------
+/** Koala: sitting upright and hugging a gum-tree trunk. Stage 0 is the joey riding on a small adult's back colour, drawn alone on the trunk. */
+function koala(x: Ctx, st: number, s: Spec) {
+  const K = kit(st, s);
+  part(x, tube([[66, 4, 5.4], [65, 30, 5.8], [66, 60, 6.6]], 0, 0), BARK, { fn: x => { for (let i = 0; i < 7; i++) curve(x, BARK[1], 0.5, 61 + i * 1.6, 6, 62 + i * 1.5, 30, 61 + i * 1.7, 60); } });
+  part(x, tube([[70, 16, 1.6], [80, 10, 1.2], [88, 9, 0.8]], 1), BARK, { lw: 0.4 }); for (const [lx, ly, a] of [[80, 10, -0.9], [86, 9, -0.2], [84, 10, 0.7], [76, 12, -1.6]]) leaf(x, GREEN, lx, ly, a, 8, 1.6);
+  part(x, tube([[44, 54, 5.6], [54, 56, 4.2], [62, 52, 3.2]], 1), K.D, { lw: 0.45 });
+  part(x, tubeLoop([[34, 50], [34, 38], [40, 29], [50, 28], [57, 35], [58, 46], [54, 57], [42, 59], [36, 56]]), K.B, { fn: x => { part(x, tubeLoop([[50, 34], [57, 37], [58, 47], [53, 56], [48, 50]]), K.BL, { line: false, flat: true }); const r = rng(4); for (let i = 0; i < 26; i++) { const fx = 36 + r() * 18, fy = 32 + r() * 24; line(x, K.B[2], 0.35, fx, fy, fx - 0.8, fy + 2); } } });
+  part(x, tube([[46, 56, 4.4], [56, 57, 3.4], [64, 55, 2.8]], 1), K.B, { lw: 0.45 }); for (let i = 0; i < 3; i++) line(x, CLAWC, 0.5, 65 + i * 0.3, 53.6 + i * 1.3, 68, 53 + i * 1.4);
+  part(x, tube([[48, 38, 4], [57, 37, 3.2], [64, 35, 2.6]], 1), K.B, { lw: 0.45 }); for (let i = 0; i < 3; i++) line(x, CLAWC, 0.5, 65, 33.6 + i * 1.3, 68, 33 + i * 1.4);
+  for (const [ex, ey, R] of [[38, 15, K.D], [54, 13, K.B]] as const) part(x, ell(ex, ey, 5.2, 5), R, { fn: x => { dot(x, K.BL[4], ex + 0.6, ey + 0.8, 2.8, 2.6); const r = rng(ex); for (let i = 0; i < 10; i++) { const a = r() * 6.3; line(x, K.BL[5], 0.35, ex + Math.cos(a) * 3, ey + Math.sin(a) * 3, ex + Math.cos(a) * 5, ey + Math.sin(a) * 4.8); } } });
+  part(x, tubeLoop([[38, 23], [41, 15], [50, 13], [58, 17], [60, 24], [56, 30], [46, 32], [40, 29]]), K.B, { fn: x => part(x, ell(54, 29, 5, 2.6), K.BL, { line: false, flat: true }) });
+  dot(x, '#1e1a1a', 57.4, 23.4, 2.3, 3.3); dot(x, '#5a5250', 57, 22, 0.7, 1); eye(x, 51.4, 20.6, 1.5 * K.er, K.B[0], '#3a2414'); curve(x, K.B[0], 0.4, 54, 28.4, 56.4, 29.4, 58.4, 27.6);
+}
+const CLAWC = '#2a2420';
+/** Three-toed sloth: hanging under a branch by its long hooked claws, the head turned to look out. */
+function sloth(x: Ctx, st: number, s: Spec) {
+  const K = kit(st, s), F2 = K.BL;
+  part(x, tube([[18, 13, 2.6], [50, 11, 3], [90, 13, 2.4]], 1), BARK, { fn: x => { for (let i = 0; i < 10; i++) line(x, BARK[1], 0.4, 20 + i * 7, 10, 24 + i * 7, 13.6); } });
+  for (const [lx, a] of [[22, 2.2], [88, -0.4], [84, 0.9]]) leaf(x, GREEN, lx, 13, a, 7, 2.2);
+  for (const [ax, R] of [[30, K.D], [60, K.D]] as const) { part(x, tube([[ax + 4, 34, 3.2], [ax + 1, 24, 2.6], [ax + 2, 15, 2.1]], 1), R, { lw: 0.45 }); for (let i = 0; i < 3; i++) curve(x, CLAWC, 0.7, ax + 1 + i * 1.1, 14, ax + 0.6 + i * 1.1, 8.6, ax + 3.4 + i * 1.1, 9.4); }
+  part(x, tubeLoop([[30, 30], [40, 27], [56, 27], [68, 30], [71, 38], [64, 46], [50, 49], [36, 46], [29, 38]]), K.B, { fn: x => { const r = rng(9); for (let i = 0; i < 70; i++) { const fx = 30 + r() * 40, fy = 28 + r() * 18; line(x, r() > 0.5 ? K.B[2] : K.B[4], 0.4, fx, fy, fx + (r() - 0.5), fy + 3.4); } x.globalAlpha = 0.35; dot(x, '#7a9a5a', 46, 33, 9, 3); x.globalAlpha = 1; } });
+  for (const ax of [38, 66]) { part(x, tube([[ax, 34, 3.4], [ax - 1, 24, 2.8], [ax, 15, 2.2]], 1), K.B, { lw: 0.45, fn: x => { for (let i = 0; i < 6; i++) line(x, K.B[2], 0.4, ax - 2 + (i % 3) * 1.6, 17 + i * 2.6, ax - 2.4 + (i % 3) * 1.6, 20 + i * 2.6); } }); for (let i = 0; i < 3; i++) curve(x, CLAWC, 0.75, ax - 1 + i * 1.1, 14, ax - 1.6 + i * 1.1, 8.4, ax + 1.6 + i * 1.1, 9.2); }
+  part(x, ell(76, 36, 6.4, 5.8), K.B, { fn: x => { dot(x, F2[4], 77, 37, 4.8, 4.4); for (const dy of [-1, 1]) void dy; line(x, K.A[1], 1.5, 75, 35.4, 71.6, 38.2); line(x, K.A[1], 1.5, 80.4, 35.4, 82.6, 38); } });
+  dot(x, '#14100c', 75.4, 35.4, 0.9); dot(x, '#14100c', 80, 35.4, 0.9); dot(x, '#2a2018', 77.8, 38, 1.2, 0.9); curve(x, '#2a2018', 0.4, 75.4, 39.6, 77.8, 41, 80.2, 39.6);
+}
+/** Chameleon: gripping a twig, with the tall casque, a turret eye, a body flattened side to side and a coiled tail. */
+function chameleon(x: Ctx, st: number, s: Spec) {
+  const K = kit(st, s);
+  part(x, tube([[4, 56, 1.6], [50, 54, 1.9], [96, 56, 1.4]], 1), BARK, { lw: 0.4 }); leaf(x, GREEN, 90, 55, -0.8, 8, 2.4); leaf(x, GREEN, 10, 55, -2.2, 7, 2.2);
+  const sp: [number, number, number][] = []; for (let i = 0; i <= 22; i++) { const a = 0.2 + i * 0.36, rr = 9.5 - i * 0.37; sp.push([22 + Math.cos(a) * rr, 44 + Math.sin(a) * rr, 2.5 - i * 0.085]); }
+  part(x, tube([[36, 43, 4.2], [32, 45.5, 3], ...sp], 1), K.B, { lw: 0.45 });
+  for (const lx of [42, 62]) part(x, tube([[lx, 47, 2.1], [lx - 2, 52, 1.6], [lx + 1.6, 54.6, 1.4]], 1), K.D, { lw: 0.4 });
+  part(x, tubeLoop([[33, 44], [38, 33], [50, 27], [62, 29], [69, 37], [66, 47], [52, 50], [38, 49]]), K.B, { fn: x => { part(x, tubeLoop([[38, 48], [52, 47], [66, 44], [64, 49], [50, 51]]), K.BL, { line: false, flat: true });
+    for (let i = 0; i < 5; i++) { x.globalAlpha = 0.55; part(x, tube([[40 + i * 6, 28, 1.3], [41.6 + i * 6, 40, 1.9], [40.6 + i * 6, 50, 1.2]]), K.A, { line: false, flat: true }); x.globalAlpha = 1; }
+    const r = rng(2); for (let i = 0; i < 50; i++) dot(x, r() > 0.5 ? K.B[4] : K.B[2], 35 + r() * 33, 29 + r() * 20, 0.45); } });
+  for (let i = 0; i < 9; i++) tri(x, K.B[1], 40 + i * 3, 31.6 - Math.sin(i / 8 * Math.PI) * 4.2, 41.4 + i * 3, 29 - Math.sin((i + 0.5) / 8 * Math.PI) * 4.2, 42.8 + i * 3, 31.4 - Math.sin((i + 1) / 8 * Math.PI) * 4.2);
+  for (const lx of [46, 66]) { part(x, tube([[lx, 46, 2.3], [lx + 2, 51.6, 1.7], [lx - 0.6, 54.4, 1.5]], 1), K.B, { lw: 0.4 }); dot(x, K.B[1], lx - 1.6, 55, 1.1, 0.8); dot(x, K.B[1], lx + 1, 55.2, 1.1, 0.8); }
+  part(x, poly([[65, 34], [68, 22], [74, 26], [80, 32], [87, 37], [87.6, 40], [80, 43.6], [68, 44.6], [64, 41]]), K.B, { fn: x => { part(x, poly([[70, 41.6], [87, 39.4], [80, 43.6], [68, 44.6]]), K.BL, { line: false, flat: true }); line(x, K.B[1], 0.5, 68, 22.6, 76, 33); } });
+  line(x, K.B[0], 0.5, 72, 41, 87, 39); part(x, ell(77, 35, 3.5, 3.5), K.A, { lw: 0.45, fn: x => { for (let i = 0; i < 6; i++) { const a = i * 1.05; line(x, K.A[1], 0.3, 77, 35, 77 + Math.cos(a) * 3.4, 35 + Math.sin(a) * 3.4); } } }); dot(x, '#f4ecd0', 77.8, 35, 1.5); dot(x, '#120a06', 78.2, 35, 0.85);
+}
+/** Great horned owl: perched upright on a branch, face to the viewer, with ear tufts, a facial disc and barred chest. */
+function owl(x: Ctx, st: number, s: Spec) {
+  const K = kit(st, s);
+  part(x, tube([[10, 58, 2.4], [50, 56.6, 2.8], [90, 58, 2.2]], 1), BARK, { lw: 0.45 });
+  part(x, poly([[40, 50], [37, 60], [50, 58], [52, 50]]), K.D, { lw: 0.45, fn: x => { for (let i = 0; i < 3; i++) line(x, K.B[0], 0.7, 38, 53 + i * 2.4, 51, 52 + i * 2.2); } });
+  if (st === 0) { // owlet: a ball of pale down
+    part(x, tubeLoop([[38, 44], [40, 30], [50, 24], [60, 30], [62, 44], [58, 55], [42, 55]]), K.BL, { fn: x => { const r = rng(3); for (let i = 0; i < 60; i++) { const fx = 38 + r() * 24, fy = 26 + r() * 28; line(x, r() > 0.5 ? K.BL[5] : K.BL[2], 0.4, fx, fy, fx + (r() - 0.5) * 1.6, fy + 2.2); } } });
+  } else {
+    part(x, tubeLoop([[35, 42], [37, 26], [50, 20], [63, 26], [65, 42], [60, 54], [50, 57], [40, 54]]), K.B, { fn: x => { part(x, tubeLoop([[43, 30], [57, 30], [60, 44], [55, 55], [45, 55], [40, 44]]), K.BL, { line: false, flat: true }); for (let r0 = 0; r0 < 8; r0++) for (let i = 0; i < 6; i++) line(x, K.A[2], 0.6, 42.4 + i * 3 + (r0 % 2) * 1.4, 33 + r0 * 3, 44.4 + i * 3 + (r0 % 2) * 1.4, 33 + r0 * 3); } });
+    for (const sx of [-1, 1]) part(x, tubeLoop([[50 + sx * 9.6, 29], [50 + sx * 15.6, 36], [50 + sx * 15, 48], [50 + sx * 10.4, 56], [50 + sx * 8.6, 44]]), K.D, { lw: 0.45, fn: x => { for (let i = 0; i < 6; i++) line(x, K.A[2], 0.5, 50 + sx * 9, 33 + i * 3.6, 50 + sx * 16, 34.4 + i * 3.6); } });
+    for (const sx of [-1, 1]) part(x, poly([[50 + sx * 6, 14], [50 + sx * 11.4, 3.4], [50 + sx * 12.4, 15]]), K.D, { lw: 0.45 });
+  }
+  part(x, tubeLoop([[38, 22], [40, 12], [50, 9], [60, 12], [62, 22], [58, 30], [50, 32], [42, 30]]), st === 0 ? K.BL : K.B, { fn: x => { for (const sx of [-1, 1]) { dot(x, K.BL[4], 50 + sx * 5.2, 20.6, 5.4, 5.8); x.strokeStyle = K.A[2]; x.lineWidth = 0.6; x.beginPath(); x.ellipse(50 + sx * 5.2, 20.6, 5.4, 5.8, 0, 0, 7); x.stroke(); } tri(x, K.B[1], 44, 13, 50, 18, 56, 13); } });
+  for (const sx of [-1, 1]) { dot(x, '#14100c', 50 + sx * 5, 20, 3.1); dot(x, s.iris ?? '#f0c020', 50 + sx * 5, 20, 2.6); dot(x, '#120a06', 50 + sx * 5, 20, 1.3); dot(x, '#ffffff', 50 + sx * 5 - 0.7, 19.2, 0.45); }
+  part(x, poly([[48.4, 22.4], [51.6, 22.4], [50, 27.4]]), ramp('#5a5244'), { lw: 0.4 });
+  for (const sx of [-1, 1]) for (let i = 0; i < 3; i++) curve(x, CLAWC, 0.8, 50 + sx * 4 + (i - 1) * 1.7, 54.6, 50 + sx * 4 + (i - 1) * 2.2, 57, 50 + sx * 4 + (i - 1) * 2, 59);
+}
+/** Grey squirrel: sitting up on its haunches with a nut in its paws and the bushy tail curled up over its back. */
+function squirrel(x: Ctx, st: number, s: Spec) {
+  const K = kit(st, s), tl = [0.7, 0.9, 1][st];
+  part(x, tube([[40, 57, 3.4], [30, 53, 5.4 * tl], [25, 40, 7 * tl], [28, 26, 7.2 * tl], [38, 18, 5.6 * tl], [45, 21, 3]], 1), K.B, { fn: x => { const r = rng(6); for (let i = 0; i < 80; i++) { const fx = 18 + r() * 30, fy = 14 + r() * 44; line(x, r() > 0.45 ? K.BL[4] : K.B[1], 0.4, fx, fy, fx - 1.6, fy - 2.4); } } });
+  part(x, tubeLoop([[38, 52], [42, 42], [50, 34], [58, 36], [60, 46], [58, 56], [46, 59], [39, 57]]), K.B, { fn: x => part(x, tubeLoop([[54, 38], [60, 44], [58, 56], [52, 58], [53, 48]]), K.BL, { line: false, flat: true }) });
+  part(x, tube([[46, 54, 4.6], [56, 58, 2.6], [64, 59, 1.7]], 1), K.B, { lw: 0.45 });
+  part(x, tube([[54, 40, 2.3], [60, 43, 1.7], [64, 42, 1.4]], 1), K.B, { lw: 0.4 });
+  part(x, ell(66, 41.4, 2.3, 2.6), ramp('#b07a3a'), { lw: 0.4 }); part(x, poly([[63.6, 40.4], [66, 37.6], [68.4, 40.4]]), ramp('#6a4a2a'), { lw: 0.35 });
+  part(x, poly([[55, 26], [56.4, 19.6], [59.6, 25]]), K.D, { lw: 0.4 }); part(x, poly([[58, 26], [60.4, 20], [63, 26]]), K.B, { lw: 0.4, fn: x => tri(x, '#d8a8a0', 59.4, 25.4, 60.4, 22, 61.6, 25.4) });
+  part(x, tubeLoop([[52, 32], [55, 26], [62, 24.6], [69, 28], [72.6, 32.6], [69, 36.4], [60, 38], [54, 36.6]]), K.B, { fn: x => part(x, tubeLoop([[62, 35], [72, 32.4], [69, 36.6], [60, 38.4]]), K.BL, { line: false, flat: true }) });
+  eye(x, 64.6, 30, 1.7 * K.er, K.B[0], '#2a1a10'); dot(x, '#2a1c18', 72.6, 32, 0.9, 0.7); for (let i = 0; i < 3; i++) line(x, '#f4f0e6', 0.28, 70, 33.4 + i * 0.5, 76, 32.4 + i * 1.5);
+}
 export function extra(x: Ctx, st: number, s: Spec) {
   switch (s.form) {
     case 'mushroom': return mushroom(x, st, s); case 'antfungus': return antFungus(x, st, s); case 'flower': return flower(x, st, s); case 'tree': return tree(x, st, s);
     case 'jelly': return jelly(x, st, s); case 'squid': return squid(x, st, s); case 'ray': return ray(x, st, s); case 'seahorse': return seahorse(x, st, s); case 'reeffish': return reefFish(x, st, s);
     case 'horseshoe': return horseshoe(x, st, s); case 'insect': return insect(x, st, s); case 'spider': return spider(x, st, s); case 'frog': return frog(x, st, s); case 'penguin': return penguin(x, st, s); case 'platypus': return platypus(x, st, s); case 'panda': return panda(x, st, s); case 'rabbit': return rabbit(x, st, s); case 'whale': return whale(x, st, s);
+    case 'koala': return koala(x, st, s); case 'sloth': return sloth(x, st, s); case 'chameleon': return chameleon(x, st, s); case 'owl': return owl(x, st, s); case 'squirrel': return squirrel(x, st, s);
     default: throw new Error(`plans-h: unknown form ${s.form}`);
   }
 }
