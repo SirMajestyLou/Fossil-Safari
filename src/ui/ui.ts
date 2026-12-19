@@ -104,27 +104,40 @@ export function text(scene: Phaser.Scene, x: number, y: number, s: string, light
 export function wrap(_scene: Phaser.Scene, s: string, maxW: number, size = 9): string[] { return wrapText(s, maxW, size); }
 
 // ---------------------------------------------------------------- panels
-/** Carved stone tablet with amber trim, drawn at full resolution with soft corners and a drop shadow. */
+const lumOf = (c: number) => ((c >> 16) & 255) * 0.3 + ((c >> 8) & 255) * 0.59 + (c & 255) * 0.11;
+/** Carved stone tablet with amber trim: soft drop shadow, a trim that is lit from above, and a face with a gentle top-to-bottom gradient. */
 export function tablet(scene: Phaser.Scene, x: number, y: number, w: number, h: number, fill = PARCH, depth = 100) {
   const g = scene.add.graphics().setDepth(depth).setScrollFactor(0);
-  const r = Math.min(4, h / 3, w / 3);
-  g.fillStyle(0x000000, 0.28).fillRoundedRect(x + 0.5, y + 1.25, w, h, r);
+  const r = Math.min(4, h / 3, w / 3), R = (k: number) => Math.max(0, r - k);
+  g.fillStyle(0x000000, 0.1).fillRoundedRect(x - 0.25, y + 1.75, w + 0.5, h + 0.25, r + 0.5);
+  g.fillStyle(0x000000, 0.13).fillRoundedRect(x + 0.25, y + 1.25, w - 0.25, h, r);
+  g.fillStyle(0x000000, 0.15).fillRoundedRect(x + 0.5, y + 0.75, w - 0.75, h, r);
   g.fillStyle(INK, 1).fillRoundedRect(x, y, w, h, r);
-  g.fillStyle(AMBER, 1).fillRoundedRect(x + 0.75, y + 0.75, w - 1.5, h - 1.5, Math.max(0, r - 0.75));
-  g.fillStyle(0xf6c66a, 1).fillRoundedRect(x + 1.25, y + 0.75, w - 2.5, 0.75, 0.3);
-  g.fillStyle(INK, 1).fillRoundedRect(x + 2.25, y + 2.25, w - 4.5, h - 4.5, Math.max(0, r - 2));
-  g.fillStyle(fill, 1).fillRoundedRect(x + 2.75, y + 2.75, w - 5.5, h - 5.5, Math.max(0, r - 2.5));
-  g.fillStyle(0xffffff, 0.35).fillRect(x + 4, y + 3, w - 8, 0.5);
+  g.fillStyle(0xa9661c, 1).fillRoundedRect(x + 0.75, y + 0.75, w - 1.5, h - 1.5, R(0.75));
+  g.fillStyle(AMBER, 1).fillRoundedRect(x + 0.75, y + 0.75, w - 1.5, h - 2.1, R(0.75));
+  g.fillStyle(0xf9d27c, 1).fillRoundedRect(x + 1.25, y + 0.75, w - 2.5, 0.7, 0.3);
+  g.fillStyle(INK, 1).fillRoundedRect(x + 2.25, y + 2.25, w - 4.5, h - 4.5, R(2));
+  const ix = x + 2.75, iy = y + 2.75, iw = w - 5.5, ih = h - 5.5, ir = R(2.5), dark = lumOf(fill) < 120;
+  g.fillStyle(fill, 1).fillRoundedRect(ix, iy, iw, ih, ir);
+  if (ih > 5 && iw > 5) { // light from above, a little shade at the foot; kept faint so text contrast is unchanged
+    const top = Math.min(ih * 0.5, 14), foot = Math.min(ih * 0.4, 10), a = dark ? 0.12 : 0.36, e = ir * 0.3;
+    g.fillGradientStyle(0xffffff, 0xffffff, 0xffffff, 0xffffff, a, a, 0, 0).fillRect(ix + e, iy + e, iw - e * 2, top);
+    g.fillGradientStyle(INK, INK, INK, INK, 0, 0, 0.1, 0.1).fillRect(ix + e, iy + ih - foot - e, iw - e * 2, foot);
+  }
+  g.fillStyle(0xffffff, dark ? 0.22 : 0.55).fillRect(ix + ir + 0.5, iy + 0.25, Math.max(0, iw - ir * 2 - 1), 0.5);
   return g;
 }
 /** Soft rounded fill without the frame, for highlights and chips. */
 export function chip(scene: Phaser.Scene, x: number, y: number, w: number, h: number, col: number, alpha = 1, depth = 101) {
-  return scene.add.graphics().setDepth(depth).setScrollFactor(0).fillStyle(col, alpha).fillRoundedRect(x, y, w, h, Math.min(3, h / 2));
+  const r = Math.min(3, h / 2), g = scene.add.graphics().setDepth(depth).setScrollFactor(0).fillStyle(col, alpha).fillRoundedRect(x, y, w, h, r);
+  if (h > 4 && w > 4) g.fillStyle(0xffffff, 0.2 * alpha).fillRoundedRect(x + 0.6, y + 0.5, w - 1.2, Math.min(h * 0.42, 5), Math.max(0, r - 0.6));
+  return g;
 }
 export function typeBadge(scene: Phaser.Scene, x: number, y: number, type: string, depth = 102, w = 30) {
-  const g = scene.add.graphics().setDepth(depth).setScrollFactor(0);
-  g.fillStyle(INK, 1).fillRoundedRect(x, y, w, 10, 2.5); g.fillStyle(hexN(C.types.colors[type]), 1).fillRoundedRect(x + 0.75, y + 0.75, w - 1.5, 8.5, 2);
-  g.fillStyle(0xffffff, 0.28).fillRoundedRect(x + 1.5, y + 1.25, w - 3, 2.5, 1.2);
+  const g = scene.add.graphics().setDepth(depth).setScrollFactor(0), col = hexN(C.types.colors[type]);
+  g.fillStyle(0x000000, 0.2).fillRoundedRect(x + 0.25, y + 0.6, w, 10, 2.5);
+  g.fillStyle(INK, 1).fillRoundedRect(x, y, w, 10, 2.5); g.fillStyle(col, 1).fillRoundedRect(x + 0.75, y + 0.75, w - 1.5, 8.5, 2);
+  g.fillStyle(0xffffff, 0.3).fillRoundedRect(x + 1.5, y + 1.25, w - 3, 2.6, 1.2); g.fillStyle(0x000000, 0.14).fillRoundedRect(x + 1.25, y + 6.6, w - 2.5, 2.2, 1.1);
   const t = label(scene, x + w / 2, y + 0.4, type, { light: true, depth: depth + 1, w: w - 3, size: 7, min: 4.5, align: 'center', shadow: true });
   const objs: Phaser.GameObjects.GameObject[] = [g, t];
   if (G.options.colorBlindIcons) { // pattern marks so types never rely on colour alone
@@ -134,9 +147,9 @@ export function typeBadge(scene: Phaser.Scene, x: number, y: number, type: strin
   return objs;
 }
 export function hpBar(g: Phaser.GameObjects.Graphics, x: number, y: number, w: number, f: number, col?: number) {
-  g.fillStyle(INK, 1).fillRoundedRect(x, y, w, 4.5, 2); g.fillStyle(0x6b5a46, 1).fillRoundedRect(x + 0.75, y + 0.75, w - 1.5, 3, 1.5);
+  g.fillStyle(INK, 1).fillRoundedRect(x, y, w, 4.5, 2); g.fillStyle(0x5a4a3a, 1).fillRoundedRect(x + 0.75, y + 0.75, w - 1.5, 3, 1.5); g.fillStyle(0x000000, 0.22).fillRoundedRect(x + 0.75, y + 0.75, w - 1.5, 1.1, 0.5);
   const c = col ?? (f > 0.5 ? 0x58c058 : f > 0.2 ? 0xf2b22a : 0xe0483a); const fw = (w - 1.5) * Math.max(0, Math.min(1, f));
-  if (fw > 0.3) { g.fillStyle(c, 1).fillRoundedRect(x + 0.75, y + 0.75, fw, 3, Math.min(1.5, fw / 2)); g.fillStyle(0xffffff, 0.4).fillRect(x + 1.5, y + 1, Math.max(0, fw - 1.5), 0.75); }
+  if (fw > 0.3) { g.fillStyle(c, 1).fillRoundedRect(x + 0.75, y + 0.75, fw, 3, Math.min(1.5, fw / 2)); g.fillStyle(0xffffff, 0.45).fillRect(x + 1.5, y + 1.05, Math.max(0, fw - 1.5), 0.75); g.fillStyle(0x000000, 0.16).fillRect(x + 1.5, y + 2.9, Math.max(0, fw - 1.5), 0.6); }
 }
 /** Fade-and-rise entrance for a group of objects. */
 export function popIn(scene: Phaser.Scene, objs: Phaser.GameObjects.GameObject[], dy = 4, ms = 110) {
@@ -151,7 +164,7 @@ export function primary(p: Phaser.Input.Pointer) { return p.wasTouch || p.button
 /** A small clickable Back button. It feeds the same Back action as Esc / B. */
 export function backButton(scene: Phaser.Scene, x: number, y: number, depth: number, text = 'Back', w = 26, act: 'back' | 'menu' = 'back') {
   const g = scene.add.graphics().setDepth(depth).setScrollFactor(0);
-  const draw = (on: boolean) => g.clear().fillStyle(INK, 1).fillRoundedRect(x, y, w, 11, 3).fillStyle(on ? 0xffd77a : AMBER, 1).fillRoundedRect(x + 0.75, y + 0.75, w - 1.5, 9.5, 2.4);
+  const draw = (on: boolean) => g.clear().fillStyle(0x000000, 0.22).fillRoundedRect(x + 0.25, y + 0.75, w, 11, 3).fillStyle(INK, 1).fillRoundedRect(x, y, w, 11, 3).fillStyle(0xa9661c, 1).fillRoundedRect(x + 0.75, y + 0.75, w - 1.5, 9.5, 2.4).fillStyle(on ? 0xffd77a : AMBER, 1).fillRoundedRect(x + 0.75, y + 0.75, w - 1.5, 8.6, 2.4).fillStyle(0xffffff, on ? 0.45 : 0.3).fillRoundedRect(x + 1.5, y + 1.25, w - 3, 3, 1.4);
   draw(false);
   const t = label(scene, x + w / 2, y + 0.9, text, { size: 6.8, weight: 900, align: 'center', w: w - 3, depth: depth + 1 });
   const z = scene.add.zone(x - 1, y - 1, w + 2, 13).setOrigin(0).setScrollFactor(0).setDepth(depth + 2).setInteractive({ useHandCursor: true });
@@ -219,7 +232,7 @@ export class Menu<T> {
   }
   private drawCursor() {
     const { x, y } = this.hl, h = this.rowH; const it = this.items[this.cursor];
-    this.cur.clear().fillStyle(this.o.light ? 0xffffff : AMBER, this.o.light ? 0.16 : 0.28).fillRoundedRect(x + 1, y + 0.5, this.colW - 2, h - 1, 2.5);
+    this.cur.clear().fillStyle(this.o.light ? 0xffffff : AMBER, this.o.light ? 0.16 : 0.3).fillRoundedRect(x + 1, y + 0.5, this.colW - 2, h - 1, 2.5).fillStyle(0xffffff, this.o.light ? 0.08 : 0.3).fillRoundedRect(x + 1.6, y + 1, this.colW - 3.2, Math.min(3, h * 0.3), 1.4).fillStyle(this.o.light ? 0xffffff : 0xa9661c, this.o.light ? 0.2 : 0.3).fillRoundedRect(x + 1.6, y + h - 1.3, this.colW - 3.2, 0.5, 0.25);
     if (this.o.grid) { this.cur.lineStyle(1, INK, 0.8).strokeRoundedRect(x + 1, y + 0.5, this.colW - 2, h - 1, 2.5); return; }
     const cy = y + h / 2; this.cur.fillStyle(it?.disabled ? 0x8a7a66 : INK, 1).fillTriangle(x + 3, cy - 3, x + 3, cy + 3, x + 7, cy).fillStyle(AMBER, 1).fillTriangle(x + 3.8, cy - 1.6, x + 3.8, cy + 1.6, x + 5.8, cy);
   }

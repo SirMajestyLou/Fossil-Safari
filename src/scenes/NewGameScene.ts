@@ -9,7 +9,7 @@ export class NewGameScene extends Phaser.Scene {
   async create(data: { slot: number }) {
     applyCamera(this); this.cameras.main.setBackgroundColor('#22402c'); this.cameras.main.fadeIn(300);
     const glow = this.add.graphics(); glow.fillStyle(0x2f5a3c, 1).fillCircle(W / 2, 60, 46); glow.fillStyle(0x3a6b48, 1).fillCircle(W / 2, 60, 34);
-    const prof = this.add.sprite(W / 2, 62, 'char-professor', 0).setScale(4);
+    const prof = this.add.sprite(W / 2, 62, 'char-professor', 0).setScale(1);
     this.tweens.add({ targets: prof, y: 60, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
     const d = new DialogBox(this); const off = pump(this, d);
     Audio.play('station');
@@ -39,7 +39,7 @@ export class NewGameScene extends Phaser.Scene {
       made.push(label(this, W / 2, 3, 'Make your Field ID card', { light: true, align: 'center', size: 10, weight: 900, shadow: true }));
       made.push(tablet(this, 20, 16, 200, 30, 0xfff6e2));
       made.push(chip(this, 25, 21, 20, 20, 0xcfe3e8, 1, 101));
-      made.push(this.add.sprite(35, 31, 'char-player-0', 0).setScale(1.1).setDepth(102).setScrollFactor(0));
+      made.push(this.add.sprite(35, 31, 'char-player-0', 0).setScale(0.275).setDepth(102).setScrollFactor(0));
       made.push(label(this, 50, 19, 'NAME', { size: 6.5, weight: 900, color: 0x8a6a46 }));
       const shown = label(this, 50, 27, '', { size: 11, weight: 900, w: 160 }); made.push(shown);
       const line = this.add.graphics().setDepth(101).setScrollFactor(0).fillStyle(INK, 0.5).fillRect(50, 41, 160, 0.6); made.push(line);
@@ -69,7 +69,7 @@ export class NewGameScene extends Phaser.Scene {
     objs.push(label(this, W / 2, 21, 'This is how you will appear on the map.', { light: true, align: 'center', size: 8, shadow: true }));
     const pads = [0, 1, 2, 3].map(i => { const g = this.add.graphics(); g.fillStyle(0x000000, 0.2).fillRoundedRect(14 + i * 54, 36, 50, 58, 5); objs.push(g); return g; });
     const sel = this.add.graphics(); objs.push(sel);
-    const sprites = [0, 1, 2, 3].map(i => this.add.sprite(39 + i * 54, 66, 'char-player-' + i, 0).setScale(3));
+    const sprites = [0, 1, 2, 3].map(i => this.add.sprite(39 + i * 54, 66, 'char-player-' + i, 0).setScale(0.75));
     sprites.forEach((s, i) => s.setInteractive().on(Phaser.Input.Events.GAMEOBJECT_POINTER_UP, (p: Phaser.Input.Pointer) => { if (!primary(p) || !m.active) return; if (m.cursor !== i) { m.cursor = i; m.render(); focus(i); } Input.tap('confirm'); }).on(Phaser.Input.Events.GAMEOBJECT_POINTER_OVER, (p: Phaser.Input.Pointer) => { if (!p.wasTouch && m.active && m.cursor !== i) { m.cursor = i; m.render(); focus(i); } }));
     const focus = (i: number) => { sprites.forEach((s, j) => { s.setAlpha(j === i ? 1 : 0.55); s.anims.stop(); s.setFrame(0); }); sprites[i].anims.play(`player-${i}-walk-down`); sel.clear().lineStyle(1.5, AMBER, 1).strokeRoundedRect(14 + i * 54, 36, 50, 58, 5); };
     const m = new Menu(this, [0, 1, 2, 3].map(i => ({ label: `Look ${i + 1}`, value: i })), { x: 8, y: 100, w: 224, cols: 4, rowH: 14, cancel: false, onMove: focus });

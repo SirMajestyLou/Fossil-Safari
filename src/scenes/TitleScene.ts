@@ -9,8 +9,8 @@ export class TitleScene extends Phaser.Scene {
   private started = false; private prompt!: Phaser.GameObjects.Text; private sub!: Phaser.GameObjects.Text;
   create() {
     applyCamera(this); this.started = false;
-    const bg = this.add.image(0, 0, 'title').setOrigin(0);
-    this.tweens.add({ targets: bg, x: -6, duration: 9000, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+    const bg = this.add.image(0, 0, 'title').setOrigin(0).setScale(0.25); // painted at 4x and 20 units wider than the screen, so it can drift
+    this.tweens.add({ targets: bg, x: -20, duration: 14000, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
     this.add.rectangle(0, 0, W, 160, 0x000000, 0.12).setOrigin(0);
     const logo = (s: string, y: number, size: number) => this.add.text(W / 2, y, s, { fontFamily: FONT, fontStyle: '900', fontSize: size + 'px', color: '#f6b845', stroke: '#2b1608', strokeThickness: 3, resolution: 8, shadow: { offsetX: 0, offsetY: 2, color: '#00000088', blur: 0, fill: true, stroke: true } }).setOrigin(0.5, 0);
     const a = logo('FOSSIL', 8, 30), b = logo('SAFARI', 36, 30);

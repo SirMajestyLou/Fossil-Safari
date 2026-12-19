@@ -22,7 +22,7 @@ export class BattleScene extends Phaser.Scene {
     this.b = new Battle(C, { player: G.s.party, foe: req.foe, wild: req.wild, trainerName: req.trainerName, rng: G.rng, bag: G.s.bag });
     Audio.play(req.wild ? 'battle' : 'trainer');
     this.add.rectangle(0, 0, W, 160, 0x1c1710).setOrigin(0);
-    this.add.image(0, 0, req.bg).setOrigin(0);
+    this.add.image(0, 0, this.textures.exists(req.bg) ? req.bg : 'battle-ferns').setOrigin(0).setDisplaySize(W, 160); // backdrops are painted at 4x
     this.add.ellipse(176, 64, 74, 14, 0x000000, 0.22).setDepth(4); this.add.ellipse(62, 110, 86, 15, 0x000000, 0.22).setDepth(4);
     this.foeSpr = this.add.image(176, 66, ...crTex(this.b.f.species, stageIndex(C.creatures[this.b.f.species], this.b.f.level))).setOrigin(0.5, 1).setDepth(5).setFlipX(true).setScale(CR_BASE.front);
     this.plSpr = this.add.image(62, 112, '__DEFAULT').setOrigin(0.5, 1).setDepth(6).setVisible(false);
@@ -129,7 +129,7 @@ export class BattleScene extends Phaser.Scene {
     if (kind !== 'faint' && spr.visible && spr.alpha > 0.9) this.breathe(spr);
   }
   private async capsuleAnim(wobbles: number, caught: boolean) {
-    Audio.sfxPlay('throw'); const cap = this.add.image(40, 100, 'capsule').setDepth(20);
+    Audio.sfxPlay('throw'); const cap = this.add.image(40, 100, 'capsule').setScale(0.25).setDepth(20);
     await new Promise<void>(r => { const o = { t: 0 }; this.tweens.add({ targets: o, t: 1, duration: 500, onUpdate: () => { cap.x = 40 + (176 - 40) * o.t; cap.y = 100 + (40 - 100) * o.t - 50 * Math.sin(Math.PI * o.t); cap.angle = o.t * 540; }, onComplete: () => r() }); });
     this.still(this.foeSpr); await this.tw({ targets: this.foeSpr, scale: 0.02, alpha: 0, y: 44, duration: 300, ease: 'Cubic.easeIn' });
     await new Promise<void>(r => this.tweens.add({ targets: cap, y: 58, duration: 250, ease: 'Bounce.easeOut', onComplete: () => r() }));

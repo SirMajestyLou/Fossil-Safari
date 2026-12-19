@@ -2,9 +2,9 @@
 import fs from 'fs';
 import path from 'path';
 import { creatureSprite, ART } from './creatures';
-import { buildTileset } from './tiles';
+import { buildTileset, buildTileFx, buildMottle } from './tiles';
 import { charSheet, LOOKS } from './chars';
-import { titleBg, battleBg, capsule, islandBattleBg, ISLE_BG } from './backdrops';
+import { titleBg, battleBackdrop, BATTLE_KEYS, capsule } from './backdrops';
 import { buildFont } from './font';
 import { flipH, mk } from './lib';
 import { speciesSprite, hasSpec, shrink } from './render';
@@ -32,10 +32,12 @@ for (let sh = 0; sh * PER < dex.length; sh++) {
   save(`creatures/sheet-${sh}.png`, atlas);
 }
 save('creatures/small.png', small);
-save('tiles.png', buildTileset());
+// World art at 4x: tiles (64px, each padded by its own edge pixels), effect frames, people, backdrops.
+save('tiles.png', buildTileset()); save('mottle.png', buildMottle());
+{ const fx = buildTileFx(); save('tilefx.png', fx.canvas); fs.writeFileSync(path.join(out, 'tiles.json'), JSON.stringify(fx.info)); }
 for (const [k, look] of Object.entries(LOOKS)) save(`chars/${k}.png`, charSheet(look));
-save('title.png', titleBg()); save('battle-ferns.png', battleBg('ferns')); save('battle-marsh.png', battleBg('marsh')); save('capsule.png', capsule());
-for (const id of Object.keys(ISLE_BG)) save(`battle-${id}.png`, islandBattleBg(id));
+save('title.png', titleBg()); save('capsule.png', capsule());
+for (const k of BATTLE_KEYS) save(`battle-${k}.png`, battleBackdrop(k));
 const f = buildFont(import.meta.dirname); fs.writeFileSync(path.join(out, 'font.xml'), f.xml);
 // two ink colours so text stays readable even in the Canvas renderer, where tinting is unavailable
 for (const [name, rgb] of [['font-light', [255, 250, 236]], ['font-dark', [43, 29, 18]]] as const) {
