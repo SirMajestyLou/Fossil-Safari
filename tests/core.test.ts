@@ -8,7 +8,7 @@ import { catchChance, rollCatch } from '../src/core/catch';
 import { migrate, readSlot, writeSlot, memoryStorage, exportSave, importSave, SAVE_VERSION, type SaveData } from '../src/core/save';
 import { validateContent, validateMaps } from '../src/core/validate';
 import { createCreature, gainXp, stageOf, maxHp, nameOf } from '../src/core/creature';
-import { Battle } from '../src/core/battle';
+import { Battle, type BattleEvent } from '../src/core/battle';
 import { makeRng } from '../src/core/rng';
 import { ISLANDS, islandOf } from '../src/world/islands';
 import { MOVE_NEEDS, canLearn } from '../scripts/content/kit';
@@ -332,4 +332,51 @@ describe('trail generator', () => {
     for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) sc[(who.y / 16 + dy) * shut.width + who.x / 16 + dx] = 1;
     expect(checkMapFlow(shut).join(' ')).toMatch(/medic .* cannot be reached/); expect(coll.length).toBe(tmj.width * tmj.height); expect(gx).toBeGreaterThan(0);
   });
+});
+
+// 0.7.5: the user saw venom bring an organism to 0 Vitality without it fainting. 800 random battles must keep every rule below.
+describe('battle rules hold in random battles', () => {
+  it('nothing stays up at 0 Vitality, nothing heals after going down, every battle ends', () => {
+    const ids = Object.keys(C.creatures), items = Object.keys(C.items);
+    const bad = new Map<string, number>(); const note = (k: string, d = '') => { if (!bad.has(k)) void d; bad.set(k, (bad.get(k) ?? 0) + 1); };
+    const N = 800;
+    for (let n = 0; n < N; n++) {
+      const r = makeRng(n * 7919 + 13), pick = <T>(a: T[]) => a[Math.floor(r() * a.length)];
+      const lv = 3 + Math.floor(r() * 57), wild = r() < 0.5;
+      const team = (k: number, l: number) => Array.from({ length: k }, () => createCreature(C, pick(ids), Math.max(2, l + Math.floor(r() * 7) - 3), r));
+      const player = team(1 + Math.floor(r() * 4), lv), foe = team(wild ? 1 : 1 + Math.floor(r() * 3), lv);
+      if (r() < 0.3) for (const c of [...player, ...foe]) if (r() < 0.5) c.status = pick(['envenomed', 'spore-sick', 'chilled', 'drowsy', 'asleep'] as any);
+      if (r() < 0.2) for (const c of [...player, ...foe]) c.hp = Math.max(1, Math.floor(c.hp * r()));
+      const bag: Record<string, number> = {}; for (const i of items) bag[i] = 3;
+      const b = new Battle(C, { player, foe, wild, trainerName: 'T', rng: r, bag, climate: r() < 0.2 ? pick(Object.keys(C.rules.climate)) : null });
+      const check = (ev: BattleEvent[], what: string) => {
+        // every hp event reaching 0 must be followed by that side's faint before its next send or the end of the list
+        const down: Record<string, boolean> = { player: false, foe: false };
+        for (const e of ev) {
+          if (e.t === 'hp') { if (!Number.isFinite(e.hp) || e.hp < 0 || e.hp > e.max || !Number.isInteger(e.hp)) note('hp event out of range', `${what} ${e.hp}/${e.max}`); if (e.hp === 0) down[e.side] = true; else if (down[e.side]) { note('hp rose after reaching 0 with no faint', what); } }
+          if (e.t === 'anim' && e.kind === 'faint') { if (!down[e.side]) note('faint without hp 0 event', what); down[e.side] = false; }
+          if (e.t === 'send' && down[e.side]) note('send while 0 with no faint', what);
+          if (e.t === 'msg' && /undefined|NaN|null/.test(e.text)) note('bad text', e.text);
+        }
+        if (down.player || down.foe) note('reached 0 hp with no faint', `${what} seed ${n} ${JSON.stringify(ev.slice(-6))}`);
+        for (const c of [...player, ...foe]) { if (!Number.isInteger(c.hp) || c.hp < 0 || c.hp > maxHp(C, c)) note('creature hp out of range', `${c.species} ${c.hp}/${maxHp(C, c)} ${what}`); for (const m of c.moves) if (m.sp < 0 || m.sp > C.moves[m.id].stamina) note('stamina out of range', `${m.id} ${m.sp}`); if (c.hp <= 0 && c.status && what !== 'x') note('fainted creature keeps a status', `${c.status} ${what}`); }
+        for (const k of items) if (bag[k] < 0) note('negative bag', k);
+        if (!b.over) { if (b.f.hp <= 0) note('battle continues with foe at 0', what); if (b.p.hp <= 0 && !ev.some(e => e.t === 'needSwitch')) note('battle continues with player at 0', what); }
+        else { if (b.result === 'win' && foe.some(c => c.hp > 0)) note('win with foes left'); if (b.result === 'lose' && player.some(c => c.hp > 0)) note('lose with creatures left'); }
+      };
+      check(b.firstMessages(), 'first');
+      for (let t = 0; t < 600 && !b.over; t++) {
+        if (b.p.hp <= 0) { const i = player.findIndex(c => c.hp > 0); check(b.sendNext(i), 'sendNext'); continue; }
+        const x = r(); let a: any;
+        if (x < 0.7) a = { kind: 'move', index: Math.floor(r() * b.p.moves.length) };
+        else if (x < 0.8) { const o = player.map((c, i) => i).filter(i => i !== b.pi && player[i].hp > 0); a = o.length ? { kind: 'switch', index: pick(o) } : { kind: 'move', index: 0 }; }
+        else if (x < 0.95) a = { kind: 'item', itemId: pick(items), target: r() < 0.5 ? undefined : Math.floor(r() * player.length) };
+        else a = { kind: 'run' };
+        const before = JSON.stringify(a); check(b.act(a), before);
+      }
+      if (!b.over) note('battle did not end in 600 turns');
+    }
+    
+    expect([...bad.entries()]).toEqual([]);
+  }, 120000);
 });

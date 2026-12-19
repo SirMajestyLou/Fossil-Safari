@@ -77,6 +77,7 @@ export class Battle {
       this.foeTurn(ev); this.endTurn(ev); return ev;
     }
     if (a.kind === 'switch') {
+      const to = this.o.player[a.index]; if (!to || to.hp <= 0 || a.index === this.pi) { this.turn--; ev.push({ t: 'msg', text: to && a.index === this.pi ? `${nameOf(this.C, this.p)} is already out!` : 'That creature cannot battle.' }); return ev; }
       if (!this.canSwitch()) { ev.push({ t: 'msg', text: `${nameOf(this.C, this.p)} is mired and can't switch out!` }); return ev; }
       ev.push({ t: 'msg', text: `Come back, ${nameOf(this.C, this.p)}!` }); this.pi = a.index; this.pv = freshVol(); this.participants.add(a.index);
       ev.push({ t: 'send', side: 'player', index: a.index }, { t: 'msg', text: `Go, ${nameOf(this.C, this.p)}!` });
@@ -96,7 +97,7 @@ export class Battle {
       } else {
         const target = a.target != null ? this.o.player[a.target] : this.p; const max = maxHp(this.C, target);
         if (it.kind === 'heal' || it.kind === 'revive') { const msg = useItemOn(this.C, it, target); if (!msg) { ev.push({ t: 'msg', text: 'It would have no effect.' }); return ev; } bag[a.itemId]--; ev.push({ t: 'msg', text: `Used a ${it.name}.` }); if (target === this.p) ev.push({ t: 'hp', side: 'player', hp: target.hp, max }, { t: 'anim', side: 'player', kind: 'heal' }, { t: 'status', side: 'player', status: target.status }); ev.push({ t: 'msg', text: msg }); }
-        else if (it.kind === 'cure') { if (!target.status && !(target === this.p && (this.pv.mired || this.pv.stunned))) { ev.push({ t: 'msg', text: 'It would have no effect.' }); return ev; } bag[a.itemId]--; target.status = null; if (target === this.p) { this.pv.mired = 0; this.pv.stunned = false; ev.push({ t: 'status', side: 'player', status: null }); } ev.push({ t: 'msg', text: `${nameOf(this.C, target)} is back to normal.` }); }
+        else if (it.kind === 'cure') { if (!target.status && !(target === this.p && (this.pv.mired || this.pv.stunned))) { ev.push({ t: 'msg', text: 'It would have no effect.' }); return ev; } bag[a.itemId]--; target.status = null; target.sleepTurns = 0; if (target === this.p) { this.pv.mired = 0; this.pv.stunned = false; ev.push({ t: 'status', side: 'player', status: null }); } ev.push({ t: 'msg', text: `${nameOf(this.C, target)} is back to normal.` }); }
       }
       this.foeTurn(ev); this.endTurn(ev); return ev;
     }
@@ -169,6 +170,7 @@ export class Battle {
       if (eff !== 1 && landed) { const tx = effectivenessText(eff); if (tx) ev.push({ t: 'msg', text: tx }); }
       if (hits > 1 && landed) ev.push({ t: 'msg', text: `Hit ${landed} time${landed > 1 ? 's' : ''}!` });
       if (eff === 0) return;
+      if (c.hp <= 0) return; // knocked out by its own contact with spikes or stings: the move's healing and other effects no longer happen
     }
     const sh = this.trait(c), chanceMul = sh?.kind === 'secondaryChanceMul' ? sh.mul : 1;
     for (const e of effs) {
@@ -237,38 +239,41 @@ export class Battle {
     for (const s of ['player', 'foe'] as Side[]) {
       if (this.over) return; const c = this.cr(s), v = this.vol(s); if (c.hp <= 0) continue; const mx = maxHp(this.C, c);
       if (c.status === 'envenomed') { c.hp = Math.max(0, c.hp - Math.max(1, Math.floor(mx * R.status.envenomedFraction))); ev.push({ t: 'anim', side: s, kind: 'status' }, { t: 'hp', side: s, hp: c.hp, max: mx }, { t: 'msg', text: `${this.label(s)} is hurt by venom!` }); }
-      if (c.status === 'spore-sick') { const d = Math.max(1, Math.floor(mx * R.status.sporeSickFraction)); c.hp = Math.max(0, c.hp - d); const o = this.cr(this.other(s)); if (o.hp > 0) { o.hp = Math.min(maxHp(this.C, o), o.hp + d); ev.push({ t: 'hp', side: this.other(s), hp: o.hp, max: maxHp(this.C, o) }); } ev.push({ t: 'hp', side: s, hp: c.hp, max: mx }, { t: 'msg', text: `Spores sap ${this.label(s)}'s Vitality!` }); }
+      if (c.status === 'spore-sick') { const d = Math.min(c.hp, Math.max(1, Math.floor(mx * R.status.sporeSickFraction))); c.hp = Math.max(0, c.hp - d); const o = this.cr(this.other(s)); if (o.hp > 0) { o.hp = Math.min(maxHp(this.C, o), o.hp + d); ev.push({ t: 'hp', side: this.other(s), hp: o.hp, max: maxHp(this.C, o) }); } ev.push({ t: 'hp', side: s, hp: c.hp, max: mx }, { t: 'msg', text: `Spores sap ${this.label(s)}'s Vitality!` }); }
       if (c.status === 'drowsy') { c.status = 'asleep'; c.sleepTurns = randInt(this.o.rng, R.status.sleepMinTurns, R.status.sleepMaxTurns); ev.push({ t: 'status', side: s, status: 'asleep' }, { t: 'msg', text: `${this.label(s)} fell asleep!` }); }
       if (v.mired > 0) { v.mired--; if (v.mired === 0) ev.push({ t: 'msg', text: `${this.label(s)} pulled free of the mire.` }); }
       const h = this.trait(c);
       const heal = (v.rooted ? R.status.rootedFraction : 0) + (h?.kind === 'endTurnHeal' ? h.fraction : 0);
       if (heal > 0 && c.hp > 0 && c.hp < mx) { c.hp = Math.min(mx, c.hp + Math.max(1, Math.floor(mx * heal))); ev.push({ t: 'hp', side: s, hp: c.hp, max: mx }, { t: 'msg', text: `${this.label(s)} restored a little Vitality.` }); }
     }
-    if (this.climate && --this.climateTurns <= 0) { ev.push({ t: 'msg', text: `The ${this.C.rules.climate[this.climate].name} passed.` }); this.climate = null; }
+    if (!this.over && this.climate && --this.climateTurns <= 0) { ev.push({ t: 'msg', text: `The ${this.C.rules.climate[this.climate].name} passed.` }); this.climate = null; }
     this.checkFaints(ev);
   }
   /** Handle fainting. Returns true if the turn should stop. */
   private checkFaints(ev: BattleEvent[]): boolean {
-    let stop = false;
-    if (this.f.hp <= 0 && !this.over) {
-      ev.push({ t: 'anim', side: 'foe', kind: 'faint' }, { t: 'msg', text: `${this.label('foe')} fainted!` });
-      this.awardXp(ev); stop = true;
+    if (this.over) return true;
+    // 0.7.5: both sides are settled together. Before, a win ended the battle first and left the player's creature standing at 0 Vitality (venom on both sides, recoil on the last hit).
+    const fDown = this.f.hp <= 0, pDownNow = this.p.hp <= 0 && !this.pDown;
+    if (!fDown && !pDownNow) return false;
+    const down = (c: Creature) => { c.hp = 0; c.status = null; c.sleepTurns = 0; };
+    if (fDown) { down(this.f); ev.push({ t: 'anim', side: 'foe', kind: 'faint' }, { t: 'msg', text: `${this.label('foe')} fainted!` }); }
+    if (pDownNow) { down(this.p); this.pDown = true; this.participants.delete(this.pi); ev.push({ t: 'anim', side: 'player', kind: 'faint' }, { t: 'msg', text: `${nameOf(this.C, this.p)} fainted!` }); }
+    if (fDown) this.awardXp(ev);
+    if (!this.o.player.some(c => c.hp > 0)) { ev.push({ t: 'msg', text: 'You have no creatures left who can battle!' }); this.finish(ev, 'lose'); return true; }
+    if (fDown) {
       const next = this.o.foe.findIndex(c => c.hp > 0);
-      if (next < 0) { if (!this.o.wild) ev.push({ t: 'msg', text: `You defeated ${this.o.trainerName}!` }); this.finish(ev, 'win'); }
-      else { this.fi = next; this.fv = freshVol(); this.participants = new Set([this.pi]); ev.push({ t: 'msg', text: `${this.o.trainerName} sent out ${nameOf(this.C, this.f)}!` }, { t: 'send', side: 'foe', index: next }); this.entry('foe', ev); }
+      if (next < 0) { if (!this.o.wild) ev.push({ t: 'msg', text: `You defeated ${this.o.trainerName}!` }); this.finish(ev, 'win'); return true; }
+      this.fi = next; this.fv = freshVol(); this.participants = new Set(this.pDown ? [] : [this.pi]); ev.push({ t: 'msg', text: `${this.o.trainerName} sent out ${nameOf(this.C, this.f)}!` }, { t: 'send', side: 'foe', index: next });
+      if (this.pDown) this.foeEntryOwed = true; else this.entry('foe', ev); // its entry trait waits for the player's next creature
     }
-    if (this.p.hp <= 0 && !this.over && !this.pDown) {
-      this.pDown = true; ev.push({ t: 'anim', side: 'player', kind: 'faint' }, { t: 'msg', text: `${nameOf(this.C, this.p)} fainted!` }); stop = true;
-      this.participants.delete(this.pi);
-      if (this.o.player.some(c => c.hp > 0)) ev.push({ t: 'needSwitch' });
-      else { ev.push({ t: 'msg', text: 'You have no creatures left who can battle!' }); this.finish(ev, 'lose'); }
-    }
-    return stop;
+    if (pDownNow) ev.push({ t: 'needSwitch' });
+    return true;
   }
+  private foeEntryOwed = false;
   /** After a faint, the player picks the next creature. */
   /** The active creature's faint has been announced and the player has not sent the next one yet. */
   private pDown = false;
-  sendNext(index: number): BattleEvent[] { this.pDown = false; this.pi = index; this.pv = freshVol(); this.participants.add(index); const ev: BattleEvent[] = [{ t: 'send', side: 'player', index }, { t: 'msg', text: `Go, ${nameOf(this.C, this.p)}!` }]; this.entry('player', ev); return ev; }
+  sendNext(index: number): BattleEvent[] { if (this.over || !this.o.player[index] || this.o.player[index].hp <= 0) return []; this.pDown = false; this.pi = index; this.pv = freshVol(); this.participants.add(index); const ev: BattleEvent[] = [{ t: 'send', side: 'player', index }, { t: 'msg', text: `Go, ${nameOf(this.C, this.p)}!` }]; if (this.foeEntryOwed) { this.foeEntryOwed = false; this.entry('foe', ev); } this.entry('player', ev); return ev; }
   private awardXp(ev: BattleEvent[]) {
     const foe = this.f, def = this.C.creatures[foe.species];
     const parts = [...this.participants].filter(i => this.o.player[i]?.hp > 0); if (!parts.length) return;

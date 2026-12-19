@@ -258,7 +258,7 @@ export class MenuScene extends Phaser.Scene {
       if (mode === 'battle') return { itemId: v, target: t };
       const c = G.s.party[t];
       if (it.kind === 'heal' || it.kind === 'revive') { const msg = useItemOn(C, it, c); if (!msg) { await this.say('It would have no effect.'); continue; } G.s.bag[v]--; Audio.sfxPlay('heal'); await this.say(msg); }
-      if (it.kind === 'cure') { if (!c.status) { await this.say('It would have no effect.'); continue; } c.status = null; G.s.bag[v]--; await this.say(`${nameOf(C, c)} is back to normal.`); }
+      if (it.kind === 'cure') { if (!c.status) { await this.say('It would have no effect.'); continue; } c.status = null; c.sleepTurns = 0; G.s.bag[v]--; Audio.sfxPlay('heal'); await this.say(`${nameOf(C, c)} is back to normal.`); }
     }
   }
   // ---------------- shop ----------------
@@ -268,9 +268,14 @@ export class MenuScene extends Phaser.Scene {
       this.backdrop('Outfitter Post', `Funds ${G.s.money}g`);
       this.keep(tablet(this, 0, 117, W, 43)); const info = this.keep(label(this, 7, 121, '', { size: 8, w: 226, lines: 3, h: 34, depth: 110 }));
       const show = (i: number) => { const it = C.items[stock[i]]; setLabel(info, `${it.description}  You have ${G.s.bag[it.id] ?? 0}.`); }; show(cur);
-      const v = await runMenu(this, stock.map(id => ({ label: C.items[id].name, right: `${C.items[id].price}g`, value: id })), { x: 2, y: 21, w: 236, depth: 200, start: cur, maxRows: 7, onMove: i => { cur = i; show(i); } });
+      const v = await runMenu(this, stock.map(id => ({ label: C.items[id].name, right: C.items[id].kind === 'rod' && (G.s.bag[id] ?? 0) > 0 ? 'Owned' : `${C.items[id].price}g`, value: id })), { x: 2, y: 21, w: 236, depth: 200, start: cur, maxRows: 7, onMove: i => { cur = i; show(i); } });
       if (v == null) return;
       const it = C.items[v]; const maxN = Math.min(99, Math.floor(G.s.money / it.price));
+      if (it.kind === 'rod') { // a rod is bought once
+        if ((G.s.bag[v] ?? 0) > 0) { await this.say(`You already own the ${it.name}.`); continue; }
+        if (maxN < 1) { await this.say("You don't have enough funds."); continue; }
+        const ok = await runMenu(this, [{ label: 'Buy it', right: `${it.price}g`, value: 1 }, { label: 'Cancel', right: '', value: 0 }], { x: 136, y: 62, w: 100, depth: 220 });
+        if (!ok) continue; G.s.money -= it.price; giveItem(v, 1); Audio.sfxPlay('confirm'); await this.say(`You bought the ${it.name}. Face any water and press A to fish.`); continue; }
       if (maxN < 1) { await this.say("You don't have enough funds."); continue; }
       const n = await runMenu(this, [1, 5, 10].filter(k => k <= maxN).map(k => ({ label: `Buy ${k}`, right: `${k * it.price}g`, value: k })).concat([{ label: 'Cancel', right: '', value: 0 }]), { x: 136, y: 62, w: 100, depth: 220 });
       if (!n) continue; G.s.money -= n * it.price; giveItem(v, n); Audio.sfxPlay('confirm'); await this.say(`You bought ${n} ${it.name}${n > 1 ? 's' : ''}.`);
