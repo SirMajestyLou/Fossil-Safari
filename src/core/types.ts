@@ -65,7 +65,7 @@ export interface Rules {
   statStageMultipliers: number[]; accuracyStageMultipliers: number[]; stageStatMultiplier: Record<string, number>;
   status: { envenomedFraction: number; sporeSickFraction: number; chilledSkipChance: number; miredMinTurns: number; miredMaxTurns: number; sleepMinTurns: number; sleepMaxTurns: number; rootedFraction: number };
   climateTurns: number; climate: Record<string, { name: string; boost: string[]; weaken: string[]; periods?: string[] }>; climateBoost: number; climateWeaken: number;
-  catch: { hpWeight: number; statusBonus: Record<string, number> }; xp: { divisor: number; trainerMul: number }; fleeBase: number;
+  catch: { hpWeight: number; statusBonus: Record<string, number> }; xp: { divisor: number; trainerMul: number; /** Extra XP per foe level, so late levels do not crawl. */ perLevel?: number; /** Share of the XP that healthy party members who stayed out of the fight receive. */ benchShare?: number }; fleeBase: number;
 }
 export interface TypeChart { types: string[]; colors: Record<string, string>; abbr: Record<string, string>; matrix: number[][] }
 

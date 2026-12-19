@@ -9,6 +9,9 @@ type Step = Record<string, unknown>;
 export interface WorldIn { creatures: Cr[]; enc: { zones: Record<string, any> }; trainers: { trainers: any[] }; dialogue: { scripts: Record<string, Step[]> }; errors: string[]; facts?: Record<string, { sign: string; facts: string[] }> }
 
 /** How strong a creature is, for ordering: base stats, nudged up when it is hard to catch. */
+/** Battle balance (see scripts/sim-balance.ts): how many levels each Warden's team sits below the trial level. The late Wardens lead the
+ *  strongest animals in the game, so they give up a few levels to stay beatable by a team caught along the way. */
+const WARDEN_EASE: number[] = (process.env.WEASE ?? '1,-1,-2,-2,0,-1,0,1,3,4,1,6').split(',').map(Number);
 export const strength = (c: Cr) => Object.values(c.baseStats).reduce((a, b) => a + b, 0) + (255 - c.catchRate) * 0.5;
 const isWater = (c: Cr) => (c.habitat ? c.habitat === 'water' || c.habitat === 'shore' : c.types.includes('Aquatic'));
 const hash = (s: string) => { let h = 2166136261; for (const ch of s) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0; return h; };
@@ -45,7 +48,7 @@ export function buildWorld({ creatures, enc, trainers, dialogue, errors, facts }
   for (const t of TRIALS) {
     const cast = CAST[t.trail]; if (!cast) { errors.push(`no cast for ${t.trail}`); continue; }
     const pool = (pools[t.n] = trailPool(creatures, t)); if (pool.length < 3) { errors.push(`${t.trail}: only ${pool.length} creatures live here`); continue; }
-    const bg = t.island === 'marrow' ? 'battle-ferns' : `battle-${t.island}`;
+    const bg = t.trail === 'marrow-coast' ? 'battle-coast' : t.island === 'marrow' ? 'battle-ferns' : `battle-${t.island}`;
     // ----- encounter zones: land animals in the grass, water and shore animals in the shallows, the strong and rare deep in -----
     const { lo, hi } = wildLevels(t);
     let land = pool.filter(c => !isWater(c)), wet = pool.filter(isWater); if (!land.length) land = wet; if (!wet.length) wet = land;
@@ -62,7 +65,8 @@ export function buildWorld({ creatures, enc, trainers, dialogue, errors, facts }
     cast.trainers.forEach(row => {
       const i = row.optional ? 1 : req.indexOf(row); const r = rngOf(row.id);
       const size = Math.min(pool.length, Math.max(1, Math.min(4, 2 + Math.floor(t.n / 4)) - (i === 0 ? 1 : 0)));
-      const top = row.optional ? t.level - 2 : t.level - 4 + Math.min(2, i);
+      const late = t.n >= 11 ? 4 : t.n >= 8 ? 3 : 0; // the late islands hold the strongest animals, so their trail trainers sit a little lower
+      const top = (row.optional ? t.level - 2 : t.level - 4 + Math.min(2, i)) - late;
       // a window of the strength-ordered pool: early trainers use the weak end, later ones the middle; Wardens keep the very top
       const centre = Math.round((pool.length - 1) * (row.optional ? 0.55 : (i + 0.6) / (req.length + 1.2))), span = Math.max(size, Math.ceil(pool.length / 4));
       const from = Math.max(0, Math.min(pool.length - span, centre - Math.floor(span / 2))); const win = pool.slice(from, from + span);
@@ -76,8 +80,8 @@ export function buildWorld({ creatures, enc, trainers, dialogue, errors, facts }
     // ----- the Trial Warden: the strongest of the trail, the ace at the trial level -----
     const W = WARDENS[t.n], wid = wardenId(t.n), wname = `${t.wardenTitle} ${t.warden}`, fill = (s: string) => s.replace(/\{seal\}/g, t.seal);
     const team = pool.slice(-Math.min(t.team, pool.length));
-    trainers.trainers.push({ id: wid, name: t.warden, title: t.wardenTitle, sprite: W.sprite, reward: 500 * t.n, bg, seal: t.n, rewardItem: W.reward[0], rewardCount: W.reward[1],
-      party: team.map((c, k) => ({ species: c.id, level: Math.max(t.level - 2, t.level - (team.length - 1 - k)) })), intro: `${wid}-intro`, defeat: `${wid}-lose`, victory: `${wid}-win` });
+    trainers.trainers.push({ id: wid, name: t.warden, title: t.wardenTitle, sprite: 'warden', reward: 500 * t.n, bg: 'battle-trial', seal: t.n, rewardItem: W.reward[0], rewardCount: W.reward[1],
+      party: team.map((c, k) => ({ species: c.id, level: Math.max(2, t.level - WARDEN_EASE[t.n - 1] - Math.min(3, team.length - 1 - k)) })), intro: `${wid}-intro`, defeat: `${wid}-lose`, victory: `${wid}-win` });
     S[`${wid}-intro`] = W.pre.map(l => say(l, wname)); S[`${wid}-lose`] = W.lose.map(l => say(fill(l), wname)); S[`${wid}-win`] = [say(W.win, wname)];
     S[`${wid}-after`] = [say(W.after, wname), say(W.fact, wname)];
     // what the Warden says once the Seal is in your hand: the true fact, then where the story goes next

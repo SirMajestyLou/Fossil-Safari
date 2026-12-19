@@ -14,7 +14,7 @@ export const CR_FRAME = 256, CR_PER_SHEET = 15, CR_SMALL = 64, CR_SMALL_KEY = 'c
 /** Display scale that gives the classic on-screen size: foes 64 units, the player's creature 80 units. */
 export const CR_BASE = { front: 64 / CR_FRAME, back: 80 / CR_FRAME } as const;
 /** Layout-units size the starter-choice pictures are drawn at (selected, not selected). */
-export const CR_STARTER = { on: 128 / CR_FRAME, off: 108 / CR_FRAME } as const;
+export const CR_STARTER = { on: 100 / CR_FRAME, off: 88 / CR_FRAME } as const;
 export function creatureFrame(number: number, stage: number) { const i = number - 1; return { key: `crs-${Math.floor(i / CR_PER_SHEET)}`, frame: (i % CR_PER_SHEET) * 3 + Math.min(2, Math.max(0, stage)) }; }
 /** Point an image at a creature's art. 'front' faces left (a wild or rival creature), 'back' faces right (yours). Returns the base scale. */
 export function setCreature(img: Phaser.GameObjects.Image, number: number, stage: number, view: 'front' | 'back' = 'front') {

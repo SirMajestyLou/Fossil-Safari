@@ -196,6 +196,7 @@ Object.assign(SPEC, {
   daeodon: N('beast', ['#705a46', '#a08a70', '#42342a'], { head: 'pig', hs: 1.08, flanges: true, fangs: 1.5, hump: 6.5, maneRidge: 2.6, L: 28, hipH: 28, shH: 31, depth: 16.5, belly: 12.5, legs: 'hoof', legW: 2.5, neck: 7, neckA: 0.02, neckW: 7.4, tail: 'tuft', tailL: 0.7 }),
   andrewsarchus: N('beast', ['#6c5640', '#a89272', '#40301e'], { head: 'andrews', fangs: 1.5, L: 31, hipH: 27, shH: 29, depth: 15, belly: 11.5, legs: 'hoof', legW: 2.7, neck: 8, neckA: 0.3, neckW: 6.6, tail: 'long', tailL: 0.9, maneRidge: 1.6 }),
   // other predators
+  thylacinus: N('beast', ['#b89a62', '#ecdcb8', '#4a3620'], { head: 'wolf', hs: 1.05, L: 30, hipH: 27, shH: 27.5, depth: 11.5, belly: 9, legW: 2.2, neck: 8.5, neckA: 0.45, neckW: 4.8, tail: 'long', tailL: 1.05, pat: 'stripes', earK: 0.8 }),
   aenocyon: N('beast', ['#8c7a64', '#e0d6c4', '#4c4034'], { head: 'wolf', hs: 1.08, fangs: true, L: 28, hipH: 30, shH: 31.5, depth: 12.8, belly: 9.4, legW: 2.4, neck: 9.5, neckA: 0.56, neckW: 5.2, tail: 'bushy', iris: '#d8a830', maneRidge: 1.4 }),
   hyaenodon: N('beast', ['#8c6e4c', '#dcc8a6', '#52402c'], { head: 'hyaeno', fangs: 1.5, L: 30, hipH: 27, shH: 28, depth: 12.8, belly: 10, legW: 2.6, neck: 8, neckA: 0.4, neckW: 5.6, tail: 'long', tailL: 1, earK: 0.9 }),
   ambulocetus: N('beast', ['#66584a', '#b4a690', '#3c3228'], { head: 'andrews', hs: 0.8, fangs: 1.4, ears: 'none', L: 37, hipH: 15.5, shH: 15, depth: 12.5, legs: 'planti', legW: 2.4, claws: 0.4, neck: 6, neckA: 0.12, neckW: 5.6, tail: 'thick', tailL: 1.5 }),

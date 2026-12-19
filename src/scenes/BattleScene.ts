@@ -61,7 +61,7 @@ export class BattleScene extends Phaser.Scene {
     const lv = label(this, x + w - 6, y + 4.4, `Lv ${cr.level}`, { size: 7.5, weight: 900, align: 'right' }); c.add(lv);
     c.add(label(this, x + 6, y + 3.5, nameOf(C, cr), { size: 8.5, min: 6, weight: 900, w: w - 13.5 - lv.width }));
     // scientific name small underneath; the genus alone when the full name would not fit
-    const sw = side === 'foe' ? w - 24 : 72, sci = sciName(def); c.add(label(this, x + 7, y + 23.2, fit(sci, { size: 6.5, min: 6, w: sw }).lines[0].endsWith('...') ? def.genus : sci, { size: 6.5, min: 6, w: sw }).setAlpha(0.7));
+    const sw = side === 'foe' ? w - 24 : 72, sci = sciName(def); c.add(label(this, x + 7, y + (side === 'foe' ? 23.2 : 22.2), fit(sci, { size: 6.5, min: 6, w: sw }).lines[0].endsWith('...') ? def.genus : sci, { size: 6.5, min: 6, w: sw }).setAlpha(0.7));
     const st = def.stages[stageIndex(def, cr.level)].name;
     if (side === 'foe' && G.s.journal.caught.includes(cr.species)) { const g = this.add.graphics(); g.fillStyle(INK).fillCircle(x + w - 10, y + 27.6, 2.6).fillStyle(0xd98e2b).fillCircle(x + w - 10, y + 27.6, 2); c.add(g); }
     if (cr.status) { const [tag, col] = STATUS_TAG[cr.status] ?? ['???', 0]; const g = this.add.graphics().fillStyle(INK).fillRoundedRect(x + 7, y + 13.5, 22, 8.5, 2).fillStyle(col).fillRoundedRect(x + 7.6, y + 14.1, 20.8, 7.3, 1.6); c.add(g); c.add(label(this, x + 18, y + 13.6, tag, { light: true, size: 6.5, weight: 900, align: 'center' })); }
@@ -194,7 +194,7 @@ export class BattleScene extends Phaser.Scene {
   private async finish() {
     const r = this.b.result!;
     if (r === 'caught' && this.b.caught) { const c = this.b.caught; markCaught(c.species); const where = addCreature(c); await this.dlg.say(`${C.creatures[c.species].commonName} was added to your Field Journal.`); if (where === 'archive') await this.dlg.say('Your party is full, so it was sent to the Field Station Archive.'); }
-    if (r === 'win') { Audio.play('victory'); await this.wait(300); }
+    if (r === 'win') { Audio.play('victory'); await this.wait(300); } else if (r === 'lose') { Audio.play('defeat'); await this.wait(900); }
     this.dlg.hide(); this.cameras.main.fadeOut(300); await this.wait(320); Audio.stop(); this.req.onEnd(r);
   }
 }

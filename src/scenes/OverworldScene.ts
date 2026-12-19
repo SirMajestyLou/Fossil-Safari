@@ -17,7 +17,7 @@ type Props = Record<string, any>;
 interface TileInfo { px: number; margin: number; spacing: number; cols: number; names: Record<number, string>; family: Record<string, string>; order: string[]; edge: Record<string, number>; pool?: Record<string, number>; cover: Record<string, number>; sway: Record<string, number>; fringe: Record<string, [number, number]>; glint: number; fleck: Record<string, number>; alpha: string[]; base: string[] }
 interface Npc { name: string; x: number; y: number; dir: Dir; sprite?: Phaser.GameObjects.Sprite; props: Props; kind: string; home?: { x: number; y: number }; nextWander?: number; walking?: boolean }
 const propsOf = (o: { properties?: { name: string; value: any }[] }): Props => Object.fromEntries((o.properties ?? []).map(p => [p.name, p.value]));
-const STARTER_COUNTER: Record<string, string> = { allosaurus: 'stegosaurus', stegosaurus: 'camarasaurus', camarasaurus: 'allosaurus' };
+const STARTER_COUNTER: Record<string, string> = { allosaurus: 'brachiosaurus', stegosaurus: 'allosaurus', brachiosaurus: 'stegosaurus' };
 export interface BattleRequest { wild: boolean; foe: Creature[]; trainerId?: string; trainerName?: string; bg: string; canLose?: boolean; /** Battle song id; BattleScene picks the usual one when omitted. */ music?: string }
 /** A song id if the music set has it, otherwise a fallback that always exists. */
 const song = (id: string, fallback: string) => (SONGS[id] ? id : fallback);
@@ -38,7 +38,7 @@ export class OverworldScene extends Phaser.Scene {
     this.dlg = new DialogBox(this, 300); pump(this, this.dlg);
     const s = G.s; this.dir = s.dir; this.busy = false; this.mv = null; this.path = [];
     this.loadMap(s.map, s.x, s.y, false);
-    this.events.on(Phaser.Scenes.Events.RESUME, () => { Audio.play(this.mapProps.music ?? 'town'); this.mv = null; });
+    this.events.on(Phaser.Scenes.Events.RESUME, () => { Audio.play(this.mapSong()); this.mv = null; });
     this.input.on(Phaser.Input.Events.POINTER_UP, (p: Phaser.Input.Pointer, over: Phaser.GameObjects.GameObject[]) => this.onTap(p, over));
     this.buildMenuButton();
     if (data.fromSave) this.cameras.main.fadeIn(300);
@@ -384,7 +384,7 @@ export class OverworldScene extends Phaser.Scene {
     const ids = C.creatureList.filter(c => c.starter).map(c => c.id);
     const bg = tablet(this, 6, 4, 228, 82, 0xdfe9c9, 350); const objs: Phaser.GameObjects.GameObject[] = [bg];
     objs.push(label(this, W / 2, 8, 'Choose your partner', { size: 10, weight: 900, align: 'center', depth: 352 }));
-    const imgs = ids.map((id, i) => { const im = this.add.image(44 + i * 76, 66, ...crTex(id, 0)).setScrollFactor(0).setDepth(351).setOrigin(0.5, 1).setScale(CR_STARTER.off); objs.push(im); return im; });
+    const imgs = ids.map((id, i) => { const im = this.add.image(42 + i * 74, 67, ...crTex(id, 0)).setScrollFactor(0).setDepth(351).setOrigin(0.5, 1).setScale(CR_STARTER.off); objs.push(im); return im; });
     const info = label(this, W / 2, 69, '', { size: 8, align: 'center', w: 216, lines: 1, depth: 352 }); objs.push(info);
     const desc = (i: number) => { const d = C.creatures[ids[i]]; setLabel(info, `${d.genus}: ${d.types.join(' / ')} type. ${d.diet}.`); imgs.forEach((im, j) => { im.setAlpha(j === i ? 1 : 0.5); im.setScale(j === i ? CR_STARTER.on : CR_STARTER.off); }); };
     desc(0); this.dlg.hide();
@@ -420,7 +420,7 @@ export class OverworldScene extends Phaser.Scene {
     const rivalPartner = G.s.rivalStarter && C.creatures[G.s.rivalStarter] ? G.s.rivalStarter : (C.creatureList.find(c => c.starter && c.id !== G.s.starter) ?? C.creatureList[0]).id;
     const foe = tr.party === 'counterStarter' ? [spawn(rivalPartner, tr.level ?? 5)] : tr.party.map(p => spawn(p.species === '$rival' ? rivalPartner : p.species, p.level));
     const canLose = tr.id === 'rival-1';
-    const r = await this.startBattle({ wild: false, foe, trainerId: tr.id, trainerName: `${tr.title} ${tr.name}`, bg: tr.bg ?? (this.mapProps.battleBg ? 'battle-' + this.mapProps.battleBg : 'battle-ferns'), canLose, music: tr.seal ? song('warden', 'trainer') : undefined });
+    const r = await this.startBattle({ wild: false, foe, trainerId: tr.id, trainerName: `${tr.title} ${tr.name}`, bg: tr.bg ?? (this.mapProps.battleBg ? 'battle-' + this.mapProps.battleBg : 'battle-ferns'), canLose, music: tr.seal ? (tr.seal === TRIAL_COUNT ? 'final' : 'trial') : undefined });
     this.busy = true;
     if (r === 'win') {
       G.s.flags['beat:' + tr.id] = true; await this.runScriptLines(tr.defeat); G.s.money += tr.reward;

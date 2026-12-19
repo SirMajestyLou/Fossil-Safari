@@ -133,7 +133,7 @@ export class Battle {
   private chooseFoeMove(): number {
     const opts = this.f.moves.map((m, i) => ({ m: this.C.moves[m.id], i, sp: m.sp })).filter(x => x.sp > 0);
     if (!opts.length) return -1;
-    const scored = opts.map(x => { const eff = effectiveness(this.C.types, x.m.type, this.C.creatures[this.p.species].types); const stab = this.C.creatures[this.f.species].types.includes(x.m.type) ? 1.5 : 1; const sc = x.m.category === 'Display' ? 35 : x.m.power * eff * stab; return { ...x, w: Math.max(5, sc) }; });
+    const scored = opts.map(x => { const eff = effectiveness(this.C.types, x.m.type, this.C.creatures[this.p.species].types); const stab = this.C.creatures[this.f.species].types.includes(x.m.type) ? 1.5 : 1; const sc = x.m.category === 'Display' ? (this.turn <= 1 ? 30 : 16) : x.m.power * eff * stab; return { ...x, w: Math.max(5, sc) }; });
     const total = scored.reduce((s, x) => s + x.w * x.w, 0); let r = this.o.rng() * total;
     for (const x of scored) { r -= x.w * x.w; if (r < 0) return x.i; } return scored[0].i;
   }
@@ -257,8 +257,8 @@ export class Battle {
       if (next < 0) { if (!this.o.wild) ev.push({ t: 'msg', text: `You defeated ${this.o.trainerName}!` }); this.finish(ev, 'win'); }
       else { this.fi = next; this.fv = freshVol(); this.participants = new Set([this.pi]); ev.push({ t: 'msg', text: `${this.o.trainerName} sent out ${nameOf(this.C, this.f)}!` }, { t: 'send', side: 'foe', index: next }); this.entry('foe', ev); }
     }
-    if (this.p.hp <= 0 && !this.over) {
-      ev.push({ t: 'anim', side: 'player', kind: 'faint' }, { t: 'msg', text: `${nameOf(this.C, this.p)} fainted!` }); stop = true;
+    if (this.p.hp <= 0 && !this.over && !this.pDown) {
+      this.pDown = true; ev.push({ t: 'anim', side: 'player', kind: 'faint' }, { t: 'msg', text: `${nameOf(this.C, this.p)} fainted!` }); stop = true;
       this.participants.delete(this.pi);
       if (this.o.player.some(c => c.hp > 0)) ev.push({ t: 'needSwitch' });
       else { ev.push({ t: 'msg', text: 'You have no creatures left who can battle!' }); this.finish(ev, 'lose'); }
@@ -266,23 +266,30 @@ export class Battle {
     return stop;
   }
   /** After a faint, the player picks the next creature. */
-  sendNext(index: number): BattleEvent[] { this.pi = index; this.pv = freshVol(); this.participants.add(index); const ev: BattleEvent[] = [{ t: 'send', side: 'player', index }, { t: 'msg', text: `Go, ${nameOf(this.C, this.p)}!` }]; this.entry('player', ev); return ev; }
+  /** The active creature's faint has been announced and the player has not sent the next one yet. */
+  private pDown = false;
+  sendNext(index: number): BattleEvent[] { this.pDown = false; this.pi = index; this.pv = freshVol(); this.participants.add(index); const ev: BattleEvent[] = [{ t: 'send', side: 'player', index }, { t: 'msg', text: `Go, ${nameOf(this.C, this.p)}!` }]; this.entry('player', ev); return ev; }
   private awardXp(ev: BattleEvent[]) {
     const foe = this.f, def = this.C.creatures[foe.species];
     const parts = [...this.participants].filter(i => this.o.player[i]?.hp > 0); if (!parts.length) return;
-    const total = Math.max(1, Math.floor(def.xpYield * foe.level / this.C.rules.xp.divisor * (this.o.wild ? 1 : this.C.rules.xp.trainerMul)));
-    const each = Math.max(1, Math.floor(total / parts.length));
-    for (const i of parts) {
-      const c = this.o.player[i]; ev.push({ t: 'msg', text: `${nameOf(this.C, c)} gained ${each} XP!` });
-      if (i === this.pi) ev.push({ t: 'xp', amount: each });
-      for (const lv of gainXp(this.C, c, each)) {
+    const X = this.C.rules.xp;
+    // Everyone who fought gets the full amount; healthy team mates who stayed out get a share, so a whole team grows together.
+    const total = Math.max(1, Math.floor(def.xpYield * foe.level / X.divisor * (this.o.wild ? 1 : X.trainerMul) * (1 + foe.level * (X.perLevel ?? 0))));
+    const bench = Math.floor(total * (X.benchShare ?? 0));
+    const give = (i: number, amount: number, quiet: boolean) => {
+      const c = this.o.player[i]; if (!quiet) ev.push({ t: 'msg', text: `${nameOf(this.C, c)} gained ${amount} XP!` });
+      if (i === this.pi) ev.push({ t: 'xp', amount });
+      for (const lv of gainXp(this.C, c, amount)) {
         ev.push({ t: 'level', level: lv.level }, { t: 'msg', text: `${nameOf(this.C, c)} grew to level ${lv.level}!` });
         if (i === this.pi) ev.push({ t: 'hp', side: 'player', hp: c.hp, max: maxHp(this.C, c) });
         if (lv.grewTo) ev.push({ t: 'growth', stage: lv.grewTo }, { t: 'msg', text: `${nameOf(this.C, c)} grew into ${/^[AEIOU]/.test(lv.grewTo) ? 'an' : 'a'} ${lv.grewTo}! Its body and moves are changing.` });
         for (const m of lv.learned) ev.push({ t: 'learn', move: m }, { t: 'msg', text: `${nameOf(this.C, c)} learned ${this.C.moves[m].name}!` });
         for (const m of lv.pending) { this.pendingLearn.push({ creature: c, move: m }); ev.push({ t: 'learnPrompt', move: m }); }
       }
-    }
+    };
+    for (const i of parts) give(i, total, false);
+    const rest = this.o.player.map((_c, i) => i).filter(i => !parts.includes(i) && this.o.player[i].hp > 0);
+    if (bench > 0 && rest.length) { ev.push({ t: 'msg', text: `The rest of your team gained ${bench} XP by watching.` }); for (const i of rest) give(i, bench, true); }
   }
   private finish(ev: BattleEvent[], r: 'win' | 'lose' | 'run' | 'caught') { this.over = true; this.result = r; ev.push({ t: 'end', result: r }); return ev; }
   stageOfActive() { return stageIndex(this.C.creatures[this.p.species], this.p.level); }

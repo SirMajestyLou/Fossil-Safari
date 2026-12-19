@@ -180,9 +180,9 @@ export function genTrail(sp: TrailSpec): Built {
     const s = nearPath(plaza, onwardInside, 'the onward sign', 9); post('onward-sign', s, 'sign', { line: `This gate opens for a holder of the ${TRIALS[sp.onward.seal - 1].seal}. Beyond it: ${TRIALS[sp.onward.seal].place}.` });
   }
   let dock: XY | undefined;
-  if (sp.start === 'dock') { dock = entry; person('captain', xy(su + 1, 1), { sprite: 'hiker', dir: dirOf(-1, 0), script: `ferry-${trial.island}` }); }
+  if (sp.start === 'dock') { dock = entry; person('captain', xy(su + 1, 1), { sprite: 'captain', dir: dirOf(-1, 0), script: `ferry-${trial.island}` }); }
   if (sp.endDock) {
-    dock = xy(du, pHi + 2); person('captain', xy(du + 1, pHi + 3), { sprite: 'hiker', dir: dirOf(-1, 0), script: `ferry-${trial.island}` });
+    dock = xy(du, pHi + 2); person('captain', xy(du + 1, pHi + 3), { sprite: 'captain', dir: dirOf(-1, 0), script: `ferry-${trial.island}` });
     const base = xy(du, pHi); keep(base.x - 1, base.y - 1, 4, 3);
     post('ferry-sign', nearPath(plaza, base, 'the ferry sign', 9), 'sign', { script: 'sign-ferry' });
     person('dock-ranger', findSpot(plaza, 1, 1, (x, y) => Math.abs(dist(x, y, base) - 4)) ?? fail('no room for the dock ranger'), { sprite: 'ranger', dir: 'down', script: 'dock-ranger' });

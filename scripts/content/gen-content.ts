@@ -13,6 +13,14 @@ import type { Sp } from './types';
 import type { TraitHook } from '../../src/core/types';
 
 const root = path.resolve(import.meta.dirname, '../..');
+/** Battle balance: the roster writes each animal's stats true to its size and power, which leaves the giants about 1.7 times as strong as the small ones.
+ *  That made early partners useless late in the story. Stats are pulled part of the way toward the middle (the order of strength never changes),
+ *  and the three starters get a small partner bonus so the first friend can stay on the team to the end. */
+const BAL = { mid: 420, keep: Number(process.env.BAL_KEEP ?? 0.5), starter: 1, starterTotal: 420 };
+function balanced(bs: number[], starter: boolean) {
+  const t = bs.reduce((a, b) => a + b, 0), f = (BAL.mid + (t - BAL.mid) * BAL.keep) / t * (starter ? BAL.starter : 1), v = bs.map(x => Math.max(20, Math.round(x * f)));
+  return { hp: v[0], atk: v[1], def: v[2], ins: v[3], res: v[4], spd: v[5] };
+}
 const base = (f: string) => JSON.parse(fs.readFileSync(path.join(import.meta.dirname, 'base', f), 'utf8'));
 const out = (f: string, o: unknown) => fs.writeFileSync(path.join(root, 'content', f), JSON.stringify(o, null, 1) + '\n');
 const slug = (s: string) => s.toLowerCase().replace(/'/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
@@ -92,7 +100,7 @@ for (const [k, ids] of Object.entries(POOLS)) for (const id of ids) if (!have.ha
 // ---------- creatures ----------
 const baseCreatures = base('creatures.json').creatures as any[];
 // The five hand-written Morrison species keep their own early moves and gain later moves that fit their bodies.
-const M1_KITS: Record<string, string[]> = { allosaurus: ['fang', 'giant'], stegosaurus: ['armor', 'browse'], camarasaurus: ['titan', 'giant'], dryosaurus: ['beak', 'swift'], ornitholestes: ['raptor', 'bite'] };
+const M1_KITS: Record<string, string[]> = { allosaurus: ['fang', 'giant'], stegosaurus: ['armor', 'browse'], dryosaurus: ['beak', 'swift'], ornitholestes: ['raptor', 'bite'] };
 const badTags = (id: string, tags: string[]) => { if (!tags.length) errors.push(`${id}: no body-part tags`); for (const t of tags) if (!TAGS.includes(t)) errors.push(`${id}: unknown body-part tag ${t}`); };
 const inSpan = (id: string, isl: string, ma: [number, number]) => { const sp = SPAN[isl]; if (!sp) { errors.push(`${id}: unknown island ${isl}`); return; } if (ma[0] > sp[0] || ma[1] < sp[1] || ma[0] < ma[1]) errors.push(`${id}: age ${ma[0]}-${ma[1]} Ma is outside ${isl} (${sp[0]}-${sp[1]} Ma)`); };
 const m1: any[] = baseCreatures.map(c => {
@@ -153,7 +161,7 @@ for (const s of ROSTER) {
   built.push({
     id: s.id, number: 0, commonName: s.cn, genus: s.g, ...(s.sp ? { species: s.sp } : {}), nameMeaning: s.mean, clade: s.clade, period: PERIOD[s.isl], epoch: s.ep ?? epochOf(s.ma), maRange: s.ma,
     formation: s.fm, length: s.len, mass: s.mass, diet: s.diet, types: s.ty,
-    baseStats: { hp: s.bs[0], atk: s.bs[1], def: s.bs[2], ins: s.bs[3], res: s.bs[4], spd: s.bs[5] }, trait: traitId,
+    baseStats: balanced(s.bs, false), trait: traitId,
     catchRate: s.cr, xpYield: Math.round(bst / 5.5), growthRate: s.gr,
     stages: (names ?? []).map((n, i) => ({ name: n, minLevel: lv[i], sprite: `${s.id}-${i}` })),
     learnset: learn, fact: s.fact, sourceIds: [...new Set(s.src)], starter: false, simplifiedLineage: false, island: s.isl, tier: s.tier ?? 1, habitat: s.hab, tags: tagList, ...(s.cont ? { contested: s.cont } : {}),
@@ -162,6 +170,15 @@ for (const s of ROSTER) {
 // Field Journal numbers follow the story: the early home island, the older islands in time order, the late home island (the Grand Trial coast), then onward to the Ice Age.
 const STORY: [string, number][] = [['marrow', 1], ['cambria', 1], ['devonia', 1], ['coalmire', 1], ['redbed', 1], ['dunewater', 1], ['marrow', 2], ['lancebank', 1], ['lancebank', 2], ['oilshale', 1], ['mammoth', 1], ['mammoth', 2]];
 const creatures: any[] = [];
+// The three partners offered at the Field Station: famous Late Jurassic animals of the Morrison Formation. They open the Journal, grow up on the same
+// schedule, live on the first trail and carry the partner bonus. (Camarasaurus was the third partner until 0.3.0, when the player asked for a more famous animal.)
+const STARTERS = ['allosaurus', 'stegosaurus', 'brachiosaurus'];
+{ const all = [...m1, ...built], raw = (c: any) => [c.baseStats.hp, c.baseStats.atk, c.baseStats.def, c.baseStats.ins, c.baseStats.res, c.baseStats.spd];
+  for (const c of m1) c.baseStats = balanced(raw(c), false);
+  for (const c of all) { c.starter = STARTERS.includes(c.id); }
+  for (const id of STARTERS) { const c = all.find(x => x.id === id); if (!c) { errors.push(`starter ${id} is not in the roster`); continue; }
+    c.tier = 1; c.growthRate = 'steady'; c.catchRate = 45; c.stages.forEach((st: any, i: number) => (st.minLevel = [1, 12, 30][i])); const f = BAL.starterTotal / Object.values(c.baseStats as Record<string, number>).reduce((x, y) => x + y, 0); for (const k of Object.keys(c.baseStats)) c.baseStats[k] = Math.round(c.baseStats[k] * f); }
+  const rank = (c: any) => { const i = STARTERS.indexOf(c.id); return i < 0 ? 9 : i; }; const sorted = [...all].sort((a, b) => rank(a) - rank(b)); m1.length = 0; built.length = 0; built.push(...sorted); }
 for (const [isl, tier] of STORY) for (const c of [...m1, ...built]) if (c.island === isl && c.tier === tier) creatures.push({ ...c, number: creatures.length + 1 });
 if (creatures.length !== m1.length + built.length) errors.push('some creatures are on no story step (check island and tier)');
 { const ids = creatures.map(c => c.id); for (const id of ids) if (ids.indexOf(id) !== ids.lastIndexOf(id)) errors.push(`duplicate creature id ${id}`); }

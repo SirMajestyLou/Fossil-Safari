@@ -169,6 +169,8 @@ export const ROSTER_SOURCES: Record<string, string> = {
   'zhang-2024': 'Zhang, Y. et al. (2024). The demise of the giant ape Gigantopithecus blacki. Nature 625, 535-539.',
   'welker-2019': 'Welker, F. et al. (2019). Enamel proteome shows that Gigantopithecus was an early diverging pongine. Nature 576, 262-265.',
   'guthrie-1990': 'Guthrie, R. D. (1990). Frozen Fauna of the Mammoth Steppe: The Story of Blue Babe. University of Chicago Press.',
+  'paddle-2000': 'Paddle, R. (2000). The Last Tasmanian Tiger: The History and Extinction of the Thylacine. Cambridge University Press.',
+  'rovinsky-2020': 'Rovinsky, D. S., Evans, A. R., Martin, D. G. & Adams, J. W. (2020). Did the thylacine violate the costs of carnivory? Body mass and sexual dimorphism of an iconic Australian marsupial. Proceedings of the Royal Society B 287, 20201537.',
   'helgen-2006': 'Helgen, K. M., Wells, R. T., Kear, B. P., Gerdtz, W. R. & Flannery, T. F. (2006). Ecological and evolutionary significance of sizes of giant extinct kangaroos. Australian Journal of Zoology 54(4), 293-303.',
   'janis-2014': 'Janis, C. M., Buttrill, K. & Figueirido, B. (2014). Locomotion in extinct giant kangaroos: were sthenurines hop-less monsters? PLoS ONE 9(10), e109888.',
 };

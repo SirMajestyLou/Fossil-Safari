@@ -28,7 +28,7 @@ function town(trail: Built) {
   m.set(16, 3, 'sign', 'decor'); m.npc('town-sign', 16, 3, { script: 'sign-town' });
   m.set(10, 10, 'sign', 'decor'); m.npc('plaque', 10, 10, { script: 'plaque' });
   m.npc('kid', 11, 14, { sprite: 'kid', dir: 'down', script: 'kid-town', wander: true });
-  m.npc('hunter', 18, 16, { sprite: 'hunter', dir: 'left', script: 'elder-town' });
+  m.npc('hunter', 18, 16, { sprite: 'elder', dir: 'left', script: 'elder-town' });
   m.npc('gate-ranger', 13, 4, { sprite: 'ranger', dir: 'right', script: 'need-starter', hideIfFlag: 'gotStarter' });
   m.trigger('need-starter', 14, 3, 2, 1, { script: 'need-starter', ifNotFlag: 'gotStarter', pushBack: true });
   m.warp(7, 9, 'field-station', 5, 8, 'up'); m.warp(21, 9, 'ranger-camp', 5, 8, 'up');
@@ -98,7 +98,7 @@ function trialHall(n: number) {
   for (let y = 4; y <= 8; y++) for (let x = 3; x <= 10; x++) m.set(x, y, (x + y) % 2 ? 'arena' : 'arena2');
   for (const [x, y, tile] of [[1, 2, 'flag'], [12, 2, 'flag'], [4, 2, 'banner'], [9, 2, 'banner'], [2, 4, 'statue'], [11, 4, 'statue'], [2, 9, 'torch'], [11, 9, 'torch']] as const) m.set(x, y, tile, 'decor');
   m.set(7, 2, 'seal-stone', 'decor'); m.npc('seal-stone', 7, 2, { script: `sealstone-${n}` });
-  m.npc('warden', 6, 3, { sprite: W.sprite, dir: 'down', trainer: wardenId(n), script: `${wardenId(n)}-after`, sight: 0 });
+  m.npc('warden', 6, 3, { sprite: 'warden', dir: 'down', trainer: wardenId(n), script: `${wardenId(n)}-after`, sight: 0 });
   if (n === 12) m.npc('reza', 9, 5, { sprite: 'rival', dir: 'left', script: 'reza-warden', showIfFlag: 'rift-mended' });
   m.set(6, 11, 'exit-mat'); m.set(7, 11, 'exit-mat'); m.warp(6, 11, t.trail, B.hallFront.x, B.hallFront.y, 'down', 2);
   one(B, B.hallDoor, t.hall, { x: 6, y: 10 }, 'up');
