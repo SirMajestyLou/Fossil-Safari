@@ -1,5 +1,5 @@
 // Small DSL for building Tiled-compatible maps: ground/decor/above tile layers, collision, encounter zones, warps, NPCs, triggers.
-import { TILE, COLLIDE, STAMPS, stampTile, TILE_COUNT, COLS } from './art/tiles';
+import { TILE, COLLIDE, STAMPS, STAMP_LIFT, stampTile, TILE_COUNT, COLS } from './art/tiles';
 
 type Prop = { name: string; type: 'string' | 'int' | 'bool'; value: string | number | boolean };
 export const P = (o: Record<string, string | number | boolean | undefined>): Prop[] => Object.entries(o).filter(([, v]) => v !== undefined).map(([name, value]) => ({ name, type: typeof value === 'number' ? 'int' : typeof value === 'boolean' ? 'bool' : 'string', value: value as string }));
@@ -18,7 +18,7 @@ export class MapB {
   zoneRect(x0: number, y0: number, w: number, h: number, zone: string, tiles: string[]) { this.rect(x0, y0, w, h, tiles); for (let y = y0; y < y0 + h; y++) for (let x = x0; x < x0 + w; x++) this.zone[this.i(x, y)] = zone; }
   water(x0: number, y0: number, w: number, h: number) { for (let y = y0; y < y0 + h; y++) for (let x = x0; x < x0 + w; x++) { let e = ''; if (y === y0) e += 'n'; if (y === y0 + h - 1) e += 's'; if (x === x0) e += 'w'; if (x === x0 + w - 1) e += 'e'; const name = e.length === 0 ? 'water' : e.length === 1 ? 'water-' + e : 'water-' + e.slice(0, 2); this.set(x, y, TILE[name] !== undefined ? name : 'water'); } }
   stamp(name: string, x0: number, y0: number) {
-    const s = STAMPS[name];
+    const s = STAMPS[name]; y0 -= STAMP_LIFT[name] ?? 0;
     for (let dy = 0; dy < s.h; dy++) for (let dx = 0; dx < s.w; dx++) { const x = x0 + dx, y = y0 + dy; if (!this.in(x, y)) continue; const m = s.mask[dy][dx], t = stampTile(name, dx, dy);
       if (m === 'A') { if (this.above[this.i(x, y)]) throw new Error(`${name} at ${x0},${y0} would cut off another crown or roof at ${x},${y}`); this.above[this.i(x, y)] = t; } else { this.decor[this.i(x, y)] = t; if (m === '#') this.coll[this.i(x, y)] = 1; } }
   }

@@ -22,16 +22,19 @@ export const COLLIDE = new Set(['water', 'water-n', 'water-s', 'water-w', 'water
   'gate', 'cliff', 'cliff2', 'banner', 'statue', 'torch', 'flag', 'seal-stone']);
 // stamps: name -> [w, h, collide mask rows ('#' collide, '.' walk, 'A' above-player/no collide), door cell]
 export const STAMPS: Record<string, { w: number; h: number; mask: string[]; door?: [number, number] }> = {
-  lab: { w: 6, h: 4, mask: ['AAAAAA', '######', '######', '###.##'], door: [3, 3] },
-  camp: { w: 5, h: 4, mask: ['AAAAA', '#####', '#####', '##.##'], door: [2, 3] },
-  house: { w: 4, h: 3, mask: ['AAAA', '####', '####'] },
+  // Buildings stand one row taller than their footprint (0.4.0): the extra top row is roof that people walk behind.
+  lab: { w: 6, h: 5, mask: ['AAAAAA', 'AAAAAA', '######', '######', '###.##'], door: [3, 4] },
+  camp: { w: 5, h: 5, mask: ['AAAAA', 'AAAAA', '#####', '#####', '##.##'], door: [2, 4] },
+  house: { w: 4, h: 4, mask: ['AAAA', 'AAAA', '####', '####'] },
   araucaria: { w: 2, h: 3, mask: ['AA', 'AA', '##'] },
   treefern: { w: 1, h: 2, mask: ['A', '#'] },
   scaletree: { w: 2, h: 3, mask: ['AA', 'AA', '##'] }, palm: { w: 2, h: 3, mask: ['AA', 'AA', '##'] }, broadleaf: { w: 2, h: 3, mask: ['AA', 'AA', '##'] },
   spruce: { w: 2, h: 3, mask: ['AA', 'AA', '##'] }, archaeo: { w: 2, h: 3, mask: ['AA', 'AA', '##'] },
-  trialhall: { w: 6, h: 5, mask: ['AAAAAA', '######', '######', '######', '##..##'], door: [2, 4] },
+  trialhall: { w: 6, h: 6, mask: ['AAAAAA', 'AAAAAA', '######', '######', '######', '##..##'], door: [2, 5] },
   arch: { w: 3, h: 2, mask: ['AAA', '#.#'] },
 };
+/** Rows a stamp rises above the spot it is placed at: map code still names the old top-left corner, the stamp starts this many rows higher. */
+export const STAMP_LIFT: Record<string, number> = { lab: 1, camp: 1, house: 1, trialhall: 1 };
 export const TILE: Record<string, number> = {};
 SINGLES.forEach((n, i) => (TILE[n] = i));
 let next = Math.ceil(SINGLES.length / COLS) * COLS;
@@ -323,7 +326,8 @@ function drawSheet() {
     if (FIT_SINGLES.has(n)) { const [sx, sy] = fit(1, 1, t => drawSingle({ raw: t, g: t, px: 0, py: 0 }, n)); g.translate(8, 16); g.scale(sx, sy); g.translate(-8, -16); }
     drawSingle({ raw, g, px, py }, n); g.restore(); });
   for (const [k, s] of Object.entries(STAMPS)) { const o = STAMP_ORIGIN[k]; g.save(); g.translate((o % COLS) * TILE_PX, Math.floor(o / COLS) * TILE_PX); g.scale(S, S); g.beginPath(); g.rect(0, 0, s.w * 16, s.h * 16); g.clip();
-    const [sx, sy] = fit(s.w, s.h, t => STAMP_ART[k]?.(t)); g.translate(s.w * 8, s.h * 16); g.scale(sx, sy); g.translate(-s.w * 8, -s.h * 16); STAMP_ART[k]?.(g); g.restore(); }
+    const tall = STAMP_LIFT[k] ? s.h / (s.h - STAMP_LIFT[k]) : 1, art = (t: Ctx) => { t.save(); t.scale(1, tall); STAMP_ART[k]?.(t); t.restore(); }; // taller buildings: the same drawing, stretched upward before the pixel pass
+    const [sx, sy] = fit(s.w, s.h, art); g.translate(s.w * 8, s.h * 16); g.scale(sx, sy); g.translate(-s.w * 8, -s.h * 16); art(g); g.restore(); }
   return c;
 }
 function pad(src: Canvas, cols: number, count: number) {

@@ -160,7 +160,7 @@ export function genTrail(sp: TrailSpec): Built {
   if (exitInside) { const p = xy(exitInside[0], exitInside[1]); keep(p.x - 1, p.y - 1, 3, 3); }
   if (sp.endDock) { const p = xy(du, pHi); keep(p.x - 1, p.y - 1, 4, 3); }
   const hall = findSpot(plaza, 8, 7, (x, y) => -dist(x + 4, y + 5, gateIn) - (exitInside ? Math.min(12, dist(x + 4, y + 5, xy(exitInside[0], exitInside[1]))) : 0) - (sp.endDock ? Math.min(10, dist(x + 4, y + 5, xy(du, pHi))) : 0)) ?? fail('no room for the Trial Hall');
-  keep(hall.x, hall.y, 8, 7, true); m.stamp('trialhall', hall.x + 1, hall.y);
+  keep(hall.x, hall.y, 8, 7, true); m.stamp('trialhall', hall.x + 1, hall.y); keep(hall.x + 1, hall.y - 1, 6, 1, true); // the roof rises one row above the footprint: nothing may stand hidden behind it
   const hallDoor = [{ x: hall.x + 3, y: hall.y + 4 }, { x: hall.x + 4, y: hall.y + 4 }], hallFront = { x: hall.x + 3, y: hall.y + 5 };
   for (let dy = 1; dy <= 4; dy++) for (let dx = 1; dx <= 6; dx++) KR[I(hall.x + dx, hall.y + dy)] = dy === 4 && (dx === 3 || dx === 4) ? PATH : FURN;
   for (const [dx, t] of [[0, 'flag'], [7, 'flag']] as const) { m.set(hall.x + dx, hall.y + 4, t, 'decor'); KR[I(hall.x + dx, hall.y + 4)] = FURN; }
@@ -190,7 +190,7 @@ export function genTrail(sp: TrailSpec): Built {
   // ---------------- 5. Ranger Camp by the dock, rest spot halfway, signs ----------------
   const b0 = bandRect(0);
   if (sp.start === 'dock') {
-    const hs = findSpot(b0, 4, 4, (x, y) => dist(x + 2, y + 3, entry)) ?? fail('no room for the ranger cottage'); keep(hs.x - 1, hs.y, 6, 5, true); m.stamp('house', hs.x, hs.y);
+    const hs = findSpot(b0, 4, 4, (x, y) => dist(x + 2, y + 3, entry)) ?? fail('no room for the ranger cottage'); keep(hs.x - 1, hs.y, 6, 5, true); m.stamp('house', hs.x, hs.y); keep(hs.x, hs.y - 1, 4, 1, true);
     for (let dy = 1; dy < 3; dy++) for (let dx = 0; dx < 4; dx++) KR[I(hs.x + dx, hs.y + dy)] = FURN;
     person('ranger', { x: hs.x + 1, y: hs.y + 3 }, { sprite: 'ranger', dir: 'down', script: `ranger-${sp.name}` });
     const ts = findSpot(b0, 5, 2, (x, y) => dist(x + 2, y + 1, entry)) ?? fail('no room for the Outfitter tents'); keep(ts.x - 1, ts.y - 1, 7, 4, true);
