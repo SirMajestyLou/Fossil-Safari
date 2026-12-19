@@ -394,10 +394,12 @@ export function buildTilesetPlain() { return drawSheet(); }
 const N = 1, E = 2, So = 4, Wd = 8;
 const R0 = 3.1; // overhang depth at tile corners, where neighbouring edge pieces must meet
 // Two edge shapes (v) so a long border does not repeat every tile. Both leave a corner at the same depth and slope, so any two pieces join smoothly.
-const prof = (t: number, k: number, v: number) => { const a = t / 16 * TAU, s = k === 1 || k === 2 ? -1 : 1; return R0 + s * (v ? 0.3 * Math.sin(a) + 0.7 * Math.sin(2 * a) : 1.0 * Math.sin(a) + 0.35 * Math.sin(2 * a)); };
+const profPlain = (t: number, k: number, v: number) => { const a = t / 16 * TAU, s = k === 1 || k === 2 ? -1 : 1; return R0 + s * (v ? 0.3 * Math.sin(a) + 0.7 * Math.sin(2 * a) : 1.0 * Math.sin(a) + 0.35 * Math.sin(2 * a)); };
 /** Signed depth inside the overhang (positive = covered) for a pixel at unit coords (x,y). mask = edges with the higher family; corner = lone diagonal (0 NE, 1 SE, 2 SW, 3 NW) or -1. */
-function reach(x: number, y: number, mask: number, corner: number, v: number) {
-  let s = -99;
+// 0.7.3: forest edges are rounded leafy bumps that start and end level, so long borders flow and corners stay round.
+const profLeaf = (t: number, _k: number, v: number) => { const a = t / 16 * TAU; return R0 + (v ? 1.5 * (1 - Math.cos(2 * a)) / 2 : 1.2 * (1 - Math.cos(3 * a)) / 2 + 0.5 * (1 - Math.cos(a)) / 2); };
+function reach(x: number, y: number, mask: number, corner: number, v: number, leaf = false) {
+  const prof = leaf ? profLeaf : profPlain; let s = -99;
   if (mask & N) s = Math.max(s, prof(x, 0, v) - y); if (mask & E) s = Math.max(s, prof(y, 1, v) - (16 - x)); if (mask & So) s = Math.max(s, prof(x, 2, v) - (16 - y)); if (mask & Wd) s = Math.max(s, prof(y, 3, v) - x);
   if (corner >= 0) { const cx = corner === 0 || corner === 1 ? 16 : 0, cy = corner === 1 || corner === 2 ? 16 : 0; s = Math.max(s, R0 - Math.hypot(x - cx, y - cy)); }
   return s;
@@ -410,14 +412,14 @@ export function buildTileFx() {
     edge[fam] = frames.length;
     for (let k = 0; k < 34; k++) { const mask = k < 30 ? (k % 15) + 1 : 0, corner = k < 30 ? -1 : k - 30, vv = k < 15 ? 0 : 1;
       frames.push((raw, _g, px, py) => paint(raw, px, py, TILE_PX, TILE_PX, (u, v, x, y) => {
-        const s = reach(u * 16, v * 16, mask, corner, vv);
+        const leaf = fam === 'canopy' || fam === 'frost', s = reach(u * 16, v * 16, mask, corner, vv, leaf);
         if (fam === 'foam') { // wet sand and a broken foam line just beyond the land
           if (s > 0.4 || s < -4.6) return [0, 0, 0, 0]; const n = fbm(u, v, 5, 211);
           const line1 = Math.exp(-(((s + 0.7) / 0.42) ** 2)) * (0.6 + n * 0.35), line2 = Math.exp(-(((s + 2.2 + n * 0.8) / 0.32) ** 2)) * 0.3 * smooth(0.3, 0.6, n), tint = 0.36 * smooth(-4.6, -0.2, s);
           const a = clamp(Math.max(tint, line1, line2)), w = clamp(Math.max(line1, line2) / (a || 1)); return [150 + 105 * w, 225 + 30 * w, 228 + 27 * w, a * 255]; }
-        const soft = fam === 'shallows' ? 1.6 : 0.3, a = smooth(-soft, soft, s); if (a <= 0) { // a faint shade just beyond the edge gives the upper layer some thickness
-          const sh = fam === 'shallows' || fam === 'path' ? 0 : 0.2 * smooth(-1.3, -0.2, s); return [30, 22, 12, sh * 255]; }
-        const c = soilAt(fam, 0, u, v, x, y), lip = fam === 'canopy' || fam === 'frost' ? -0.45 * smooth(1.6, 0, s) : fam === 'thicket' || fam === 'grass' || fam === 'marsh' ? -0.16 * smooth(1.1, 0, s) : fam === 'snow' ? -0.07 * smooth(1.1, 0, s) : 0.06 * smooth(1.1, 0, s);
+        const soft = fam === 'shallows' ? 1.6 : leaf ? 1.1 : 0.3, a = smooth(-soft, soft, s); if (a <= 0) { // a faint shade just beyond the edge gives the upper layer some thickness
+          const sh = fam === 'shallows' || fam === 'path' ? 0 : leaf ? 0.3 * smooth(-4.2, -0.6, s) : 0.2 * smooth(-1.3, -0.2, s); return [30, 22, 12, sh * 255]; }
+        const c = soilAt(fam, 0, u, v, x, y), lip = leaf ? 0.5 * smooth(3.4, 0.4, s) - 0.25 * smooth(1.2, -1, s) : fam === 'thicket' || fam === 'grass' || fam === 'marsh' ? -0.16 * smooth(1.1, 0, s) : fam === 'snow' ? -0.07 * smooth(1.1, 0, s) : 0.06 * smooth(1.1, 0, s);
         return [clamp(c[0] * (1 + lip), 0, 255), clamp(c[1] * (1 + lip), 0, 255), clamp(c[2] * (1 + lip), 0, 255), a * 255];
       })); }
   }
