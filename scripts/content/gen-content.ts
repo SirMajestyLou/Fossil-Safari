@@ -7,6 +7,10 @@ import { ROSTER_SOURCES } from './sources';
 import { ROSTER_1 } from './roster-1';
 import { ROSTER_2 } from './roster-2';
 import { ROSTER_3 } from './roster-3';
+import { ROSTER_4A, SOURCES_4 } from './roster-4a';
+import { ROSTER_4B } from './roster-4b';
+import { ROSTER_4C } from './roster-4c';
+import { CUT } from './cut';
 import { ISLANDS } from '../../src/world/islands';
 import { buildWorld } from './world';
 import type { Sp } from './types';
@@ -24,13 +28,13 @@ function balanced(bs: number[], starter: boolean) {
 const base = (f: string) => JSON.parse(fs.readFileSync(path.join(import.meta.dirname, 'base', f), 'utf8'));
 const out = (f: string, o: unknown) => fs.writeFileSync(path.join(root, 'content', f), JSON.stringify(o, null, 1) + '\n');
 const slug = (s: string) => s.toLowerCase().replace(/'/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-const ROSTER: Sp[] = [...ROSTER_1, ...ROSTER_2, ...ROSTER_3];
+const ROSTER: Sp[] = [...ROSTER_1, ...ROSTER_2, ...ROSTER_3, ...ROSTER_4A, ...ROSTER_4B, ...ROSTER_4C].filter(s => !CUT.has(s.id));
 const PERIOD: Record<string, string> = Object.fromEntries(ISLANDS.map(i => [i.id, i.era]));
 const SPAN: Record<string, [number, number]> = Object.fromEntries(ISLANDS.map(i => [i.id, i.span]));
 /** Islands with two Strata Trials: their creatures are split into an early (1) and a late (2) tier. */
 const TIERED = ['marrow', 'lancebank', 'mammoth'];
 const baseSources = base('sources.json');
-const ALL_NEW_SOURCES: Record<string, string> = { ...NEW_SOURCES, ...ROSTER_SOURCES };
+const ALL_NEW_SOURCES: Record<string, string> = { ...NEW_SOURCES, ...ROSTER_SOURCES, ...SOURCES_4 };
 const KNOWN_SOURCES = new Set<string>([...baseSources.sources.map((x: any) => x.id), ...Object.keys(ALL_NEW_SOURCES)]);
 /** Plain-words time label for an age range in millions of years (boundaries rounded from the International Chronostratigraphic Chart). */
 const EPOCHS: [string, number, number][] = [
@@ -98,7 +102,7 @@ for (const r of SHARED_MOVES) {
 for (const [k, ids] of Object.entries(POOLS)) for (const id of ids) if (!have.has(id)) errors.push(`pool ${k} uses unknown move ${id}`);
 
 // ---------- creatures ----------
-const baseCreatures = base('creatures.json').creatures as any[];
+const baseCreatures = (base('creatures.json').creatures as any[]).filter(c => !CUT.has(c.id));
 // The five hand-written Morrison species keep their own early moves and gain later moves that fit their bodies.
 const M1_KITS: Record<string, string[]> = { allosaurus: ['fang', 'giant'], stegosaurus: ['armor', 'browse'], dryosaurus: ['beak', 'swift'], ornitholestes: ['raptor', 'bite'] };
 const badTags = (id: string, tags: string[]) => { if (!tags.length) errors.push(`${id}: no body-part tags`); for (const t of tags) if (!TAGS.includes(t)) errors.push(`${id}: unknown body-part tag ${t}`); };
@@ -147,7 +151,7 @@ for (const s of ROSTER) {
   const picked = order.slice(0, 8);
   const byPower = picked.filter(m => eff(m) > 0).sort((x, y) => eff(x) - eff(y)), shows = picked.filter(m => !eff(m));
   const queue = picked.map(m => (eff(m) > 0 ? byPower.shift()! : shows.shift()!));
-  const levels = [5, 9, 13, 20, 26, 33, 40, 47];
+  const levels = [4, 8, 13, 19, 26, 34, 43, 52]; // weakest moves first, the strongest arrive near the level cap of 60
   const sigLevel = lv[1] + 2;
   queue.slice(0, levels.length).forEach((m, i) => learn.push({ level: levels[i], move: m }));
   learn.push({ level: sigLevel, move: sigId });
@@ -155,11 +159,11 @@ for (const s of ROSTER) {
   const bst = s.bs.reduce((a, b) => a + b, 0);
   const names = STAGES[s.stg]; if (!names) errors.push(`${s.id}: unknown stage set ${s.stg}`);
   for (const id of [...s.src, ...ssrc]) if (!KNOWN_SOURCES.has(id)) errors.push(`${s.id}: unknown source ${id}`);
-  inSpan(s.id, s.isl, s.ma);
+  if (!s.live) inSpan(s.id, s.isl, s.ma);
   if (!s.cn) errors.push(`${s.id}: no everyday name`);
   if (TIERED.includes(s.isl) && !s.tier) errors.push(`${s.id}: ${s.isl} creatures need tier 1 or 2`);
   built.push({
-    id: s.id, number: 0, commonName: s.cn, genus: s.g, ...(s.sp ? { species: s.sp } : {}), nameMeaning: s.mean, clade: s.clade, period: PERIOD[s.isl], epoch: s.ep ?? epochOf(s.ma), maRange: s.ma,
+    id: s.id, number: 0, commonName: s.cn, genus: s.g, ...(s.sp ? { species: s.sp } : {}), nameMeaning: s.mean, clade: s.clade, period: s.live ? 'Today' : PERIOD[s.isl], epoch: s.live ?? s.ep ?? epochOf(s.ma), maRange: s.ma,
     formation: s.fm, length: s.len, mass: s.mass, diet: s.diet, types: s.ty,
     baseStats: balanced(s.bs, false), trait: traitId,
     catchRate: s.cr, xpYield: Math.round(bst / 5.5), growthRate: s.gr,

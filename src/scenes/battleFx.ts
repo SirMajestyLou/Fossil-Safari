@@ -8,13 +8,13 @@ import { label } from '../ui/ui';
 type Shape = 'dot' | 'shard' | 'leaf' | 'drop' | 'spark' | 'ring' | 'rock' | 'puff';
 interface Style { shape: Shape; alt: Shape; /** how particles fall or rise after the burst (units/s^2) */ grav: number; spin: number; light: number }
 const STYLE: Record<string, Style> = {
-  Primordial: { shape: 'spark', alt: 'ring', grav: 0, spin: 2, light: 0xfff2c0 }, Arthropod: { shape: 'shard', alt: 'dot', grav: 60, spin: 8, light: 0xe8ffb0 },
-  Aquatic: { shape: 'drop', alt: 'ring', grav: 220, spin: 0, light: 0xd8f4ff }, Flora: { shape: 'leaf', alt: 'dot', grav: 50, spin: 6, light: 0xe4ffc0 },
-  Fungal: { shape: 'puff', alt: 'dot', grav: -30, spin: 1, light: 0xf6e0ff }, Mire: { shape: 'drop', alt: 'puff', grav: 260, spin: 0, light: 0xd8c8a0 },
-  Volcanic: { shape: 'spark', alt: 'puff', grav: -120, spin: 3, light: 0xfff0a0 }, Frost: { shape: 'shard', alt: 'spark', grav: 90, spin: 5, light: 0xffffff },
+  Primordial: { shape: 'spark', alt: 'ring', grav: 0, spin: 2, light: 0xfff2c0 }, Bug: { shape: 'shard', alt: 'dot', grav: 60, spin: 8, light: 0xe8ffb0 },
+  Water: { shape: 'drop', alt: 'ring', grav: 220, spin: 0, light: 0xd8f4ff }, Plant: { shape: 'leaf', alt: 'dot', grav: 50, spin: 6, light: 0xe4ffc0 },
+  Fungus: { shape: 'puff', alt: 'dot', grav: -30, spin: 1, light: 0xf6e0ff }, Ground: { shape: 'drop', alt: 'puff', grav: 260, spin: 0, light: 0xd8c8a0 },
+  Fire: { shape: 'spark', alt: 'puff', grav: -120, spin: 3, light: 0xfff0a0 }, Ice: { shape: 'shard', alt: 'spark', grav: 90, spin: 5, light: 0xffffff },
   Fang: { shape: 'shard', alt: 'spark', grav: 40, spin: 9, light: 0xffffff }, Armor: { shape: 'rock', alt: 'spark', grav: 300, spin: 4, light: 0xf0f0f0 },
   Titan: { shape: 'rock', alt: 'puff', grav: 340, spin: 3, light: 0xffe8c0 }, Swift: { shape: 'spark', alt: 'dot', grav: 0, spin: 0, light: 0xffffd0 },
-  Sky: { shape: 'puff', alt: 'spark', grav: -40, spin: 2, light: 0xffffff }, Venom: { shape: 'drop', alt: 'puff', grav: 160, spin: 0, light: 0xf0c8ff },
+  Wind: { shape: 'puff', alt: 'spark', grav: -40, spin: 2, light: 0xffffff }, Poison: { shape: 'drop', alt: 'puff', grav: 160, spin: 0, light: 0xf0c8ff },
 };
 const hexN = (h: string) => parseInt(h.slice(1), 16);
 const colOf = (type?: string) => (type && C.types.colors[type] ? hexN(C.types.colors[type]) : 0xfff4d6);

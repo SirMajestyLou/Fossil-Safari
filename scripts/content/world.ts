@@ -13,7 +13,7 @@ export interface WorldIn { creatures: Cr[]; enc: { zones: Record<string, any> };
  *  strongest animals in the game, so they give up a few levels to stay beatable by a team caught along the way. */
 const WARDEN_EASE: number[] = (process.env.WEASE ?? '1,-1,-2,-2,0,-1,0,3,5,8,4,7').split(',').map(Number);
 export const strength = (c: Cr) => Object.values(c.baseStats).reduce((a, b) => a + b, 0) + (255 - c.catchRate) * 0.5;
-const isWater = (c: Cr) => (c.habitat ? c.habitat === 'water' || c.habitat === 'shore' : c.types.includes('Aquatic'));
+const isWater = (c: Cr) => (c.habitat ? c.habitat === 'water' || c.habitat === 'shore' : c.types.includes('Water'));
 const hash = (s: string) => { let h = 2166136261; for (const ch of s) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0; return h; };
 const rngOf = (s: string) => { let x = hash(s) || 1; return () => ((x = (Math.imul(x, 1664525) + 1013904223) >>> 0) / 4294967296); };
 

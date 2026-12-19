@@ -8,7 +8,7 @@ export function stageIndex(def: CreatureDef, level: number) { let s = 0; def.sta
 export const stageOf = (def: CreatureDef, level: number) => def.stages[stageIndex(def, level)];
 
 export function calcStat(C: Content, def: CreatureDef, level: number, k: StatKey) {
-  const b = def.baseStats[k], m = C.rules.stageStatMultiplier[stageOf(def, level).name] ?? C.rules.stageStatMultiplier[['Hatchling', 'Juvenile', 'Adult'][stageIndex(def, level)]] ?? 1;
+  const b = def.baseStats[k], m = C.rules.stageMul?.[stageIndex(def, level)] ?? 1;
   const raw = k === 'hp' ? Math.floor((2 * b * level) / 100) + level + 10 : Math.floor((2 * b * level) / 100) + 5;
   return Math.max(1, Math.floor(raw * m));
 }
@@ -40,12 +40,14 @@ export function createCreature(C: Content, species: string, level: number, r: Rn
 }
 export function healFull(C: Content, c: Creature) { c.hp = maxHp(C, c); c.status = null; c.sleepTurns = 0; c.moves.forEach(m => (m.sp = C.moves[m.id].stamina)); }
 
+/** 0.5.0: the level cap the player asked for. */
+export const MAX_LEVEL = 60;
 export interface LevelUpResult { level: number; learned: string[]; pending: string[]; grewTo?: string }
 /** Add XP and process level-ups. Moves learned automatically while there is room; the rest come back as `pending`. */
 export function gainXp(C: Content, c: Creature, amount: number): LevelUpResult[] {
   const def = C.creatures[c.species]; const out: LevelUpResult[] = [];
   c.xp += amount;
-  while (c.level < 100 && c.xp >= xpForLevel(def.growthRate, c.level + 1)) {
+  while (c.level < MAX_LEVEL && c.xp >= xpForLevel(def.growthRate, c.level + 1)) {
     const oldMax = maxHp(C, c), oldStage = stageIndex(def, c.level);
     c.level++;
     c.hp = Math.min(maxHp(C, c), c.hp + (maxHp(C, c) - oldMax));

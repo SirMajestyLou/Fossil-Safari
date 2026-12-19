@@ -86,8 +86,8 @@ export class Battle {
       const it = this.C.items[a.itemId]; const bag = this.o.bag ?? {};
       if (!it || !bag[a.itemId]) { ev.push({ t: 'msg', text: 'You have none left.' }); return ev; }
       if (it.kind === 'capsule') {
-        if (!this.o.wild) { ev.push({ t: 'msg', text: `${this.o.trainerName} blocks the capsule! Trainers' creatures can't be taken.` }); return ev; }
-        bag[a.itemId]--; ev.push({ t: 'msg', text: `You threw an ${it.name}!` });
+        if (!this.o.wild) { ev.push({ t: 'msg', text: `${this.o.trainerName} blocks the net! Trainers' creatures can't be caught.` }); return ev; }
+        bag[a.itemId]--; ev.push({ t: 'msg', text: `You threw ${/^[AEIOU]/.test(it.name) ? 'an' : 'a'} ${it.name}!` });
         const def = this.C.creatures[this.f.species];
         const p = catchChance(this.C.rules, def.catchRate, this.f.hp, maxHp(this.C, this.f), this.f.status, it);
         const r = rollCatch(this.o.rng, p); ev.push({ t: 'capsule', ...r });
@@ -282,7 +282,7 @@ export class Battle {
       for (const lv of gainXp(this.C, c, amount)) {
         ev.push({ t: 'level', level: lv.level }, { t: 'msg', text: `${nameOf(this.C, c)} grew to level ${lv.level}!` });
         if (i === this.pi) ev.push({ t: 'hp', side: 'player', hp: c.hp, max: maxHp(this.C, c) });
-        if (lv.grewTo) ev.push({ t: 'growth', stage: lv.grewTo }, { t: 'msg', text: `${nameOf(this.C, c)} grew into ${/^[AEIOU]/.test(lv.grewTo) ? 'an' : 'a'} ${lv.grewTo}! Its body and moves are changing.` });
+        if (lv.grewTo) ev.push({ t: 'msg', text: `What? ${nameOf(this.C, c)} is evolving!` }, { t: 'growth', stage: lv.grewTo }, { t: 'msg', text: `${nameOf(this.C, c)} evolved into its ${lv.grewTo} form! All its stats rose.` });
         for (const m of lv.learned) ev.push({ t: 'learn', move: m }, { t: 'msg', text: `${nameOf(this.C, c)} learned ${this.C.moves[m].name}!` });
         for (const m of lv.pending) { this.pendingLearn.push({ creature: c, move: m }); ev.push({ t: 'learnPrompt', move: m }); }
       }

@@ -9,4 +9,6 @@ export interface Sp {
   tr: [name: string, flavour: string, hook: TraitHook];
   sig: [name: string, type: string, cat: 'Physical' | 'Natural' | 'Display', power: number, acc: number, sp: number, contact: boolean, effects: any[] | null, ev: 'F' | 'S' | 'C', note: string, src: string[]];
   fact: string; src: string[]; cont?: string;
+  /** 0.5.0: alive today (or lost in historical times). `ma` is then [age of its group in million years, 0] and is not checked against the island's time span. */
+  live?: string;
 }

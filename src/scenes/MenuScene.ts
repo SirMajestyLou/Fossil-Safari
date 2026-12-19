@@ -251,7 +251,7 @@ export class MenuScene extends Phaser.Scene {
       const v = await runMenu(this, ids.map(id => ({ label: C.items[id].name, right: `x${G.s.bag[id]}`, value: id })), { x: 2, y: 21, w: 236, maxRows: 7, start: cur, depth: 200, onMove: i => { cur = i; show(i); } });
       if (v == null) return null;
       const it = C.items[v];
-      if (it.kind === 'capsule') { if (mode === 'battle') { if (!this.data0.wild) { await this.say("You can't use capsules on a trainer's creature."); continue; } return { itemId: v }; } await this.say('Throw capsules during a wild encounter: choose Bag in battle.'); continue; }
+      if (it.kind === 'capsule') { if (mode === 'battle') { if (!this.data0.wild) { await this.say("You can't use nets on a trainer's creature."); continue; } return { itemId: v }; } await this.say('Throw nets during a wild encounter: choose Bag in battle.'); continue; }
       const t = await this.party('field');
       if (t == null) continue;
       if (mode === 'battle') return { itemId: v, target: t };

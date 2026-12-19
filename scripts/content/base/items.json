@@ -2,43 +2,43 @@
  "items": [
   {
    "id": "amber-capsule",
-   "name": "Amber Capsule",
+   "name": "Common Net",
    "kind": "capsule",
    "price": 200,
    "catchMul": 1,
    "minSeals": 0,
-   "description": "A capsule of soft amber resin that safely holds a wild creature."
+   "description": "A plain woven net. Throw it in a wild encounter to catch the organism."
   },
   {
    "id": "resin-capsule",
-   "name": "Resin Capsule",
+   "name": "Rare Net",
    "kind": "capsule",
    "price": 500,
    "catchMul": 1.5,
    "minSeals": 2,
-   "description": "Thicker resin. Better odds than an Amber Capsule."
+   "description": "Finer mesh. Catches 1.5 times as well as a Common Net."
   },
   {
    "id": "copal-capsule",
-   "name": "Copal Capsule",
+   "name": "Epic Net",
    "kind": "capsule",
    "price": 1000,
    "catchMul": 2,
    "minSeals": 5,
-   "description": "Hardened copal. Great odds."
+   "description": "Weighted edges. Catches twice as well as a Common Net."
   },
   {
    "id": "deep-amber-capsule",
-   "name": "Deep Amber Capsule",
+   "name": "Legendary Net",
    "kind": "capsule",
    "price": 1800,
    "catchMul": 2.5,
    "minSeals": 8,
-   "description": "Old, dark amber. The best capsule an Outfitter sells."
+   "description": "Catches 2.5 times as well as a Common Net. The best net an Outfitter sells."
   },
   {
    "id": "fossil-grade-capsule",
-   "name": "Fossil-Grade Capsule",
+   "name": "Master Net",
    "kind": "capsule",
    "price": 0,
    "catchMul": 1,

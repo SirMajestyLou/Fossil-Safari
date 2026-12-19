@@ -62,7 +62,7 @@ export interface TrainerDef { id: string; name: string; title: string; sprite: s
   /** Trial Wardens: the Strata Seal (trial number) and gift they award when beaten. */ seal?: number; rewardItem?: string; rewardCount?: number }
 export interface Rules {
   damage: { levelMul: number; levelDiv: number; levelAdd: number; div: number; add: number; stab: number; randomMin: number; randomMax: number; critMul: number; critChance: number; highCritChance: number };
-  statStageMultipliers: number[]; accuracyStageMultipliers: number[]; stageStatMultiplier: Record<string, number>;
+  statStageMultipliers: number[]; accuracyStageMultipliers: number[]; stageStatMultiplier: Record<string, number>; stageMul?: number[];
   status: { envenomedFraction: number; sporeSickFraction: number; chilledSkipChance: number; miredMinTurns: number; miredMaxTurns: number; sleepMinTurns: number; sleepMaxTurns: number; rootedFraction: number };
   /** damage multiplier for each type-chart result ("2" = super effective) */ typeScale?: Record<string, number>;
   climateTurns: number; climate: Record<string, { name: string; boost: string[]; weaken: string[]; periods?: string[] }>; climateBoost: number; climateWeaken: number;

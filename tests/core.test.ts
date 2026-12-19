@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { CUT } from '../scripts/content/cut';
 import fs from 'fs'; import os from 'os'; import path from 'path';
 import { C } from '../src/core/content';
 import { computeDamage } from '../src/core/damage';
@@ -37,10 +38,10 @@ describe('type chart', () => {
   });
   it('multiplies across dual types', () => {
     expect(effectiveness(C.types, 'Fang', ['Swift', 'Titan'])).toBe(4);
-    expect(effectiveness(C.types, 'Flora', ['Aquatic', 'Mire'])).toBe(4);
-    expect(effectiveness(C.types, 'Fungal', ['Arthropod'])).toBe(2);
+    expect(effectiveness(C.types, 'Plant', ['Water', 'Ground'])).toBe(4);
+    expect(effectiveness(C.types, 'Fungus', ['Bug'])).toBe(2);
   });
-  it('rejects unknown types', () => { expect(() => effectiveness(C.types, 'Fire', ['Fang'])).toThrow(); });
+  it('rejects unknown types', () => { expect(() => effectiveness(C.types, 'Lava', ['Fang'])).toThrow(); });
 });
 describe('catch formula', () => {
   const amber = C.items['amber-capsule'], copal = C.items['copal-capsule'], fossil = C.items['fossil-grade-capsule'];
@@ -101,7 +102,7 @@ describe('creatures, growth and battles', () => {
   });
   it('plays a seeded wild battle to an end', () => {
     for (let seed = 1; seed < 40; seed++) {
-      const r = makeRng(seed); const p = createCreature(C, 'stegosaurus', 8, r), f = createCreature(C, 'dryosaurus', 4, r);
+      const r = makeRng(seed); const p = createCreature(C, 'stegosaurus', 8, r), f = createCreature(C, 'rabbit', 4, r);
       const b = new Battle(C, { player: [p], foe: [f], wild: true, rng: r, bag: { 'amber-capsule': 5 } });
       let n = 0; while (!b.over && n++ < 200) { const ev = b.act({ kind: 'move', index: n % p.moves.length }); expect(ev.length).toBeGreaterThan(0); }
       expect(b.over).toBe(true); expect(['win', 'lose']).toContain(b.result);
@@ -111,27 +112,22 @@ describe('creatures, growth and battles', () => {
   it('blocks capsules in trainer battles', () => {
     const r = makeRng(3); const p = createCreature(C, 'allosaurus', 5, r), f = createCreature(C, 'brachiosaurus', 5, r);
     const b = new Battle(C, { player: [p], foe: [f], wild: false, trainerName: 'Reza', rng: r, bag: { 'amber-capsule': 5 } });
-    const ev = b.act({ kind: 'item', itemId: 'amber-capsule' }); expect(JSON.stringify(ev)).toMatch(/blocks the capsule/); expect(b.o.bag!['amber-capsule']).toBe(5);
+    const ev = b.act({ kind: 'item', itemId: 'amber-capsule' }); expect(JSON.stringify(ev)).toMatch(/blocks the net/); expect(b.o.bag!['amber-capsule']).toBe(5);
   });
 });
 
 describe('roster of 150 real animals', () => {
-  // the agreed ids, island by island (briefs/COMMON.md)
-  const AGREED: Record<string, string> = {
-    cambria: 'anomalocaris olenoides hallucigenia opabinia wiwaxia pikaia marrella',
-    devonia: 'dunkleosteus tiktaalik ichthyostega acanthostega jaekelopterus cladoselache bothriolepis eusthenopteron agoniatites',
-    coalmire: 'meganeura arthropleura pulmonoscorpius hylonomus tullimonstrum edestus stethacanthus megarachne crassigyrinus',
-    redbed: 'dimetrodon edaphosaurus inostrancevia helicoprion diplocaulus scutosaurus moschops lystrosaurus eryops estemmenosuchus cotylorhynchus',
-    dunewater: 'coelophysis eoraptor herrerasaurus plateosaurus postosuchus desmatosuchus placerias nothosaurus shonisaurus tanystropheus eudimorphodon cynognathus mastodonsaurus',
-    marrow: 'allosaurus stegosaurus dryosaurus ornitholestes brachiosaurus diplodocus apatosaurus brontosaurus ceratosaurus torvosaurus camptosaurus gargoyleosaurus archaeopteryx compsognathus rhamphorhynchus dilophosaurus megalosaurus kentrosaurus pterodactylus dimorphodon ichthyosaurus plesiosaurus liopleurodon mamenchisaurus yangchuanosaurus',
-    lancebank: 'tyrannosaurus triceratops velociraptor ankylosaurus spinosaurus giganotosaurus carnotaurus deinonychus utahraptor therizinosaurus gallimimus oviraptor iguanodon parasaurolophus edmontosaurus maiasaura pachycephalosaurus styracosaurus protoceratops argentinosaurus pteranodon quetzalcoatlus mosasaurus elasmosaurus archelon deinosuchus sarcosuchus microraptor baryonyx struthiomimus albertosaurus',
-    oilshale: 'otodus titanoboa basilosaurus paraceratherium gastornis andrewsarchus uintatherium phorusrhacos daeodon eohippus deinotherium platybelodon alligator megacerops ambulocetus hyaenodon chalicotherium moeritherium',
-    mammoth: 'thylacinus mammuthus mammut palaeoloxodon smilodon homotherium panthera polar-bear cave-bear arctodus coelodonta elasmotherium megaloceros aenocyon megatherium glyptodon doedicurus castoroides diprotodon thylacoleo varanus dinornis teratornis macrauchenia gigantopithecus bison procoptodon',
-  };
-  it('has exactly the 150 agreed animals, each on its agreed island', () => {
+  // 0.5.0: the roster the player approved (16 dinosaurs, living animals, plants and fungi). Counts island by island.
+  const COUNT: Record<string, number> = { cambria: 11, devonia: 12, coalmire: 11, redbed: 11, dunewater: 10, marrow: 25, lancebank: 27, oilshale: 14, mammoth: 29 };
+  it('has exactly the 150 agreed organisms, each on its agreed island', () => {
     expect(C.creatureList.length).toBe(150);
-    for (const [isl, ids] of Object.entries(AGREED)) expect(C.creatureList.filter(c => c.island === isl).map(c => c.id).sort(), isl).toEqual(ids.split(' ').sort());
+    for (const [isl, n] of Object.entries(COUNT)) expect(C.creatureList.filter(c => c.island === isl).length, isl).toBe(n);
     expect(new Set(C.creatureList.map(c => c.id)).size).toBe(150);
+    for (const id of ['lion', 'tiger', 'african-elephant', 'grey-wolf', 'bald-eagle', 'great-white-shark', 'honey-bee', 'venus-flytrap', 'english-oak', 'fly-agaric', 'tyrannosaurus', 'mammuthus']) expect(C.creatures[id], id).toBeTruthy();
+    for (const id of CUT) expect(C.creatures[id], id).toBeUndefined();
+    expect(C.creatureList.filter(c => /dinosaur/.test(c.clade)).length).toBeLessThanOrEqual(16);
+    expect(C.creatureList.filter(c => c.types.includes('Plant') && /Makes its own food|Made its own food/.test(c.diet)).length).toBe(20);
+    expect(C.creatureList.filter(c => c.types.includes('Fungus') && /fung|organism/.test(c.clade)).length).toBe(10);
   });
   it('numbers them 1-150 in story order, each with its own ability and ability effect', () => {
     expect(C.creatureList.map(c => c.number)).toEqual(Array.from({ length: 150 }, (_, i) => i + 1));
@@ -147,7 +143,7 @@ describe('roster of 150 real animals', () => {
       expect(c.commonName.trim().length, c.id).toBeGreaterThan(2); expect(c.genus, c.id).toMatch(/^[A-Z][a-z]+$/); expect(c.epoch.length, c.id).toBeGreaterThan(3);
       expect([1, 2], c.id).toContain(c.tier); expect(['land', 'water', 'air', 'shore'], c.id).toContain(c.habitat); expect(c.tags.length, c.id).toBeGreaterThan(0);
       expect(c.nameMeaning.length, c.id).toBeGreaterThan(2); expect(c.fact.length, c.id).toBeGreaterThan(20); expect(c.sourceIds.length, c.id).toBeGreaterThan(0);
-      expect(c.length, c.id).toMatch(/\b(about|unknown|maybe)\b/); expect(c.mass, c.id).toMatch(/\b(about|unknown|maybe)\b/);
+      if (c.period !== 'Today') { expect(c.length, c.id).toMatch(/\b(about|unknown|maybe)\b/); expect(c.mass, c.id).toMatch(/\b(about|unknown|maybe)\b/); }
     }
     expect(nameOf(C, createCreature(C, 'mammuthus', 5, makeRng(1)))).toBe('Woolly Mammoth');
     expect(nameOf(C, { ...createCreature(C, 'otodus', 5, makeRng(1)), nickname: 'Meg' })).toBe('Meg');
@@ -157,7 +153,7 @@ describe('roster of 150 real animals', () => {
   });
   it('splits the two-trial islands into tiers and keeps single-trial islands at tier 1', () => {
     const n = (isl: string, t: number) => C.creatureList.filter(c => c.island === isl && c.tier === t).length;
-    expect([n('marrow', 1), n('marrow', 2)]).toEqual([11, 14]); expect([n('lancebank', 1), n('lancebank', 2)]).toEqual([16, 15]); expect([n('mammoth', 1), n('mammoth', 2)]).toEqual([15, 12]);
+    expect([n('marrow', 1), n('marrow', 2)]).toEqual([13, 12]); expect([n('lancebank', 1), n('lancebank', 2)]).toEqual([13, 14]); expect([n('mammoth', 1), n('mammoth', 2)]).toEqual([15, 14]);
     for (const c of C.creatureList) if (!['marrow', 'lancebank', 'mammoth'].includes(c.island)) expect(c.tier, c.id).toBe(1);
   });
   it('gives every creature a damaging move at level 1 and a signature move of its own', () => {
@@ -177,14 +173,15 @@ describe('roster of 150 real animals', () => {
     // spot checks: no teeth, no bite; no legs, no kick; only trunked animals use a trunk
     for (const id of ['pteranodon', 'gallimimus', 'archelon', 'dinornis']) expect(C.creatures[id].learnset.some(l => ['quick-bite', 'serrated-bite', 'bone-crunch', 'nibble', 'throat-hold'].includes(l.move)), id).toBe(false);
     for (const id of ['titanoboa', 'otodus', 'basilosaurus']) expect(C.creatures[id].learnset.some(l => ['sprint-kick', 'zigzag-run', 'pounce', 'ground-pound', 'heavy-step'].includes(l.move)), id).toBe(false);
-    expect(C.creatureList.filter(c => c.learnset.some(l => l.move === 'trunk-slap')).map(c => c.id).sort()).toEqual(['deinotherium', 'mammut', 'mammuthus', 'palaeoloxodon', 'platybelodon']);
-    expect(has('titanoboa', 'constrict') && has('procoptodon', 'big-foot-kick') && has('gigantopithecus', 'hand-swat') && has('polar-bear', 'paw-swipe') && has('phorusrhacos', 'stomp-kick')).toBe(true);
+    expect(C.creatureList.filter(c => c.learnset.some(l => l.move === 'trunk-slap')).map(c => c.id).sort()).toEqual(['african-elephant', 'mammut', 'mammuthus']);
+    expect(has('titanoboa', 'constrict') && has('red-kangaroo', 'big-foot-kick') && has('gorilla', 'hand-swat') && has('polar-bear', 'paw-swipe') && has('phorusrhacos', 'stomp-kick')).toBe(true);
   });
   it('keeps every island era-correct: each animal lived inside its island time span', () => {
     for (const c of C.creatureList) {
       const isl = ISLANDS.find(i => i.id === c.island)!; expect(isl, c.id).toBeTruthy();
-      expect(c.period, c.id).toBe(isl.era);
       expect(c.maRange[0], c.id).toBeGreaterThanOrEqual(c.maRange[1]);
+      if (c.period === 'Today') continue; // living animals, plants and fungi are guests on the islands
+      expect(c.period, c.id).toBe(isl.era);
       expect(c.maRange[0], c.id).toBeLessThanOrEqual(isl.span[0]); expect(c.maRange[1], c.id).toBeGreaterThanOrEqual(isl.span[1]);
     }
     for (const z of Object.values(C.zones)) { const isl = new Set(z.entries.map(e => C.creatures[e.species].island)); expect(isl.size, z.name).toBe(1); }
@@ -196,12 +193,12 @@ describe('roster of 150 real animals', () => {
       expect(c.catchRate, c.id).toBeGreaterThanOrEqual(5); expect(c.catchRate, c.id).toBeLessThanOrEqual(255);
     }
     const bst = (id: string) => Object.values(C.creatures[id].baseStats).reduce((a, b) => a + b, 0);
-    expect(bst('otodus')).toBeGreaterThan(bst('compsognathus') + 60); expect(C.creatures.tyrannosaurus.catchRate).toBeLessThan(C.creatures.eohippus.catchRate);
+    expect(bst('otodus')).toBeGreaterThan(bst('rabbit') + 60); expect(C.creatures.tyrannosaurus.catchRate).toBeLessThan(C.creatures.horse.catchRate);
     expect(new Set(C.creatureList.flatMap(c => c.types)).size).toBeGreaterThanOrEqual(12);
   });
-  it('has no plants, no invented names and no leftovers from the old roster', () => {
-    for (const id of ['fruitafossor', 'harpactognathus', 'glyptops', 'potamoceratodus', 'equisetites', 'lepidodendron', 'archaeanthus', 'vauxia', 'prototaxites']) expect(C.creatures[id], id).toBeUndefined();
-    for (const c of C.creatureList) { expect(c.diet, c.id).not.toMatch(/Makes its own food/); for (const s of c.sourceIds) expect(C.sources[s], `${c.id} ${s}`).toBeTruthy(); }
+  it('has no invented names and no leftovers from the old roster', () => {
+    for (const id of ['fruitafossor', 'harpactognathus', 'glyptops', 'potamoceratodus', 'equisetites', 'lepidodendron', 'archaeanthus', 'vauxia']) expect(C.creatures[id], id).toBeUndefined();
+    for (const c of C.creatureList) { for (const s of c.sourceIds) expect(C.sources[s], `${c.id} ${s}`).toBeTruthy(); }
     for (const m of Object.values(C.moves)) for (const s of m.sourceIds) expect(C.sources[s], `${m.id} ${s}`).toBeTruthy();
   });
   it('writes at least 12 short true-fact lines for every island', () => {

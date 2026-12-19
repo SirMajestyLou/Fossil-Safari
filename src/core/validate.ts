@@ -36,7 +36,7 @@ export function validateContent(dir: string): Problem[] {
     if (!c.commonName?.trim()) p(f, 'missing everyday name (commonName)');
     const span = spans[c.island];
     if (!span) p(f, `unknown island ${c.island}`);
-    else if (c.maRange[0] > span[0] || c.maRange[1] < span[1]) p(f, `lived ${c.maRange[0]}-${c.maRange[1]} Ma, outside its island's span ${span[0]}-${span[1]} Ma`);
+    else if (c.period !== 'Today' && (c.maRange[0] > span[0] || c.maRange[1] < span[1])) p(f, `lived ${c.maRange[0]}-${c.maRange[1]} Ma, outside its island's span ${span[0]}-${span[1]} Ma`);
     if (traitUse.has(c.trait)) p(f, `shares the ability ${c.trait} with ${traitUse.get(c.trait)}`); traitUse.set(c.trait, c.id);
     const hook = JSON.stringify(data.traits.traits.find((t: any) => t.id === c.trait)?.hook);
     if (hook && hooks.has(hook)) p(f, `has the same ability effect as ${hooks.get(hook)}`); if (hook) hooks.set(hook, c.id);
@@ -50,7 +50,7 @@ export function validateContent(dir: string): Problem[] {
     for (const l of c.learnset) if (!moves.has(l.move)) p(f, `learnset move ${l.move} does not exist`);
     for (let i = 1; i < c.stages.length; i++) if (c.stages[i].minLevel <= c.stages[i - 1].minLevel) p(f, 'growth stage levels must increase');
     if (c.stages[0].minLevel !== 1) p(f, 'first growth stage must start at level 1');
-    if (!/\b(about|unknown|maybe)\b/.test(c.length) || !/\b(about|unknown|maybe)\b/.test(c.mass)) p(f, 'length and mass are estimates and must say "about" (or "unknown")');
+    if (c.period !== 'Today' && (!/\b(about|unknown|maybe)\b/.test(c.length) || !/\b(about|unknown|maybe)\b/.test(c.mass))) p(f, 'length and mass are estimates and must say "about" (or "unknown")');
     if (c.maRange[0] < c.maRange[1]) p(f, 'maRange must be [older, younger]');
   }
   if (nums.size && (Math.min(...nums) !== 1 || Math.max(...nums) !== nums.size)) p('creatures.json', 'journal numbers must run from 1 with no gaps');
