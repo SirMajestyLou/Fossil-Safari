@@ -419,8 +419,8 @@ export class OverworldScene extends Phaser.Scene {
     const r = this.npcs.find(x => x.name === 'reza'); if (!r && this.map.getObjectLayer('npcs')?.objects.some(o => o.name === 'reza')) { this.cameras.main.fadeOut(300); await this.wait(320); this.loadMap(this.mapName, this.px, this.py, false, false); this.cameras.main.fadeIn(300); this.busy = true; }
     const objs: Phaser.GameObjects.GameObject[] = [this.add.rectangle(0, 0, W, H, 0x10180f, 0.92).setOrigin(0).setScrollFactor(0).setDepth(600)];
     const secs = G.s.playSeconds + Math.floor((Date.now() - G.sessionStart) / 1000);
-    const lines: [string, number, number, number][] = [['FOSSIL SAFARI', 16, 900, 12], ['The Rift is mended.', 10, 900, 36], [`Rift Keeper ${G.s.player.name}`, 9, 700, 52], [`${TRIAL_COUNT} Strata Seals   ·   ${G.s.journal.caught.length} of ${C.creatureList.length} creatures recorded   ·   ${fmtTime(secs)} played`, 7.5, 700, 66],
-      ['Every creature in this game was a real animal. Every fact was checked against the fossil record.', 7.5, 700, 82], ['Thank you for playing!', 9, 900, 106]];
+    const lines: [string, number, number, number][] = [['FOSSIL SAFARI', 16, 900, 12], ['The Rift is mended.', 10, 900, 36], [`Rift Keeper ${G.s.player.name}`, 9, 700, 52], [`${TRIAL_COUNT} Strata Seals   ·   ${G.s.journal.caught.length} of ${C.creatureList.length} creatures recorded   ·   ${fmtTime(secs)} played`, 7.5, 700, 63],
+      ['Every creature in this game was a real animal. Every fact was checked against the fossil record.', 7.5, 700, 86], ['Thank you for playing!', 9, 900, 110]];
     for (const [text, size, weight, y] of lines) objs.push(label(this, W / 2, y, text, { light: true, size, weight, align: 'center', w: 220, lines: 2, h: 22, depth: 601, shadow: true }));
     this.tweens.add({ targets: objs, alpha: { from: 0, to: 1 }, duration: 600 });
     this.dlg.hide(); this.menuBtn.setVisible(false);

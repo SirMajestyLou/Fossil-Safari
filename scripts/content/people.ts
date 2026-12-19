@@ -77,7 +77,7 @@ export const CAST: Record<string, TrailCast> = {
     ranger: { name: 'Juno', line: 'The air is rich and the mud is deep. Rest up at Coalmire camp.' }, outfitter: 'Tansy',
     medic: { name: 'Odd', line: 'Mud up to your knees? Mine too. Sit, and I will see to your team.' },
     trainers: [
-      T('coalmire-max', 'Bug Catcher', 'Max', 'kid', 'My bugs are the biggest bugs ever. Want to see?', 'Even giant bugs can lose...', 'Big bugs rule!', 'Meganeura looked like a dragonfly, with wings about 70 centimetres across.'),
+      T('coalmire-max', 'Bug Catcher', 'Max', 'kid', 'My bugs are the biggest bugs ever. Want to see?', 'Even giant bugs can lose. Who knew?', 'Big bugs rule!', 'Meganeura looked like a dragonfly, with wings about 70 centimetres across.'),
       T('coalmire-iggy', 'Coal Miner', 'Iggy', 'hiker', 'Every lump of coal was once a forest like this one. Let us battle under the scale trees.', 'You dig deep, friend.', 'Back to the pit with you!', 'The scale trees here are giant club mosses. Their tiny cousins still grow on forest floors today.'),
       T('coalmire-dara', 'Naturalist', 'Dara', 'assistant', 'Hush! You will scare the millipede. Oh well. Battle?', 'What a fine specimen of a trainer you are.', 'Noted in my book: I won.', 'Arthropleura was a millipede as long as a small car. It is the biggest creepy-crawly ever known to walk on land.'),
       T('coalmire-bog', 'Fossil Hunter', 'Bog', 'hunter', 'I lost my boot in the mire. Then I lost my temper. Fight me!', 'Now I have lost a battle as well.', 'I found my pride, at least.', 'Hylonomus, one of the first reptiles, was found inside fossil tree stumps in Nova Scotia, Canada.', true),
@@ -129,7 +129,7 @@ export const CAST: Record<string, TrailCast> = {
     trainers: [
       T('coast-mara', 'Sailor', 'Mara', 'hunter', 'The Jurassic sea is no pond. Sea reptiles rule it. Ready?', 'You sail well.', 'Overboard with you!', 'Plesiosaurs swam with four big flippers, a little like a sea turtle with a very long neck.'),
       T('coast-dex', 'Climber', 'Dex', 'hiker', 'I climbed a cliff to look a long-neck in the eye. Worth it. Now you!', 'What a view from down here.', 'Top of the world!', 'Brachiosaurus had front legs longer than its back legs, so its back sloped up like a giraffe\'s.'),
-      T('coast-tia', 'Student', 'Tia', 'student', 'Liopleurodon could smell its prey under water. Can you smell defeat?', 'I smell... my own defeat.', 'Smells like victory.', 'Scientists think Liopleurodon smelled its prey by letting sea water flow through its snout as it swam.'),
+      T('coast-tia', 'Student', 'Tia', 'student', 'Liopleurodon could smell its prey under water. Can you smell defeat?', 'I smell my own defeat.', 'Smells like victory.', 'Scientists think Liopleurodon smelled its prey by letting sea water flow through its snout as it swam.'),
       T('coast-bea', 'Kid', 'Bea', 'kid', 'I am the queen of this beach! Bow or battle!', 'The queen will have an ice cream now.', 'Long live me!', 'Some ichthyosaurs had eyes as big as dinner plates, for seeing in deep, dark water.', true),
     ],
     locals: [
@@ -147,7 +147,7 @@ export const CAST: Record<string, TrailCast> = {
       T('lancebank-june', 'Birdwatcher', 'June', 'student', 'Did you know birds are living dinosaurs? Meet their cousins!', 'Your team flew higher.', 'Feathers win!', 'Velociraptor had feathers and was about the size of a turkey.'),
       T('lancebank-hank', 'Rancher', 'Hank', 'hiker', 'I herd duckbills for a living. Yee-haw, battle!', 'Round me up and call me beaten.', 'Git along now!', 'Maiasaura means "good mother lizard". It was found beside nests full of babies.'),
       T('lancebank-vi', 'Botanist', 'Vi', 'assistant', 'Careful of the flowers! Oh, you want a battle? Lovely.', 'You have grown on me.', 'Nipped in the bud.', 'Triceratops had a beak like a parrot at the front, and hundreds of teeth packed at the back for slicing plants.'),
-      T('lancebank-rory', 'Kid', 'Rory', 'kid', 'RAWR! I am a dinosaur!', 'rawr...', 'RAWR means I win!', 'Pachycephalosaurus had a dome of solid bone on its head, about 25 centimetres thick.', true),
+      T('lancebank-rory', 'Kid', 'Rory', 'kid', 'RAWR! I am a dinosaur!', 'Rawr. A very small rawr.', 'RAWR means I win!', 'Pachycephalosaurus had a dome of solid bone on its head, about 25 centimetres thick.', true),
     ],
     locals: [
       { name: 'Hiker', sprite: 'hiker', line: 'Healed wounds on Triceratops frills show they really did lock horns with each other.' },
@@ -178,7 +178,7 @@ export const CAST: Record<string, TrailCast> = {
     medic: { name: 'Hazel', line: 'Shh, the little ones are napping. Come, I will tend your team quietly.' },
     trainers: [
       T('oilshale-ida', 'Student', 'Ida', 'student', 'My thesis is on early mammals. My team is my research!', 'Peer review: you win.', 'Published!', 'The first horses were about the size of a fox, and they walked on several toes instead of one hoof.'),
-      T('oilshale-wade', 'Angler', 'Wade', 'hiker', 'Giant sharks in the sea, and whales too. Let\'s go!', 'The one that got away...', 'Reeled in!', 'Basilosaurus means "king lizard", but it was a whale. It still had tiny back legs.'),
+      T('oilshale-wade', 'Angler', 'Wade', 'hiker', 'Giant sharks in the sea, and whales too. Let\'s go!', 'That is the one that got away.', 'Reeled in!', 'Basilosaurus means "king lizard", but it was a whale. It still had tiny back legs.'),
       T('oilshale-bao', 'Snake Keeper', 'Bao', 'hunter', 'My favourite animal is thirteen metres of snake. Battle?', 'Squeezed out.', 'All wrapped up!', 'Titanoboa was about 13 metres long and weighed more than a tonne. It lived about 60 million years ago.'),
       T('oilshale-fern', 'Kid', 'Fern', 'kid', 'My tooth fell out! A Megalodon tooth is way bigger. Battle!', 'I want my tooth back.', 'Chomp!', 'A Megalodon tooth can be as big as a grown-up\'s hand.', true),
     ],
@@ -189,7 +189,7 @@ export const CAST: Record<string, TrailCast> = {
     hints: ['The lake is too still. Even the Rift seems to be holding its breath.', 'Warden Moss says: quiet patience wins in the end.', 'Trial Gate ahead. Unbeaten trail trainers keep it shut.'],
   },
   'isle-mammoth': {
-    arrival: [['Captain Ode', 'Mammoth Steppe. The Ice Age. Button your coat! Out there walk the woolly giants.'], ['Captain Ode', 'This is the last island, ranger. Two halls. Sigrid keeps the first. The second... has had no Warden for years.']],
+    arrival: [['Captain Ode', 'Mammoth Steppe. The Ice Age. Button your coat! Out there walk the woolly giants.'], ['Captain Ode', 'This is the last island, ranger. Two halls. Sigrid keeps the first. The second has had no Warden for years.']],
     sign: 'MAMMOTH STEPPE. Pleistocene Epoch, the Ice Age, about 20,000 years ago. Woolly giants roam the cold grassland.',
     ranger: { name: 'Nanuq', line: 'Brr! Mammoth Steppe camp. Warm up by the fire and let me tend your team.' }, outfitter: 'Yuki',
     medic: { name: 'Ember', line: 'Come in out of the wind. Hot soup, and a look at your team.' },
@@ -242,7 +242,7 @@ export const WARDENS: Record<number, WardenText> = {
     fact: 'My favourite true thing: Tiktaalik was a fish with a neck, lungs and strong front fins. It could prop itself up, like doing a push-up.',
     win: 'Back in the water with you! Try again.', after: 'First steps are always wobbly. Take them anyway.' },
   4: { sprite: 'outfitter', reward: ['reviving-root', 2],
-    pre: ['Mind the soot. I am Ember, Warden of the coal forests.', 'Everything here grows big because it takes a deep breath first. Trees. Bugs. Me.', 'Deep breath, ranger. And... go!'],
+    pre: ['Mind the soot. I am Ember, Warden of the coal forests.', 'Everything here grows big because it takes a deep breath first. Trees. Bugs. Me.', 'Deep breath, ranger. And go!'],
     lose: ['Phew! You burned brighter.', 'The {seal} is yours. Hear that? The mire has gone quiet.'],
     fact: 'A true thing for your journal: the coal people burn is made from swamp forests like this one, pressed under the ground for about 300 million years.',
     win: 'Out of puff? Catch your breath and come back.', after: 'Take a deep breath before every big thing. It works for bugs.' },
@@ -252,7 +252,7 @@ export const WARDENS: Record<number, WardenText> = {
     fact: 'Know this: at the end of the Permian, most kinds of living things died out. It is called the Great Dying. The few that lived on gave rise to everything after. You included.',
     win: 'You wilted. Drink, rest, return.', after: 'When it gets hard, be a Lystrosaurus. Keep going.' },
   6: { sprite: 'student', reward: ['copal-capsule', 3],
-    pre: ['You made it! I am Dawn, Warden of the first dinosaurs. I ran three laps while I waited.', 'My layer is all about new starts. Small, quick, and ready to change!', 'On your marks... battle!'],
+    pre: ['You made it! I am Dawn, Warden of the first dinosaurs. I ran three laps while I waited.', 'My layer is all about new starts. Small, quick, and ready to change!', 'On your marks. Get set. Battle!'],
     lose: ['Whew! You were quicker to change than I was.', 'The {seal}! Look, the sand has stopped sliding about. Six layers steady. That is half the Rift!'],
     fact: 'True thing, quick: the first dinosaurs were small. In the Triassic the top hunters were cousins of crocodiles, not dinosaurs.',
     win: 'False start! Go again when you are ready.', after: 'New starts are the best. I should know. I am named after one.' },

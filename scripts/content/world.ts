@@ -136,7 +136,7 @@ export function buildWorld({ creatures, enc, trainers, dialogue, errors, facts }
     'ending': [say('The twelve Seals ring like bells. Out over the water the shimmer goes still.'), say('The Rift is mended.'),
       say('Mended does not mean closed, {player}. The islands stay. Every creature stays safe in its own time, and nothing will stray again.', 'Prof. Calder'),
       say('I missed it?! I ran the whole pass!', R), say('You missed nothing, Reza. This hall needs a Warden, and I am ready to go back to my books.', 'Prof. Calder'),
-      say('You raced a champion across all of time and never once gave up. Will you keep the Ice Age steady?', 'Prof. Calder'), say('Me? A Warden? ... Yes. YES!', R),
+      say('You raced a champion across all of time and never once gave up. Will you keep the Ice Age steady?', 'Prof. Calder'), say('Me? A Warden? Yes. YES!', R),
       say('And you, {player}. Rift Keeper is a new job: you look after all twelve layers now. You could start by filling that Field Journal.', 'Prof. Calder'), { setFlag: 'rift-mended' }],
     'gate-coast': [say('This gate leads to the Sundance Coast and the Grand Trial.')],
     'dock-ranger': [say('Long walk back to town, isn\'t it? I keep a kit by the dock. Let me see your team.', 'Ranger Tove'), { heal: true }, say('All rested. Safe crossing!', 'Ranger Tove')],
