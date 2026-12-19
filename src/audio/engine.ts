@@ -50,6 +50,9 @@ const STRUCK: Partial<Record<Timbre, { parts: Part[]; a: number; oct: number; lv
   musicbox: { parts: [[1, 1, 0.42], [3, 0.22, 0.14], [5.9, 0.1, 0.07]], a: 0.002, oct: 12, lvl: 0.2, rev: 0.4, dly: 0.25 },
 };
 
+/** Loudness trim per sound effect, set from measurements (scratch loudness check): each effect peaks at or just under the
+ *  level of the music, so nothing jumps out. The player asked not to be "bombarded by random loud sounds". */
+const SFX_TRIM: Record<string, number> = { hit: 0.42, super: 0.4, bump: 0.4, faint: 0.5, door: 0.5, gate: 0.36, ferry: 0.6, seal: 0.65, levelup: 0.8, save: 0.75, wobble: 0.8, encounter: 0.8, caught: 0.85, splash: 0.9, confirm: 0.9 };
 export class Engine {
   ctx: BaseAudioContext | null = null; noiseBuf!: AudioBuffer; wob: GainNode[] = []; live = 0; resyncs = 0;
   /** How far ahead (seconds) notes are scheduled. Raised while the page is hidden, where timers fire about once a second. */
@@ -74,7 +77,7 @@ export class Engine {
     const clip = ctx.createWaveShaper(); const cv = new Float32Array(2049); for (let i = 0; i < 2049; i++) { const x = (i / 1024) - 1, a = Math.abs(x); cv[i] = Math.sign(x) * (a < 0.75 ? a : 0.75 + 0.22 * Math.tanh((a - 0.75) / 0.22)); } clip.curve = cv;
     if (this.raw) this.master.connect(ctx.destination); else { this.master.connect(lim); lim.connect(clip); clip.connect(ctx.destination); }
     this.musicIn = ctx.createGain(); this.duckG = ctx.createGain(); this.musicVol = ctx.createGain(); this.sfxVol = ctx.createGain();
-    const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -15; comp.knee.value = 10; comp.ratio.value = 3; comp.attack.value = 0.008; comp.release.value = 0.18;
+    const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -26; comp.knee.value = 12; comp.ratio.value = 6; comp.attack.value = 0.003; comp.release.value = 0.22; // firm levelling: no part of a song may jump out (0.4.0)
     if (this.raw) this.musicIn.connect(this.duckG); else { this.musicIn.connect(comp); comp.connect(this.duckG); } this.duckG.connect(this.musicVol); this.musicVol.connect(this.master); this.sfxVol.connect(this.master);
     // white noise for drums and effects
     this.noiseBuf = ctx.createBuffer(1, sr * 2, sr); const d = this.noiseBuf.getChannelData(0), nr = rngFrom(99); for (let i = 0; i < d.length; i++) d[i] = nr() * 2 - 1;
@@ -96,7 +99,7 @@ export class Engine {
   setVolume(music: number, sfx: number) { this.vol = { music, sfx }; this.applyVolume(); }
   private applyVolume() { if (!this.ctx) return; const t = this.ctx.currentTime; this.musicVol.gain.setTargetAtTime(this.vol.music * 0.3, t, 0.04); this.sfxVol.gain.setTargetAtTime(this.vol.sfx * 0.5, t, 0.02); }
   /** Lower the music for a moment (important sound effects call this themselves). */
-  duck(ms: number, depth = 0.3) { if (!this.ctx) return; const t = this.ctx.currentTime, g = this.duckG.gain; g.cancelScheduledValues(t); g.setTargetAtTime(depth, t, 0.04); g.setTargetAtTime(1, t + ms / 1000, 0.22); }
+  duck(ms: number, depth = 0.3) { if (!this.ctx) return; depth = 1 - (1 - depth) * 0.35; /* a slight dip only: the music should not lurch when an effect plays */ const t = this.ctx.currentTime, g = this.duckG.gain; g.cancelScheduledValues(t); g.setTargetAtTime(depth, t, 0.04); g.setTargetAtTime(1, t + ms / 1000, 0.22); }
   stats() { let voices = 0; for (const b of this.buses) voices += b.voices.size; return { voices: voices + (this.sfxBus?.voices.size ?? 0), nodes: this.live, buses: this.buses.length, resyncs: this.resyncs, song: this.cur ? { id: this.cur.id, pass: this.cur.pass, bar: this.cur.bar, sec: this.cur.bars[this.cur.bar]?.sec, done: this.cur.done } : null }; }
 
   // ------------------------------------------------------------------------------------------ buses and song switching
@@ -193,15 +196,15 @@ export class Engine {
   private pumpAt(b: Bus, t: number, depth: number) { const g = b.pump.gain; g.setTargetAtTime(depth, t, 0.006); g.setTargetAtTime(1, t + 0.05, Math.min(0.2, b.sx * 1.1)); }
   private kick(b: Bus, t: number, vel: number, ph: boolean) {
     const v = new V(this, b), g = v.gain();
-    if (ph) { const dr = v.gain(0.55), cl = v.gain(0.5); g.connect(dr); dr.connect(b.drive); g.connect(cl); cl.connect(b.in); const o = v.osc('sine', 175, t, t + 0.5, g, 0, false); o.frequency.setValueAtTime(175, t); o.frequency.exponentialRampToValueAtTime(47, t + 0.07); hit(g.gain, t, 0.002, 0.95 * vel, 0.07);
-      const c = v.gain(), hp = v.filt('highpass', 2800); hp.connect(c); c.connect(b.in); v.noise(t, t + 0.05, hp); hit(c.gain, t, 0.001, 0.16 * vel, 0.006); this.pumpAt(b, t, 0.6); }
-    else { g.connect(b.in); const o = v.osc('sine', 118, t, t + 0.5, g, 0, false); o.frequency.setValueAtTime(118, t); o.frequency.exponentialRampToValueAtTime(49, t + 0.09); hit(g.gain, t, 0.004, 0.8 * vel, 0.085); this.pumpAt(b, t, 1 - 0.5 * vel); }
+    if (ph) { const dr = v.gain(0.55), cl = v.gain(0.5); g.connect(dr); dr.connect(b.drive); g.connect(cl); cl.connect(b.in); const o = v.osc('sine', 175, t, t + 0.5, g, 0, false); o.frequency.setValueAtTime(175, t); o.frequency.exponentialRampToValueAtTime(47, t + 0.07); hit(g.gain, t, 0.004, 0.6 * vel, 0.08);
+      const c = v.gain(), hp = v.filt('highpass', 2800); hp.connect(c); c.connect(b.in); v.noise(t, t + 0.05, hp); hit(c.gain, t, 0.001, 0.05 * vel, 0.006); this.pumpAt(b, t, 0.88); }
+    else { g.connect(b.in); const o = v.osc('sine', 118, t, t + 0.5, g, 0, false); o.frequency.setValueAtTime(118, t); o.frequency.exponentialRampToValueAtTime(49, t + 0.09); hit(g.gain, t, 0.006, 0.55 * vel, 0.085); this.pumpAt(b, t, 1 - 0.15 * vel); }
     v.go();
   }
   private snare(b: Bus, t: number, vel: number, ph: boolean) {
     const v = new V(this, b), g = v.gain(), f = v.filt(ph ? 'highpass' : 'bandpass', ph ? 1400 : 1850, 0.8), g2 = v.gain(); f.connect(g); g.connect(b.in); g.connect(b.rev); g2.connect(b.in);
-    v.noise(t, t + 0.4, f); hit(g.gain, t, 0.002, (ph ? 0.42 : 0.38) * vel, ph ? 0.045 : 0.065);
-    v.osc('triangle', ph ? 225 : 188, t, t + 0.25, g2, 0, false); hit(g2.gain, t, 0.002, 0.16 * vel, 0.03); v.go();
+    v.noise(t, t + 0.4, f); hit(g.gain, t, 0.003, (ph ? 0.24 : 0.22) * vel, ph ? 0.045 : 0.065);
+    v.osc('triangle', ph ? 225 : 188, t, t + 0.25, g2, 0, false); hit(g2.gain, t, 0.002, 0.11 * vel, 0.03); v.go();
   }
   private rim(b: Bus, t: number, vel: number) {
     const v = new V(this, b), g = v.gain(), g2 = v.gain(), f = v.filt('bandpass', 2900, 1.5); g.connect(b.in); g.connect(b.rev); f.connect(g2); g2.connect(b.in);
@@ -209,20 +212,20 @@ export class Engine {
   }
   private clap(b: Bus, t: number, vel: number) {
     const v = new V(this, b), g = v.gain(), f = v.filt('bandpass', 1250, 1.1), w = v.gain(0.5); f.connect(g); g.connect(b.in); g.connect(w); w.connect(b.rev); v.noise(t, t + 0.9, f);
-    const p = g.gain, pk = 0.85 * vel; p.setValueAtTime(0, t); for (let k = 0; k < 3; k++) { p.setValueAtTime(pk * 0.7, t + k * 0.011); p.setTargetAtTime(0, t + k * 0.011 + 0.001, 0.004); } p.setValueAtTime(pk, t + 0.033); p.setTargetAtTime(0, t + 0.034, 0.085); v.go();
+    const p = g.gain, pk = 0.36 * vel; p.setValueAtTime(0, t); for (let k = 0; k < 3; k++) { p.setValueAtTime(pk * 0.7, t + k * 0.011); p.setTargetAtTime(0, t + k * 0.011 + 0.001, 0.004); } p.setValueAtTime(pk, t + 0.033); p.setTargetAtTime(0, t + 0.034, 0.085); v.go();
   }
   private shaker(b: Bus, t: number, vel: number) { const v = new V(this, b), g = v.gain(), f = v.filt('bandpass', 6200, 1.4); f.connect(g); g.connect(v.pan(-0.25, b.in)); v.noise(t, t + 0.3, f); hit(g.gain, t, 0.014, 0.16 * vel, 0.028); v.go(); }
   private hat(b: Bus, t: number, vel: number, open: boolean, ph: boolean, n: number, span: number) {
     const v = new V(this, b), g = v.gain(), f = v.filt('highpass', ph ? 7600 : 5200); f.connect(g); g.connect(v.pan(ph ? 0.15 : 0.22, b.in));
-    const lvl = (ph ? 0.34 : 0.3) * vel, tau = open ? (ph ? 0.09 : 0.11) : ph ? 0.014 : 0.02, p = g.gain; p.setValueAtTime(0, t);
+    const lvl = (ph ? 0.2 : 0.2) * vel, tau = open ? (ph ? 0.09 : 0.11) : ph ? 0.014 : 0.02, p = g.gain; p.setValueAtTime(0, t);
     for (let k = 0; k < n; k++) { const tk = t + (span / n) * k; p.setValueAtTime(lvl * (n > 1 ? 0.55 + 0.45 * (k + 1) / n : 1), tk); p.setTargetAtTime(0, tk + 0.001, n > 1 ? Math.min(tau, span / n / 3) : tau); }
     v.noise(t, t + span + tau * 7 + 0.02, f); v.go();
   }
   private fx(b: Bus, type: 'crash' | 'riser' | 'boom' | 'swell', t: number, dur: number) {
     const v = new V(this, b), g = v.gain();
-    if (type === 'crash') { const f = v.filt('highpass', 5200); f.connect(g); g.connect(b.in); g.connect(b.rev); v.noise(t, t + 3.2, f); hit(g.gain, t, 0.002, 0.2, 0.4); }
-    else if (type === 'boom') { g.connect(b.drive); const o = v.osc('sine', 92, t, t + 3, g, 0, false); o.frequency.setValueAtTime(92, t); o.frequency.exponentialRampToValueAtTime(31, t + 0.6); hit(g.gain, t, 0.004, 0.5, 0.3); }
-    else if (type === 'riser') { const f = v.filt('bandpass', 400, 2.2); f.connect(g); g.connect(b.in); g.connect(b.rev); f.frequency.setValueAtTime(400, t); f.frequency.exponentialRampToValueAtTime(7000, t + dur); v.noise(t, t + dur + 0.3, f); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.26, t + dur); g.gain.setTargetAtTime(0, t + dur, 0.02); }
+    if (type === 'crash') { const f = v.filt('highpass', 5200); f.connect(g); g.connect(b.in); g.connect(b.rev); v.noise(t, t + 3.2, f); hit(g.gain, t, 0.02, 0.07, 0.4); }
+    else if (type === 'boom') { g.connect(b.drive); const o = v.osc('sine', 92, t, t + 3, g, 0, false); o.frequency.setValueAtTime(92, t); o.frequency.exponentialRampToValueAtTime(31, t + 0.6); hit(g.gain, t, 0.01, 0.2, 0.3); }
+    else if (type === 'riser') { const f = v.filt('bandpass', 400, 2.2); f.connect(g); g.connect(b.in); g.connect(b.rev); f.frequency.setValueAtTime(400, t); f.frequency.exponentialRampToValueAtTime(7000, t + dur); v.noise(t, t + dur + 0.3, f); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.09, t + dur); g.gain.setTargetAtTime(0, t + dur, 0.02); }
     else { const f = v.filt('highpass', 4200); f.connect(g); g.connect(b.in); v.noise(t, t + dur + 0.3, f); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.012, t + dur); g.gain.setTargetAtTime(0, t + dur, 0.03); }
     v.go();
   }
@@ -312,11 +315,14 @@ export class Engine {
   /** Names used by the game: select confirm back bump hit super weak faint throw wobble caught levelup heal door encounter status statup statdown rustle splash save seal gate ferry. */
   sfx(name: string) {
     if (!this.ctx) return; const b = this.sfxBus, t = this.ctx.currentTime + 0.012;
-    const tone = (type: OscillatorType, f0: number, f1: number, at: number, dur: number, vol: number, a = 0.004) => { const v = new V(this, b), g = v.gain(); g.connect(b.in); const o = v.osc(type, f0, at, at + dur + 0.25, g, 0, false); if (f1 !== f0) { o.frequency.setValueAtTime(f0, at); o.frequency.exponentialRampToValueAtTime(f1, at + dur); } g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(vol, at + a); g.gain.setTargetAtTime(0, at + Math.max(a, dur * 0.45), dur * 0.22); v.go(); };
-    const nz = (type: BiquadFilterType, f0: number, f1: number, q: number, at: number, dur: number, vol: number, a = 0.003) => { const v = new V(this, b), g = v.gain(), f = v.filt(type, f0, q); f.connect(g); g.connect(b.in); if (f1 !== f0) { f.frequency.setValueAtTime(f0, at); f.frequency.exponentialRampToValueAtTime(f1, at + dur); } v.noise(at, at + dur + 0.25, f); g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(vol, at + a); g.gain.setTargetAtTime(0, at + Math.max(a, dur * 0.4), dur * 0.22); v.go(); };
-    const chime = (m: number, at: number, vol: number, tau = 0.14, echo = 0.3) => { const v = new V(this, b), g = v.gain(1), w = v.gain(echo); g.connect(b.in); g.connect(w); w.connect(b.dly); const f = mtof(m); let end = at; for (const [r, a, k] of [[1, 1, 1], [2, 0.28, 0.6], [3.01, 0.12, 0.35]]) { const pg = v.gain(); pg.connect(g); const e = hit(pg.gain, at, 0.004, vol * a, tau * k); v.osc('sine', f * r, at, e, pg, 0, false); end = Math.max(end, e); } v.go(); };
+    const k = SFX_TRIM[name] ?? 1;
+    const tone = (type: OscillatorType, f0: number, f1: number, at: number, dur: number, vol: number, a = 0.004) => { vol *= k; a = Math.max(a, 0.006); const v = new V(this, b), g = v.gain(); g.connect(b.in); const o = v.osc(type, f0, at, at + dur + 0.25, g, 0, false); if (f1 !== f0) { o.frequency.setValueAtTime(f0, at); o.frequency.exponentialRampToValueAtTime(f1, at + dur); } g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(vol, at + a); g.gain.setTargetAtTime(0, at + Math.max(a, dur * 0.45), dur * 0.22); v.go(); };
+    const nz = (type: BiquadFilterType, f0: number, f1: number, q: number, at: number, dur: number, vol: number, a = 0.003) => { vol *= k * 0.7; a = Math.max(a, 0.008); const v = new V(this, b), g = v.gain(), f = v.filt(type, f0, q); f.connect(g); g.connect(b.in); if (f1 !== f0) { f.frequency.setValueAtTime(f0, at); f.frequency.exponentialRampToValueAtTime(f1, at + dur); } v.noise(at, at + dur + 0.25, f); g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(vol, at + a); g.gain.setTargetAtTime(0, at + Math.max(a, dur * 0.4), dur * 0.22); v.go(); };
+    const chime = (m: number, at: number, vol: number, tau = 0.14, echo = 0.3) => { vol *= k; const v = new V(this, b), g = v.gain(1), w = v.gain(echo); g.connect(b.in); g.connect(w); w.connect(b.dly); const f = mtof(m); let end = at; for (const [r, a, k] of [[1, 1, 1], [2, 0.28, 0.6], [3.01, 0.12, 0.35]]) { const pg = v.gain(); pg.connect(g); const e = hit(pg.gain, at, 0.004, vol * a, tau * k); v.osc('sine', f * r, at, e, pg, 0, false); end = Math.max(end, e); } v.go(); };
     const run = (ms: number[], step: number, vol: number, tau?: number, at = t) => ms.forEach((m, i) => chime(m, at + i * step, vol, tau));
     switch (name) {
+      case 'cast': nz('bandpass', 900, 2600, 1.6, t, 0.22, 0.1, 0.08); chime(79, t + 0.05, 0.08, 0.1); break;
+      case 'shimmer': run([84, 88, 91], 0.06, 0.07, 0.16); break;
       case 'select': tone('sine', 1250, 1120, t, 0.04, 0.26); break;
       case 'confirm': chime(76, t, 0.17, 0.07); chime(81, t + 0.065, 0.19, 0.13); break;
       case 'back': chime(76, t, 0.15, 0.07); chime(69, t + 0.065, 0.16, 0.11); break;
@@ -341,12 +347,12 @@ export class Engine {
       case 'seal': run([74, 81, 86], 0.08, 0.17, 0.14); for (const m of [86, 90, 93]) chime(m, t + 0.28, 0.12, 0.55, 0.6); nz('highpass', 7000, 9000, 0.7, t + 0.28, 0.5, 0.03, 0.02); this.duck(1500, 0.35); break;
       case 'gate': { // stone grinding on stone, then the thud as it stops
         const v = new V(this, b), g = v.gain(), am = v.gain(1), f = v.filt('lowpass', 230, 1.2), lg = v.gain(0.45); f.connect(am); am.connect(g); g.connect(b.in); lg.connect(am.gain); v.osc('sawtooth', 17, t, t + 1.5, lg, 0, false);
-        f.frequency.setValueAtTime(260, t); f.frequency.linearRampToValueAtTime(150, t + 1); v.noise(t, t + 1.5, f); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.5, t + 0.12); g.gain.setValueAtTime(0.5, t + 0.9); g.gain.setTargetAtTime(0, t + 0.95, 0.05); v.go();
+        f.frequency.setValueAtTime(260, t); f.frequency.linearRampToValueAtTime(150, t + 1); v.noise(t, t + 1.5, f); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.5 * k, t + 0.12); g.gain.setValueAtTime(0.5 * k, t + 0.9); g.gain.setTargetAtTime(0, t + 0.95, 0.05); v.go();
         [0.15, 0.42, 0.61, 0.8].forEach((d, i) => nz('bandpass', 1500 + i * 260, 900, 2, t + d, 0.03, 0.07)); tone('sine', 78, 44, t + 1, 0.3, 0.45, 0.004); nz('lowpass', 500, 180, 0.7, t + 1, 0.12, 0.25); this.duck(1300, 0.5); break;
       }
       case 'ferry': { // boat horn: two low reeds a fifth apart, swelling in and fading
         const v = new V(this, b), g = v.gain(), lp = v.filt('lowpass', 520, 1.4); lp.connect(g); g.connect(b.in); for (const [f, d] of [[87.3, -5], [87.3, 6], [130.8, 3]]) v.osc('sawtooth', f, t, t + 1.9, lp, d, false);
-        lp.frequency.setValueAtTime(320, t); lp.frequency.linearRampToValueAtTime(620, t + 0.25); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.2, t + 0.14); g.gain.setValueAtTime(0.2, t + 1.05); g.gain.setTargetAtTime(0, t + 1.05, 0.11); v.go(); this.duck(1500, 0.45); break;
+        lp.frequency.setValueAtTime(320, t); lp.frequency.linearRampToValueAtTime(620, t + 0.25); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.2 * k, t + 0.14); g.gain.setValueAtTime(0.2 * k, t + 1.05); g.gain.setTargetAtTime(0, t + 1.05, 0.11); v.go(); this.duck(1500, 0.45); break;
       }
     }
   }

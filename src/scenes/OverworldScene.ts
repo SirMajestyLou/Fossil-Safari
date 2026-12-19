@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { Input } from '../input';
 import { Audio } from '../audio/tracker';
 import { C } from '../core/content';
+import { ensureFx } from './battleFx';
 import { G, saveGame, healParty, giveItem, markSeen, spawn, addCreature, awardSeal } from '../state';
 import { weighted, randInt } from '../core/rng';
 import { DialogBox, pump, runMenu, label, setLabel, tablet, W, H, applyCamera, View, INK, AMBER, primary } from '../ui/ui';
@@ -17,7 +18,7 @@ type Props = Record<string, any>;
 interface TileInfo { px: number; margin: number; spacing: number; cols: number; names: Record<number, string>; family: Record<string, string>; order: string[]; edge: Record<string, number>; pool?: Record<string, number>; cover: Record<string, number>; sway: Record<string, number>; fringe: Record<string, [number, number]>; glint: number; fleck: Record<string, number>; alpha: string[]; base: string[] }
 interface Npc { name: string; x: number; y: number; dir: Dir; sprite?: Phaser.GameObjects.Sprite; props: Props; kind: string; home?: { x: number; y: number }; nextWander?: number; walking?: boolean }
 const propsOf = (o: { properties?: { name: string; value: any }[] }): Props => Object.fromEntries((o.properties ?? []).map(p => [p.name, p.value]));
-const STARTER_COUNTER: Record<string, string> = { allosaurus: 'brachiosaurus', stegosaurus: 'allosaurus', brachiosaurus: 'stegosaurus' };
+const STARTER_COUNTER: Record<string, string> = { allosaurus: 'mammuthus', stegosaurus: 'allosaurus', mammuthus: 'stegosaurus' };
 export interface BattleRequest { wild: boolean; foe: Creature[]; trainerId?: string; trainerName?: string; bg: string; canLose?: boolean; /** Battle song id; BattleScene picks the usual one when omitted. */ music?: string }
 /** A song id if the music set has it, otherwise a fallback that always exists. */
 const song = (id: string, fallback: string) => (SONGS[id] ? id : fallback);
@@ -65,6 +66,7 @@ export class OverworldScene extends Phaser.Scene {
     this.mapProps = Object.fromEntries(((map.properties as any[]) ?? []).map(p => [p.name, p.value]));
     const K = 16 / TI.px, ground = map.createLayer('ground', ts, 0, 0)!.setDepth(0).setScale(K), decor = map.createLayer('decor', ts, 0, 0)!.setDepth(1).setScale(K), above = map.createLayer('above', ts, 0, 0)!.setDepth(90).setScale(K);
     this.layers.push(ground, decor, above); this.dressGround(map, ts, ground as Phaser.Tilemaps.TilemapLayer, K);
+    this.ambience();
     const cl = map.getLayer('collision')!; this.coll = cl.data.map(row => row.map(t => (t.index > 0 ? 1 : 0)));
     const obj = (n: string) => map.getObjectLayer(n)?.objects ?? [];
     this.zones = obj('encounters').map(o => ({ zone: propsOf(o).zone, x: o.x! / 16, y: o.y! / 16, w: o.width! / 16, h: o.height! / 16 }));
@@ -176,6 +178,26 @@ export class OverworldScene extends Phaser.Scene {
   // ---------------- ground dressing, tall grass and shallows (rendering only) ----------------
   private covers: Phaser.GameObjects.Image[] = []; private wetGids = new Set<number>(); private tallGids = new Set<number>();
   /** Tile names, ground families and effect frames, written beside the tileset by `npm run art`. */
+  /** Outdoor air: slow cloud shadows everywhere, and drifting bits that suit the island (snow, dust, spores, leaves, sea sparkle).
+   *  Drawn in screen space above the tree crowns and below every panel; all of it is removed with the map. */
+  private ambience() {
+    if (this.mapProps.indoor) return; ensureFx(this);
+    for (let i = 0; i < 2; i++) { const c = this.add.ellipse(-90, 30 + i * 70, 150 + i * 40, 46 + i * 10, 0x10202a, 0.07).setScrollFactor(0).setDepth(94); this.layers.push(c);
+      this.tweens.add({ targets: c, x: W + 110, duration: 52000 + i * 17000, delay: i * 9000, repeat: -1 }); }
+    const kind: Record<string, [string, number, number, number, number, number]> = { // shape, tint, count, fall speed, sideways drift, alpha
+      mammoth: ['dot', 0xffffff, 26, 26, -10, 0.85], redbed: ['dot', 0xe8c090, 12, 4, 34, 0.5], dunewater: ['dot', 0xf0deb0, 12, 4, 30, 0.5], coalmire: ['puff', 0xd8f0a0, 10, -6, 6, 0.55],
+      lancebank: ['leaf', 0xb8d86a, 9, 14, 16, 0.8], oilshale: ['leaf', 0x8fc86a, 9, 12, 14, 0.8], ferns: ['leaf', 0x9fd070, 6, 12, 14, 0.7], coast: ['spark', 0xffffff, 7, 0, 0, 0.7], cambria: ['spark', 0xffffff, 8, 0, 0, 0.7], devonia: ['spark', 0xffffff, 8, 0, 0, 0.7] };
+    const k = kind[this.mapProps.battleBg as string]; if (!k) return; const [shape, tint, n, fall, drift, alpha] = k;
+    for (let i = 0; i < n; i++) {
+      const s = this.add.image(0, 0, 'fx-' + shape).setScrollFactor(0).setDepth(95).setTint(tint).setScale(shape === 'dot' ? 0.07 + (i % 3) * 0.025 : 0.14).setAlpha(0); this.layers.push(s);
+      if (shape === 'spark') { // a glint that blinks on and off in place
+        const blink = () => { if (!s.active) return; s.setPosition(Math.random() * W, Math.random() * 150); this.tweens.add({ targets: s, alpha: { from: 0, to: alpha }, duration: 500, yoyo: true, delay: Math.random() * 3000, onComplete: blink }); }; blink(); continue; }
+      const run = () => { if (!s.active) return; const life = 5000 + Math.random() * 5000, x0 = Math.random() * (W + 60) - 30, y0 = fall > 2 ? -8 : Math.random() * 160, t = life / 1000; s.setPosition(x0, y0).setAlpha(alpha).setRotation(Math.random() * 6);
+        this.tweens.add({ targets: s, x: x0 + drift * t + Math.sin(i) * 8, y: y0 + fall * t, rotation: s.rotation + (shape === 'leaf' ? 4 : 0), duration: life, onComplete: run });
+        if (fall <= 2) this.tweens.add({ targets: s, alpha: 0, duration: 900, delay: life - 900 }); };
+      this.time.delayedCall(i * 350, run);
+    }
+  }
   private tileInfo(): TileInfo { return this.cache.json.get('tileinfo') as TileInfo; }
   private groundTile(x: number, y: number) { const t = (this.layers[0] as Phaser.Tilemaps.TilemapLayer).getTileAt(x, y); return t && (this.tallGids.has(t.index) || this.wetGids.has(t.index)) ? t : null; }
   /** Dress the ground so it never looks like a checkerboard: where two kinds of ground meet, the higher one (thicket over grass over sand over path over water...)
@@ -386,14 +408,14 @@ export class OverworldScene extends Phaser.Scene {
     objs.push(label(this, W / 2, 8, 'Choose your partner', { size: 10, weight: 900, align: 'center', depth: 352 }));
     const imgs = ids.map((id, i) => { const im = this.add.image(42 + i * 74, 67, ...crTex(id, 0)).setScrollFactor(0).setDepth(351).setOrigin(0.5, 1).setScale(CR_STARTER.off); objs.push(im); return im; });
     const info = label(this, W / 2, 69, '', { size: 8, align: 'center', w: 216, lines: 1, depth: 352 }); objs.push(info);
-    const desc = (i: number) => { const d = C.creatures[ids[i]]; setLabel(info, `${d.genus}: ${d.types.join(' / ')} type. ${d.diet}.`); imgs.forEach((im, j) => { im.setAlpha(j === i ? 1 : 0.5); im.setScale(j === i ? CR_STARTER.on : CR_STARTER.off); }); };
+    const desc = (i: number) => { const d = C.creatures[ids[i]]; setLabel(info, `${d.commonName}: ${d.types.join(' / ')} type. ${d.diet}.`); imgs.forEach((im, j) => { im.setAlpha(j === i ? 1 : 0.5); im.setScale(j === i ? CR_STARTER.on : CR_STARTER.off); }); };
     desc(0); this.dlg.hide();
     let pick: string | null = null;
     while (!pick) {
-      const v = await runMenu(this, ids.map(id => ({ label: C.creatures[id].genus, value: id })), { x: 6, y: 87, w: 228, cols: 3, cancel: false, depth: 360, onMove: desc, grid: true });
+      const v = await runMenu(this, ids.map(id => ({ label: C.creatures[id].commonName, value: id })), { x: 6, y: 87, w: 228, cols: 3, cancel: false, depth: 360, onMove: desc, grid: true });
       if (!v) continue;
-      await this.dlg.say(`${C.creatures[v].fact}`, C.creatures[v].genus, true);
-      info.setVisible(false); const ok = await runMenu(this, [{ label: `Take ${C.creatures[v].genus}`, value: true }, { label: 'Look again', value: false }], { x: 120, y: 72, w: 116, depth: 370 }); info.setVisible(true); this.dlg.hide();
+      await this.dlg.say(`${C.creatures[v].fact}`, C.creatures[v].commonName, true);
+      info.setVisible(false); const ok = await runMenu(this, [{ label: `Take ${C.creatures[v].commonName}`, value: true }, { label: 'Look again', value: false }], { x: 120, y: 72, w: 116, depth: 370 }); info.setVisible(true); this.dlg.hide();
       if (ok) pick = v;
     }
     objs.forEach(o => o.destroy());
@@ -412,6 +434,12 @@ export class OverworldScene extends Phaser.Scene {
   private async wildEncounter(zoneId: string) {
     const zone = C.zones[zoneId]; const e = weighted(G.rng, zone.entries); const foe = spawn(e.species, randInt(G.rng, e.minLevel, e.maxLevel));
     const r = await this.startBattle({ wild: true, foe: [foe], bg: zone.bg ?? (zoneId.includes('marsh') ? 'battle-marsh' : (this.mapProps.battleBg ? 'battle-' + this.mapProps.battleBg : 'battle-ferns')) });
+    if (r === 'win') { // small finds keep wild battles worth having: a little funding every time, and now and then something left behind
+      const funds = 6 + foe.level * 3; G.s.money += funds; let msg = `You logged the sighting: ${funds}g of research funds.`;
+      if (G.rng() < 0.28) { const tier = Math.min(3, Math.floor(foe.level / 14)), item = G.rng() < 0.5 ? ['amber-capsule', 'resin-capsule', 'copal-capsule', 'deep-amber-capsule'][tier] : ['fern-poultice', 'cycad-salve', 'horsetail-tonic', 'ginkgo-draught'][tier];
+        if (C.items[item]) { giveItem(item, 1); msg += ` Searching the spot, you also found a ${C.items[item].name}!`; Audio.sfxPlay('confirm'); } }
+      this.busy = true; await this.dlg.say(msg); this.dlg.hide();
+    }
     if (r === 'lose') await this.blackout(); else this.busy = false;
   }
   private async trainerBattle(n: Npc, fromScript = false, trainerId?: string) {

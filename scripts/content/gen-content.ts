@@ -171,15 +171,16 @@ for (const s of ROSTER) {
 const STORY: [string, number][] = [['marrow', 1], ['cambria', 1], ['devonia', 1], ['coalmire', 1], ['redbed', 1], ['dunewater', 1], ['marrow', 2], ['lancebank', 1], ['lancebank', 2], ['oilshale', 1], ['mammoth', 1], ['mammoth', 2]];
 const creatures: any[] = [];
 // The three partners offered at the Field Station: famous Late Jurassic animals of the Morrison Formation. They open the Journal, grow up on the same
-// schedule, live on the first trail and carry the partner bonus. (Camarasaurus was the third partner until 0.3.0, when the player asked for a more famous animal.)
-const STARTERS = ['allosaurus', 'stegosaurus', 'brachiosaurus'];
+// schedule, live on the first trail and carry the partner bonus. (Camarasaurus, then Brachiosaurus, was the third partner; in 0.4.0 the player asked for the Woolly Mammoth instead. It is an Ice Age animal, far from the Jurassic pair in time: the professor says so when offering it.)
+const STARTERS = ['allosaurus', 'stegosaurus', 'mammuthus'];
 { const all = [...m1, ...built], raw = (c: any) => [c.baseStats.hp, c.baseStats.atk, c.baseStats.def, c.baseStats.ins, c.baseStats.res, c.baseStats.spd];
   for (const c of m1) c.baseStats = balanced(raw(c), false);
   for (const c of all) { c.starter = STARTERS.includes(c.id); }
   for (const id of STARTERS) { const c = all.find(x => x.id === id); if (!c) { errors.push(`starter ${id} is not in the roster`); continue; }
     c.tier = 1; c.growthRate = 'steady'; c.catchRate = 45; c.stages.forEach((st: any, i: number) => (st.minLevel = [1, 12, 30][i])); const f = BAL.starterTotal / Object.values(c.baseStats as Record<string, number>).reduce((x, y) => x + y, 0); for (const k of Object.keys(c.baseStats)) c.baseStats[k] = Math.round(c.baseStats[k] * f); }
   const rank = (c: any) => { const i = STARTERS.indexOf(c.id); return i < 0 ? 9 : i; }; const sorted = [...all].sort((a, b) => rank(a) - rank(b)); m1.length = 0; built.length = 0; built.push(...sorted); }
-for (const [isl, tier] of STORY) for (const c of [...m1, ...built]) if (c.island === isl && c.tier === tier) creatures.push({ ...c, number: creatures.length + 1 });
+for (const c of built) if (c.starter) creatures.push({ ...c, number: creatures.length + 1 }); // the three partners open the Journal, wherever they live
+for (const [isl, tier] of STORY) for (const c of [...m1, ...built]) if (!c.starter && c.island === isl && c.tier === tier) creatures.push({ ...c, number: creatures.length + 1 });
 if (creatures.length !== m1.length + built.length) errors.push('some creatures are on no story step (check island and tier)');
 { const ids = creatures.map(c => c.id); for (const id of ids) if (ids.indexOf(id) !== ids.lastIndexOf(id)) errors.push(`duplicate creature id ${id}`); }
 // every creature must have its own ability, both by name and by what it does

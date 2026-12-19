@@ -73,7 +73,7 @@ export function validateContent(dir: string): Problem[] {
     if (!w) { p('trainers.json', `${f}: no Warden ${wardenId(t.n)}`); continue; }
     if (w.seal !== t.n) p('trainers.json', `${f}: Warden must award Seal ${t.n}`);
     if (!Array.isArray(w.party) || w.party.length < Math.min(3, t.team) || w.party.length > 6) p('trainers.json', `${f}: Warden team size ${w.party?.length}`);
-    else { { const ace = Math.max(...w.party.map((e: any) => e.level)); if (ace > t.level + 3 || ace < t.level - 6) p('trainers.json', `${f}: Warden ace is level ${ace}; it must stay near the trial level ${t.level} (balance allows 6 below to 3 above)`); } for (const e of w.party) if (data.creatures.creatures.find((c: any) => c.id === e.species)?.island !== t.island) p('trainers.json', `${f}: Warden uses ${e.species}, which is not from ${t.island}`); }
+    else { { const ace = Math.max(...w.party.map((e: any) => e.level)); if (ace > t.level + 3 || ace < t.level - 8) p('trainers.json', `${f}: Warden ace is level ${ace}; it must stay near the trial level ${t.level} (balance allows 8 below to 3 above)`); } for (const e of w.party) if (data.creatures.creatures.find((c: any) => c.id === e.species)?.island !== t.island) p('trainers.json', `${f}: Warden uses ${e.species}, which is not from ${t.island}`); }
     for (const k of ['intro', 'lose', 'win', 'after']) if (!data.dialogue.scripts[`${wardenId(t.n)}-${k}`]) p('dialogue.json', `${f}: missing Warden script ${k}`);
     if (!data.dialogue.scripts[`seal-${t.n}`]) p('dialogue.json', `${f}: missing seal-${t.n}`);
     const zones = ['a', 'b', 'c', 'w'].map(k => data.encounters.zones[`${t.trail}-${k}`]);

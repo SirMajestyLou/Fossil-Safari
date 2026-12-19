@@ -215,7 +215,7 @@ export function genTrail(sp: TrailSpec): Built {
   if (sp.extra === 'reza-fire') { const p = nearPath(bandRect(N - 1), xy(gu, bandHi[N - 1] - 2), 'Reza', 2); person('reza', p, { sprite: 'rival', dir: 'down', script: 'reza-fire', hideIfFlag: 'rift-mended' }); const l = { x: p.x + 1, y: p.y }; if (KR[I(l.x, l.y)] === OPEN && !npcAt[I(l.x, l.y)]) { m.set(l.x, l.y, 'lamp', 'decor'); KR[I(l.x, l.y)] = FURN; } }
   const pr = pocketRects.map(p => ({ r: rect(p.u0, p.v0, p.u1, p.v1), door: xy(p.u0 === 2 ? p.u1 + 1 : p.u0 - 1, p.door) }));
   const anyBand = (i: number) => bandRect(Math.max(1, Math.min(N - 1, 1 + ((i * 2) % Math.max(1, N - 1)))));
-  [0, 1].forEach(i => { const P = pr[i]; const p = (P && findSpot(P.r, 1, 1, (x, y) => -dist(x, y, P.door))) ?? nearPath(anyBand(i), xy(Math.floor(U / 2), bandLo[1]), 'a supply cache', 4); post(`cache-${i}`, p, 'crate', { script: `cache-${sp.name}-${i}` }); });
+  [0, 1, 2, 3].forEach(i => { const P = pr[i]; const p = (P && findSpot(P.r, 1, 1, (x, y) => -dist(x, y, P.door))) ?? nearPath(anyBand(i), xy(Math.floor(U / 2), bandLo[1]), 'a supply cache', 4); post(`cache-${i}`, p, 'crate', { script: `cache-${sp.name}-${i}` }); });
   opt.forEach((t, j) => { const P = pr[j % Math.max(1, pr.length)]; const p = (P && findSpot(P.r, 1, 1, (x, y) => Math.abs(dist(x, y, P.door) - 3))) ?? nearPath(anyBand(j + 1), xy(Math.floor(U / 2), bandLo[2 % N]), t.id, 3);
     const d: Dir = P ? (Math.abs(P.door.x - p.x) > Math.abs(P.door.y - p.y) ? (P.door.x > p.x ? 'right' : 'left') : (P.door.y > p.y ? 'down' : 'up')) : 'down'; person(t.id, p, { sprite: t.sprite, dir: d, trainer: t.id, script: `${t.id}-after`, sight: 2 }); });
   // locals, spread along the trail

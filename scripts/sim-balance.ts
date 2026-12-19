@@ -31,7 +31,7 @@ const starters = C.creatureList.filter(c => (c as any).starter).map(c => c.id);
 for (let run = 0; run < RUNS; run++) {
   const r = makeRng(1000 + run * 7919); const party: Creature[] = [createCreature(C, starters[run % starters.length], 5, r)];
   const top = () => Math.max(...party.map(c => c.level)), avg = () => party.reduce((s, c) => s + c.level, 0) / party.length;
-  const rp = ({ allosaurus: 'brachiosaurus', stegosaurus: 'allosaurus', brachiosaurus: 'stegosaurus' } as Record<string, string>)[party[0].species]; const mk = (id: string) => { const tr: any = C.trainers[id]; return tr.party === 'counterStarter' ? [createCreature(C, rp, tr.level ?? 5, r)] : tr.party.map((p: any) => createCreature(C, p.species === '$rival' ? rp : p.species, p.level, r)); };
+  const rp = ({ allosaurus: 'mammuthus', stegosaurus: 'allosaurus', mammuthus: 'stegosaurus' } as Record<string, string>)[party[0].species]; const mk = (id: string) => { const tr: any = C.trainers[id]; return tr.party === 'counterStarter' ? [createCreature(C, rp, tr.level ?? 5, r)] : tr.party.map((p: any) => createCreature(C, p.species === '$rival' ? rp : p.species, p.level, r)); };
   const battle = (key: string, id: string) => { for (let tries = 0; tries < 6; tries++) { heal(party); const foes = mk(id); const res = fight(party, foes, false, r); if (tries === 0) rec(key, res.win, res.turns, res.faints, top(), foes.length); if (res.win) return; } };
   battle('rival-1', 'rival-1');
   for (const t of TRIALS) {

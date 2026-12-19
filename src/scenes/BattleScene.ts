@@ -8,6 +8,7 @@ import { DialogBox, pump, runMenu, tablet, fit, label, setLabel, hpBar, typeBadg
 import { Input } from '../input';
 import { crTex, CR_BASE } from '../world/sprites';
 import type { BattleRequest } from './OverworldScene';
+import { ensureFx, castFx, impactFx } from './battleFx';
 
 const STATUS_TAG: Record<string, [string, number]> = { envenomed: ['VEN', 0x7a3a9a], 'spore-sick': ['SPR', 0xa0607a], chilled: ['CHL', 0x7ac0d8], drowsy: ['DRW', 0x8a8a6a], asleep: ['SLP', 0x6a6a8a] };
 
@@ -15,6 +16,7 @@ export class BattleScene extends Phaser.Scene {
   constructor() { super('Battle'); }
   b!: Battle; req!: BattleRequest & { onEnd: (r: any) => void }; dlg!: DialogBox;
   foeSpr!: Phaser.GameObjects.Image; plSpr!: Phaser.GameObjects.Image; foePanel!: Phaser.GameObjects.Container; plPanel!: Phaser.GameObjects.Container;
+  bg!: Phaser.GameObjects.Image;
   shownHp: Record<Side, number> = { player: 0, foe: 0 }; panelG: Record<Side, Phaser.GameObjects.Graphics> = {} as any; hpText!: Phaser.GameObjects.Text;
 
   create(req: BattleRequest & { onEnd: (r: any) => void }) {
@@ -22,11 +24,11 @@ export class BattleScene extends Phaser.Scene {
     this.b = new Battle(C, { player: G.s.party, foe: req.foe, wild: req.wild, trainerName: req.trainerName, rng: G.rng, bag: G.s.bag });
     Audio.play(req.music ?? (req.wild ? 'battle' : 'trainer'));
     this.add.rectangle(0, 0, W, 160, 0x1c1710).setOrigin(0);
-    this.add.image(0, 0, this.textures.exists(req.bg) ? req.bg : 'battle-ferns').setOrigin(0).setDisplaySize(W, 160); // backdrops are painted at 4x
+    ensureFx(this); this.bg = this.add.image(W / 2, 80, this.textures.exists(req.bg) ? req.bg : 'battle-ferns').setDisplaySize(W, 160); this.bg.setData('sx', this.bg.scaleX).setData('sy', this.bg.scaleY); // backdrops are painted at 4x
     this.add.ellipse(176, 64, 74, 14, 0x000000, 0.22).setDepth(4); this.add.ellipse(62, 110, 86, 15, 0x000000, 0.22).setDepth(4);
     this.foeSpr = this.add.image(176, 66, ...crTex(this.b.f.species, stageIndex(C.creatures[this.b.f.species], this.b.f.level))).setOrigin(0.5, 1).setDepth(5).setFlipX(true).setScale(CR_BASE.front);
     this.plSpr = this.add.image(62, 112, '__DEFAULT').setOrigin(0.5, 1).setDepth(6).setVisible(false);
-    this.breathe(this.foeSpr);
+    this.foeSpr.x = 262; this.tweens.add({ targets: this.foeSpr, x: 176, duration: 420, delay: 380, ease: 'Cubic.easeOut', onComplete: () => this.breathe(this.foeSpr) }); // the foe strides in as the strata part
     this.dlg = new DialogBox(this, 300); pump(this, this.dlg); this.events.on(Phaser.Scenes.Events.POST_UPDATE, this.snap, this); this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => { this.events.off(Phaser.Scenes.Events.POST_UPDATE, this.snap, this); this.bobs.clear(); });
     this.foePanel = this.add.container(0, 0).setDepth(100); this.plPanel = this.add.container(0, 0).setDepth(100).setVisible(false);
     this.drawPanel('foe'); this.strataWipe().then(() => this.run());
@@ -79,7 +81,7 @@ export class BattleScene extends Phaser.Scene {
   private tweenHp(side: Side, to: number, mx: number) {
     return new Promise<void>(res => { const o = { v: this.shownHp[side] }; this.tweens.add({ targets: o, v: to, duration: Math.min(700, 30 * Math.abs(o.v - to) + 150), onUpdate: () => this.drawHp(side, o.v, mx), onComplete: () => { this.shownHp[side] = to; this.drawHp(side, to, mx); res(); } }); });
   }
-  private say(s: string) { return this.dlg.say(s, undefined, false, ({ slow: 1300, normal: 850, fast: 450 } as const)[G.options.textSpeed]); }
+  private say(s: string) { return this.dlg.say(s, undefined, false, ({ slow: 1050, normal: 620, fast: 330 } as const)[G.options.textSpeed]); }
   private wait(ms: number) { return new Promise<void>(r => this.time.delayedCall(ms, () => r())); }
   private sendPlayer() {
     const cr = this.b.p; this.still(this.plSpr); this.tweens.killTweensOf(this.plSpr); this.plSpr.setTexture(...crTex(cr.species, stageIndex(C.creatures[cr.species], cr.level))).setVisible(true).setAlpha(1).setScale(CR_BASE.back).setPosition(-40, 112); this.time.delayedCall(320, () => this.breathe(this.plSpr));
@@ -92,7 +94,7 @@ export class BattleScene extends Phaser.Scene {
         case 'send': if (e.side === 'player') { this.sendPlayer(); await this.wait(300); } else { this.still(this.foeSpr); this.tweens.killTweensOf(this.foeSpr); this.foeSpr.setTexture(...crTex(this.b.f.species, stageIndex(C.creatures[this.b.f.species], this.b.f.level))).setAlpha(1).setPosition(176, 66).setScale(CR_BASE.front); this.breathe(this.foeSpr); this.drawPanel('foe'); } break;
         case 'hp': await this.tweenHp(e.side, e.hp, e.max); break;
         case 'status': this.drawPanel(e.side); break;
-        case 'anim': await this.anim(e.side, e.kind); break;
+        case 'anim': await this.anim(e.side, e.kind, e); break;
         case 'capsule': await this.capsuleAnim(e.wobbles, e.caught); break;
         case 'level': Audio.sfxPlay('levelup'); this.drawPanel('player'); break;
         case 'growth': this.sendPlayer(); this.cameras.main.flash(G.options.reducedFlashing ? 0 : 300, 255, 230, 160); break;
@@ -102,8 +104,22 @@ export class BattleScene extends Phaser.Scene {
       }
     }
   }
-  private async anim(side: Side, kind: string) {
+  /** Middle of a creature's body, where effects start and land. */
+  private mid(side: Side) { const s = side === 'foe' ? this.foeSpr : this.plSpr; return { x: s.x, y: (s.getData('baseY') ?? s.y) - s.displayHeight * 0.42 }; }
+  /** The backdrop jolts and swells for a moment, so a hit is felt across the whole field. */
+  private jolt(power: number) { const b = this.bg, sx = b.getData('sx'), sy = b.getData('sy'); this.tweens.killTweensOf(b); b.setPosition(W / 2, 80).setScale(sx, sy);
+    this.tweens.add({ targets: b, scaleX: sx * (1 + 0.018 * power), scaleY: sy * (1 + 0.018 * power), duration: 70, yoyo: true, ease: 'Quad.easeOut' });
+    this.tweens.add({ targets: b, x: W / 2 + 1.5 * power, duration: 40, yoyo: true, repeat: 2, onComplete: () => b.setPosition(W / 2, 80).setScale(sx, sy) }); }
+  private async anim(side: Side, kind: string, e: { type?: string; cat?: string; dmg?: number; eff?: number; crit?: boolean } = {}) {
     const spr = side === 'foe' ? this.foeSpr : this.plSpr, dir = side === 'foe' ? -1 : 1;
+    if (kind === 'attack' && (e.cat === 'Special' || e.cat === 'Display')) { // rear back and let the move fly
+      this.still(spr); const x = spr.x, y = spr.y, sx = spr.scaleX, sy = spr.scaleY;
+      Audio.sfxPlay(e.cat === 'Special' ? 'cast' : 'shimmer');
+      await this.tw({ targets: spr, x: x - 5 * dir, scaleY: sy * 1.05, duration: 110, ease: 'Sine.easeOut' });
+      const fx = castFx(this, this.mid(side), this.mid(side === 'foe' ? 'player' : 'foe'), e.type, e.cat);
+      await this.tw({ targets: spr, x: x + 4 * dir, scaleY: sy, duration: 90, ease: 'Cubic.easeOut' }); await fx;
+      await this.tw({ targets: spr, x, y, scaleX: sx, scaleY: sy, duration: 120, ease: 'Sine.easeOut' }); this.breathe(spr); return;
+    }
     this.still(spr);
     const x0 = spr.x, y0 = spr.y, sx0 = spr.scaleX, sy0 = spr.scaleY;
     if (kind === 'attack') { // wind up, lunge, settle
@@ -112,7 +128,10 @@ export class BattleScene extends Phaser.Scene {
       await this.tw({ targets: spr, x: x0, y: y0, scaleX: sx0, duration: 190, ease: 'Cubic.easeOut' });
     }
     if (kind === 'hit') { // knocked back with a short shake; the blink is skipped when reduced flashing is on
-      Audio.sfxPlay('hit');
+      const big = (e.eff ?? 1) > 1 || !!e.crit;
+      Audio.sfxPlay((e.eff ?? 1) > 1 ? 'super' : (e.eff ?? 1) < 1 ? 'weak' : 'hit'); impactFx(this, this.mid(side), -dir, e); this.jolt(big ? 2 : (e.eff ?? 1) < 1 ? 0.5 : 1);
+      if (!G.options.reducedFlashing) { spr.setTint(0xffffff).setTintMode(Phaser.TintModes.FILL); this.time.delayedCall(70, () => spr.clearTint().setTintMode(Phaser.TintModes.MULTIPLY)); }
+      await this.wait(big ? 70 : 35); // a held beat on impact
       if (!G.options.reducedFlashing) this.tweens.add({ targets: spr, alpha: 0.25, duration: 60, yoyo: true, repeat: 2, onComplete: () => spr.setAlpha(1) });
       await this.tw({ targets: spr, x: x0 - 6 * dir, scaleX: sx0 * 0.95, scaleY: sy0 * 1.03, duration: 60, ease: 'Quad.easeOut' });
       for (const d of [4, -3, 2, -1]) await this.tw({ targets: spr, x: x0 + d * dir, duration: 45, ease: 'Sine.easeInOut' });

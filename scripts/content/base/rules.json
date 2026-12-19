@@ -1,6 +1,6 @@
 {
   "_comment": "All battle tuning lives here. damage.ts reads these.",
-  "damage": { "levelMul": 2, "levelDiv": 5, "levelAdd": 2, "div": 50, "add": 2, "stab": 1.5, "randomMin": 0.85, "randomMax": 1.0, "critMul": 1.5, "critChance": 0.0625, "highCritChance": 0.125 },
+  "damage": { "levelMul": 2, "levelDiv": 5, "levelAdd": 2, "div": 56, "add": 2, "stab": 1.5, "randomMin": 0.85, "randomMax": 1.0, "critMul": 1.5, "critChance": 0.0625, "highCritChance": 0.125 },
   "statStageMultipliers": [0.25, 0.2857, 0.3333, 0.4, 0.5, 0.6667, 1, 1.5, 2, 2.5, 3, 3.5, 4],
   "accuracyStageMultipliers": [0.3333, 0.375, 0.4286, 0.5, 0.6, 0.75, 1, 1.3333, 1.6667, 2, 2.3333, 2.6667, 3],
   "stageStatMultiplier": { "Hatchling": 0.85, "Juvenile": 0.93, "Adult": 1.0 },

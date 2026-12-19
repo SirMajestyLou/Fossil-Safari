@@ -11,7 +11,7 @@ export interface WorldIn { creatures: Cr[]; enc: { zones: Record<string, any> };
 /** How strong a creature is, for ordering: base stats, nudged up when it is hard to catch. */
 /** Battle balance (see scripts/sim-balance.ts): how many levels each Warden's team sits below the trial level. The late Wardens lead the
  *  strongest animals in the game, so they give up a few levels to stay beatable by a team caught along the way. */
-const WARDEN_EASE: number[] = (process.env.WEASE ?? '1,-1,-2,-2,0,-1,0,1,5,6,3,6').split(',').map(Number);
+const WARDEN_EASE: number[] = (process.env.WEASE ?? '1,-1,-2,-2,0,-1,0,3,5,8,4,7').split(',').map(Number);
 export const strength = (c: Cr) => Object.values(c.baseStats).reduce((a, b) => a + b, 0) + (255 - c.catchRate) * 0.5;
 const isWater = (c: Cr) => (c.habitat ? c.habitat === 'water' || c.habitat === 'shore' : c.types.includes('Aquatic'));
 const hash = (s: string) => { let h = 2166136261; for (const ch of s) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0; return h; };
@@ -74,7 +74,7 @@ export function buildWorld({ creatures, enc, trainers, dialogue, errors, facts }
       picks.sort((a, b) => strength(a) - strength(b));
       const party = picks.map((c, k) => ({ species: c.id, level: Math.max(2, top - (picks.length - 1 - k)) }));
       const who = `${row.title} ${row.name}`;
-      trainers.trainers.push({ id: row.id, name: row.name, title: row.title, sprite: row.sprite, reward: top * 30 * (row.optional ? 2 : 1), bg, party, intro: `${row.id}-intro`, defeat: `${row.id}-lose`, victory: `${row.id}-win` });
+      trainers.trainers.push({ id: row.id, name: row.name, title: row.title, sprite: row.sprite, reward: top * 45 * (row.optional ? 2 : 1), bg, party, intro: `${row.id}-intro`, defeat: `${row.id}-lose`, victory: `${row.id}-win` });
       S[`${row.id}-intro`] = [say(row.intro, who)]; S[`${row.id}-lose`] = [say(row.lose, who)]; S[`${row.id}-win`] = [say(row.win, who)]; S[`${row.id}-after`] = [say(row.after, who)];
     });
     // ----- the Trial Warden: the strongest of the trail, the ace at the trial level -----
@@ -104,9 +104,9 @@ export function buildWorld({ creatures, enc, trainers, dialogue, errors, facts }
     const k0 = TRIALS.filter(x => x.island === t.island && x.n < t.n).length * cast.locals.length;
     cast.locals.forEach((l, i) => { S[`local-${t.trail}-${i}`] = [say(F?.facts?.length ? F.facts[(k0 + i) % F.facts.length] : l.line, l.name)]; });
     cast.hints.forEach((h, i) => { S[`hint-${t.trail}-${i}`] = [say(h)]; });
-    // two ranger supply caches per trail, tucked into side pockets; what is inside grows with the journey
+    // four ranger supply caches per trail, tucked into side pockets; what is inside grows with the journey
     const tier = t.n <= 2 ? 0 : t.n <= 5 ? 1 : t.n <= 8 ? 2 : 3;
-    const loot: [string, number][] = [[['amber-capsule', 'resin-capsule', 'copal-capsule', 'deep-amber-capsule'][tier], tier < 2 ? 3 : 2], [['fern-poultice', 'cycad-salve', 'horsetail-tonic', 'ginkgo-draught'][tier], tier < 2 ? 3 : 2]];
+    const loot: [string, number][] = [[['amber-capsule', 'resin-capsule', 'copal-capsule', 'deep-amber-capsule'][tier], tier < 2 ? 3 : 2], [['fern-poultice', 'cycad-salve', 'horsetail-tonic', 'ginkgo-draught'][tier], tier < 2 ? 3 : 2], ['spring-flask', 2], ['reviving-root', tier < 2 ? 1 : 2]]; // four caches a trail since 0.4.0 (the player asked for more to find)
     loot.forEach(([item, count], i) => { const f = `cache:${t.trail}:${i}`; S[`cache-${t.trail}-${i}`] = [{ ...say('The ranger supply cache is empty now.'), ifFlag: f }, { ...say('A ranger supply cache! A note says: "For whoever walks the trail. Take what you need."'), ifNotFlag: f }, { give: item, count, ifNotFlag: f }, { setFlag: f }]; });
   }
   for (const i of ISLANDS) S[`ferry-${i.id}`] = [say(i.id === 'marrow' ? 'All aboard the rift ferry! Where to, ranger?' : 'Back aboard? The Rift is calm enough to cross. Where to?', 'Captain Ode'), { ferry: true }];
