@@ -17,14 +17,16 @@ export type MoveEffect =
 
 export interface MoveDef {
   id: string; name: string; type: string; category: Category; power: number; accuracy: number; stamina: number;
-  priority?: number; contact?: boolean; effects?: MoveEffect[]; evidence: Evidence; note: string; sourceIds: string[];
+  priority?: number; contact?: boolean; effects?: MoveEffect[]; evidence: Evidence; note: string; sourceIds: string[]; /** Set on a signature move: the id of the one creature that learns it. */ signature?: string;
 }
 export interface StageDef { name: string; minLevel: number; sprite: string }
+/** commonName = everyday name shown to the player ("Woolly Mammoth"); genus/species = scientific name shown beside it. period = the island's era; epoch = when this animal lived, in plain words.
+ *  tier = 1 early / 2 late part of its island (islands with two Strata Trials); habitat = where it is met; tags = body parts (decide which shared moves it can learn). */
 export interface CreatureDef {
-  id: string; number: number; genus: string; species?: string; nameMeaning: string; clade: string; period: string; maRange: [number, number];
+  id: string; number: number; commonName: string; genus: string; species?: string; nameMeaning: string; clade: string; period: string; maRange: [number, number];
   formation: string; length: string; mass: string; diet: string; types: string[]; baseStats: Record<StatKey, number>; trait: string;
   catchRate: number; xpYield: number; growthRate: 'quick' | 'steady' | 'slow'; stages: StageDef[]; learnset: { level: number; move: string }[];
-  fact: string; sourceIds: string[]; starter: boolean; simplifiedLineage: boolean; island: string; body?: string; contested?: string;
+  fact: string; sourceIds: string[]; starter: boolean; simplifiedLineage: boolean; island: string; epoch: string; tier: 1 | 2; habitat: 'land' | 'water' | 'air' | 'shore'; tags: string[]; body?: string; contested?: string;
 }
 export type TraitHook =
   | { kind: 'statMul'; stat: StatKey; mul: number }
