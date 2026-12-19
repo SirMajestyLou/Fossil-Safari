@@ -29,10 +29,10 @@ export const TILE: Record<string, number> = {};
 SINGLES.forEach((n, i) => (TILE[n] = i));
 let next = Math.ceil(SINGLES.length / COLS) * COLS;
 export const STAMP_ORIGIN: Record<string, number> = {};
-// pack stamps left to right in bands of 4 rows
-{ let cx = 0, band = next;
-  for (const [k, s] of Object.entries(STAMPS)) { if (cx + s.w > COLS) { band += COLS * 4; cx = 0; } STAMP_ORIGIN[k] = band + cx; cx += s.w; }
-  next = band + COLS * 4; }
+// pack stamps left to right in bands as tall as their tallest stamp (at least 4 rows)
+{ let cx = 0, band = next, bh = 4;
+  for (const [k, s] of Object.entries(STAMPS)) { if (cx + s.w > COLS) { band += COLS * bh; cx = 0; bh = 4; } STAMP_ORIGIN[k] = band + cx; cx += s.w; bh = Math.max(bh, s.h); }
+  next = band + COLS * bh; }
 export const TILE_COUNT = next;
 export const stampTile = (name: string, dx: number, dy: number) => STAMP_ORIGIN[name] + dy * COLS + dx;
 

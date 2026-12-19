@@ -238,7 +238,7 @@ export class OverworldScene extends Phaser.Scene {
       n.dir = d; n.sprite.setFrame(DIR_ROW[d] * 3);
       if (Math.abs(nx - n.home!.x) > 2 || Math.abs(ny - n.home!.y) > 2 || this.blocked(nx, ny) || (nx === this.px && ny === this.py) || this.at(this.warps, nx, ny) || (this.mv && nx === this.px && ny === this.py)) continue;
       n.walking = true; n.x = nx; n.y = ny; n.sprite.anims.play(`${n.props.sprite}-walk-${d}`, true);
-      this.tweens.add({ targets: n.sprite, x: nx * 16 + 8, y: ny * 16 + 8, duration: 300, onUpdate: () => n.sprite!.setDepth(10 + n.sprite!.y / 16), onComplete: () => { n.walking = false; n.sprite?.anims.stop(); n.sprite?.setFrame(DIR_ROW[n.dir] * 3); } });
+      this.tweens.add({ targets: n.sprite, x: nx * 16 + 8, y: ny * 16 + 8, duration: 300, onUpdate: () => { if (n.sprite?.active) n.sprite.setDepth(10 + n.sprite.y / 16); }, onComplete: () => { n.walking = false; if (!n.sprite?.active) return; n.sprite.anims.stop(); n.sprite.setFrame(DIR_ROW[n.dir] * 3); } });
     }
   }
   // ---------------- tap / click to walk ----------------
@@ -256,7 +256,7 @@ export class OverworldScene extends Phaser.Scene {
     const route = this.bfs(this.px, this.py, (x, y) => x === tx && y === ty); if (route) { this.path = route; this.pathTarget = null; }
   }
   private counterNpc(tx: number, ty: number) { const t = this.map.getTileAt(tx, ty, true, 'ground'); if (!t || t.index - 1 !== 34) return undefined; return this.npcs.find(n => n.x === tx && (n.y === ty - 1 || n.y === ty + 1)); }
-  private isCounter(x: number, y: number, n: Npc) { const t = this.map.getTileAt(x, (y + n.y) / 2, true, 'ground'); return x === n.x && Math.abs(y - n.y) === 2 && !!t && t.index - 1 === 34; }
+  private isCounter(x: number, y: number, n: Npc) { if (x !== n.x || Math.abs(y - n.y) !== 2) return false; const t = this.map.getTileAt(x, (y + n.y) / 2, true, 'ground'); return !!t && t.index - 1 === 34; }
   private bfs(sx: number, sy: number, goal: (x: number, y: number) => boolean): { x: number; y: number }[] | null {
     if (goal(sx, sy)) return [];
     const W2 = this.map.width, prev = new Map<number, number>(); const q = [sy * W2 + sx]; prev.set(q[0], -1);

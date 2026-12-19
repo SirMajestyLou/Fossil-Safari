@@ -153,6 +153,8 @@ export function genTrail(sp: TrailSpec): Built {
   for (const g of gateCells) { show[I(g.x, g.y)] = 1; keep(g.x, g.y); }
   // keep the mouths of every crossing clear
   for (let k = 0; k < N; k++) for (const w of k < N - 1 ? [bandHi[k], bandHi[k] - 1, bandLo[k + 1], bandLo[k + 1] + 1] : [bandHi[k], bandHi[k] - 1]) for (let d = -1; d <= 2; d++) { const p = xy(passU[k] + d, w); keep(p.x, p.y); }
+  // ...and never let a tree crown hang over the crossing itself, so the way through a wall of trees is always plain to see
+  for (let k = 0; k < N; k++) for (let w = bandHi[k] - 1; w <= (k < N - 1 ? bandLo[k + 1] + 1 : pLo + 1); w++) for (const d of [0, 1]) { const p = xy(passU[k] + d, w); show[I(p.x, p.y)] = 1; }
 
   // ---------------- 4. the Trial Hall plaza ----------------
   if (exitInside) { const p = xy(exitInside[0], exitInside[1]); keep(p.x - 1, p.y - 1, 3, 3); }
@@ -241,12 +243,14 @@ export function genTrail(sp: TrailSpec): Built {
 
   // ---------------- 8. clumps of trees and rocks: always islands of their own, so they can never wall anything off ----------------
   const isolated = (x0: number, y0: number, w: number, h: number) => { for (let y = y0 - 1; y <= y0 + h; y++) for (let x = x0 - 1; x <= x0 + w; x++) { if (!inb(x, y)) return false; const innerCell = x >= x0 && x < x0 + w && y >= y0 && y < y0 + h; if (innerCell ? !free(x, y) : !walk(x, y) || npcAt[I(x, y)]) return false; } return true; };
+  /** A tree clump must not hang its crown over the trail: the walker should stay in view on the main path. */
+  const crownClear = (x0: number, y0: number, w: number) => { for (let dy = 1; dy <= 2; dy++) for (let x = x0; x < x0 + w; x++) if (inb(x, y0 - dy) && (KR[I(x, y0 - dy)] === PATH || show[I(x, y0 - dy)])) return false; return true; };
   const clumpKind = T.trees.length ? TREES : ROCKS; let clumps = 0;
   for (let k = 0; k <= N; k++) {
     const r = k < N ? bandRect(k) : plaza, area = (r.x1 - r.x0 + 1) * (r.y1 - r.y0 + 1);
     for (let n = 0, tries = 0; n < area / (k < N ? 26 : 60) && tries < 400; tries++) {
       const w = clumpKind === TREES ? 2 * ri(1, 2) : ri(1, 3), h = ri(1, 2), x = ri(r.x0, r.x1 - w + 1), y = ri(r.y0, r.y1 - h + 1);
-      if (!isolated(x, y, w, h)) continue; const kk = n % 4 === 3 ? ROCKS : clumpKind;
+      if (!isolated(x, y, w, h)) continue; const kk = n % 4 === 3 || (clumpKind === TREES && !crownClear(x, y, w)) ? ROCKS : clumpKind;
       for (let dy = 0; dy < h; dy++) for (let dx = 0; dx < w; dx++) KR[I(x + dx, y + dy)] = kk; n++; clumps++;
     }
   }
@@ -261,7 +265,7 @@ export function genTrail(sp: TrailSpec): Built {
   const trunk = new Uint8Array(W * H), wantTree = new Uint8Array(W * H);
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const i = I(x, y), k = KR[i]; m.ground[i] = 0; m.set(x, y, T.soil[(x * 7 + y * 13 + x * y) % T.soil.length]);
-    const z = zone[i]; if (z) { const tiles = z === 'a' ? T.dry : z === 'b' ? T.mid : z === 'c' ? T.deep : T.wet; m.set(x, y, tiles[(x + y) % tiles.length]); m.zone[i] = `${sp.name}-${z}`; continue; }
+    const z = zone[i]; if (z) { const tiles = z === 'a' ? T.dry : z === 'b' ? T.mid : z === 'c' ? T.deep : T.wet; m.set(x, y, tiles[((x * 7 + y * 13 + ((x * y) >> 1)) >>> 0) % tiles.length]); m.zone[i] = `${sp.name}-${z}`; continue; }
     if (k === PATH || k === GATE || k === EXITGATE) m.set(x, y, (x + y) % 2 ? 'path' : 'path2');
     if (k === GATE || k === EXITGATE) m.set(x, y, 'gate', 'decor');
     if (k === BRIDGE) m.set(x, y, tall ? 'bridge' : 'bridge2'); if (k === STAIRS) m.set(x, y, 'stairs'); if (k === DOCK) m.set(x, y, 'dock');

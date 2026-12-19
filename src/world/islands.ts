@@ -24,7 +24,7 @@ export const ISLANDS: Island[] = [
     blurb: 'Hot dunes and river oases where the first dinosaurs, pterosaurs and sea reptiles appear.' },
   { id: 'marrow', span: [201, 145], name: 'Marrow Creek', era: 'Jurassic', levels: '3-33', map: 'marrow-creek', dock: { map: 'morrison-trail' }, maps: ['marrow-creek', 'field-station', 'ranger-camp', 'morrison-trail', 'trial-1', 'marrow-coast', 'trial-7'], mx: 120, my: 84, color: 0x5a9644,
     blurb: 'Home: the fern plains and warm seas of the Jurassic, ruled by giant sauropods.' },
-  { id: 'lancebank', span: [145, 66], name: 'Lancebank', era: 'Cretaceous', levels: '31-41', map: 'isle-lancebank', dock: { map: 'isle-lancebank' }, maps: ['isle-lancebank', 'trial-8', 'isle-lancebank-2', 'trial-9'], mx: 196, my: 117, color: 0x6c9a3a,
+  { id: 'lancebank', span: [145, 66], name: 'Lancebank', era: 'Cretaceous', levels: '31-41', map: 'isle-lancebank', dock: { map: 'isle-lancebank' }, maps: ['isle-lancebank', 'trial-8', 'isle-lancebank-2', 'trial-9'], mx: 188, my: 121, color: 0x6c9a3a,
     blurb: 'The Cretaceous, the last and greatest age of the dinosaurs. Flowering plants bloom here for the first time.' },
   { id: 'oilshale', span: [66, 2.6], name: 'Oilshale Hollow', era: 'Paleogene and Neogene', levels: '39-45', map: 'isle-oilshale', dock: { map: 'isle-oilshale' }, maps: ['isle-oilshale', 'trial-10'], mx: 120, my: 119, color: 0x3f8f4a,
     blurb: 'The Age of Mammals, after the dinosaurs. Giant sharks, snakes, whales and the first elephants and horses live here.' },

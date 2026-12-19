@@ -281,7 +281,7 @@ export class MenuScene extends Phaser.Scene {
       // one socket per Strata Trial on this island, filled when its Seal is held
       const ts = TRIALS.filter(t => t.island === isle.id); ts.forEach((t, k) => { const sx = x + (k - (ts.length - 1) / 2) * 8, sy = y - 12; g.fillStyle(INK, 1).fillCircle(sx, sy, 3.2); g.fillStyle(hasSeal(G.s, t.n) ? AMBER : 0x6f7f8a, 1).fillCircle(sx, sy, 2.4); if (hasSeal(G.s, t.n)) g.fillStyle(0xfff2c0, 1).fillCircle(sx - 0.8, sy - 0.8, 0.8); });
     }
-    const sel = (i: number) => { const isle = ISLANDS[i]; const caught = C.creatureList.filter(d => d.period === isle.era && G.s.journal.caught.includes(d.id)).length; const total = C.creatureList.filter(d => d.period === isle.era).length;
+    const sel = (i: number) => { const isle = ISLANDS[i]; const caught = C.creatureList.filter(d => d.island === isle.id && G.s.journal.caught.includes(d.id)).length; const total = C.creatureList.filter(d => d.island === isle.id).length;
       const ts = TRIALS.filter(t => t.island === isle.id), held = ts.filter(t => hasSeal(G.s, t.n));
       setLabel(info, `${isle.name}: ${isle.era}, Lv ${isle.levels}. Caught ${caught}/${total}. ${held.length === ts.length ? `Seal${ts.length > 1 ? 's' : ''} earned: ${held.map(t => t.seal.replace(' Seal', '')).join(', ')}.` : ferryOpen(G.s, isle.id) ? `Seals ${held.length}/${ts.length}: next, the ${ts.find(t => !hasSeal(G.s, t.n))!.seal}.` : `Ferry locked. ${ferryLockText(isle.id)}.`}`); mark.clear().lineStyle(1, 0xffffff, 1).strokeEllipse(isle.mx, isle.my, 34, 19);
       if (here?.id === isle.id) mark.fillStyle(0xe0483a, 1).fillCircle(isle.mx, isle.my - 2, 2.2); };

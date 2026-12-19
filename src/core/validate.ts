@@ -136,6 +136,7 @@ export function checkMapFlow(m: any): string[] {
   const objs = (l: string): any[] => m.layers.find((x: any) => x.name === l)?.objects ?? [];
   const coll: number[] = m.layers.find((l: any) => l.name === 'collision')?.data ?? [], ground: number[] = m.layers.find((l: any) => l.name === 'ground')?.data ?? [];
   const sx = mp('spawnX'), sy = mp('spawnY'); if (sx === undefined || sy === undefined) return ['no spawn point (spawnX/spawnY)'];
+  const tc = m.tilesets?.[0]?.tilecount ?? Infinity; for (const L of m.layers) if (L.data && L.data.some((v: any) => typeof v !== 'number' || v < 0 || v > tc)) out.push(`layer ${L.name} uses a tile that is not in the tileset`);
   const npcs = objs('npcs').map(o => ({ o, x: o.x / 16, y: o.y / 16, gate: pr(o, 'gate') as string | undefined }));
   const gates = npcs.filter(n => n.gate), people = npcs.filter(n => !n.gate);
   const body = new Set(people.map(n => n.y * W + n.x));
