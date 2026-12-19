@@ -1,7 +1,11 @@
-// Tileset: 16x16 tiles, 16 columns. Shared by the art generator and the map builder.
-import { mk, rr, shp, rng, crisp, type Ctx } from './lib';
+// Tileset: 16-unit tiles drawn at 4x (64px) with smooth shading, 16 columns. Shared by the art generator and the map builder.
+// In tiles.png every tile sits in a 68px pitch: 64px of art plus its own edge pixels repeated 2px outward (margin 2, spacing 4),
+// so linear filtering can never pull in a neighbour. The game reads names, families and effect frames from tiles.json.
+import { S, canvas, unitCanvas, extrude, paint, fbm, ramp3, rng, mix, dk, lt, rgba, rgb, smooth, clamp, TAU, ellipse, polygon, rect, rrect, rrectPath, line, curve, lin, rad, shadow, blob, form, blade, frond, stone, plank, Path2D, type Ctx, type Canvas } from './smooth';
+import { STAMP_ART } from './stamps';
 
 export const COLS = 16;
+export const TILE_PX = 16 * S, TILE_MARGIN = 2, TILE_SPACING = 4, TILE_PITCH = TILE_PX + TILE_SPACING;
 export const SINGLES = ['blank', 'ground1', 'ground2', 'ground3', 'path', 'path2', 'fern', 'fern2', 'marsh', 'marsh2',
   'water', 'water-n', 'water-s', 'water-w', 'water-e', 'water-nw', 'water-ne', 'water-sw', 'water-se',
   'rock', 'cycad', 'fence', 'sign', 'lamp', 'barrel', 'crate', 'log', 'mud', 'dock', 'block',
@@ -9,9 +13,11 @@ export const SINGLES = ['blank', 'ground1', 'ground2', 'ground3', 'path', 'path2
   'heal-station', 'archive', 'plant-pot', 'hatchling-bench', 'wall-shelf',
   'sand1', 'sand2', 'sand3', 'peat1', 'peat2', 'peat3', 'red1', 'red2', 'red3', 'snow1', 'snow2', 'snow3', 'shale1', 'shale2', 'shale3',
   'shallows', 'shallows2', 'reef', 'reef2', 'mat', 'mat2', 'turf', 'turf2', 'scrub', 'scrub2', 'tuft', 'tuft2', 'flowers', 'flowers2', 'tundra', 'tundra2', 'drift', 'drift2',
-  'stromatolite', 'boulder', 'ice-rock', 'tent'] as const;
+  'stromatolite', 'boulder', 'ice-rock', 'tent',
+  'gate', 'bridge', 'bridge2', 'cliff', 'cliff2', 'stairs', 'banner', 'statue', 'torch', 'flag', 'seal-stone', 'arena', 'arena2'] as const;
 export const COLLIDE = new Set(['water', 'water-n', 'water-s', 'water-w', 'water-e', 'water-nw', 'water-ne', 'water-sw', 'water-se', 'rock', 'cycad', 'fence', 'sign', 'lamp', 'barrel', 'crate', 'log', 'block',
-  'wall', 'wall-window', 'counter', 'bookshelf', 'table', 'fossil-display', 'heal-station', 'archive', 'plant-pot', 'hatchling-bench', 'wall-shelf', 'stromatolite', 'boulder', 'ice-rock', 'tent']);
+  'wall', 'wall-window', 'counter', 'bookshelf', 'table', 'fossil-display', 'heal-station', 'archive', 'plant-pot', 'hatchling-bench', 'wall-shelf', 'stromatolite', 'boulder', 'ice-rock', 'tent',
+  'gate', 'cliff', 'cliff2', 'banner', 'statue', 'torch', 'flag', 'seal-stone']);
 // stamps: name -> [w, h, collide mask rows ('#' collide, '.' walk, 'A' above-player/no collide), door cell]
 export const STAMPS: Record<string, { w: number; h: number; mask: string[]; door?: [number, number] }> = {
   lab: { w: 6, h: 4, mask: ['AAAAAA', '######', '######', '###.##'], door: [3, 3] },
@@ -21,204 +27,347 @@ export const STAMPS: Record<string, { w: number; h: number; mask: string[]; door
   treefern: { w: 1, h: 2, mask: ['A', '#'] },
   scaletree: { w: 2, h: 3, mask: ['AA', 'AA', '##'] }, palm: { w: 2, h: 3, mask: ['AA', 'AA', '##'] }, broadleaf: { w: 2, h: 3, mask: ['AA', 'AA', '##'] },
   spruce: { w: 2, h: 3, mask: ['AA', 'AA', '##'] }, archaeo: { w: 2, h: 3, mask: ['AA', 'AA', '##'] },
+  trialhall: { w: 6, h: 5, mask: ['AAAAAA', '######', '######', '######', '##..##'], door: [2, 4] },
+  arch: { w: 3, h: 2, mask: ['AAA', '#.#'] },
 };
 export const TILE: Record<string, number> = {};
 SINGLES.forEach((n, i) => (TILE[n] = i));
 let next = Math.ceil(SINGLES.length / COLS) * COLS;
 export const STAMP_ORIGIN: Record<string, number> = {};
-// pack stamps left to right in bands of 4 rows
-{ let cx = 0, band = next;
-  for (const [k, s] of Object.entries(STAMPS)) { if (cx + s.w > COLS) { band += COLS * 4; cx = 0; } STAMP_ORIGIN[k] = band + cx; cx += s.w; }
-  next = band + COLS * 4; }
+// pack stamps left to right in bands; a band is as tall as its tallest stamp (at least 4 rows)
+{ let cx = 0, band = next, bh = 4;
+  for (const [k, s] of Object.entries(STAMPS)) { if (cx + s.w > COLS) { band += COLS * bh; cx = 0; bh = 4; } STAMP_ORIGIN[k] = band + cx; cx += s.w; bh = Math.max(bh, s.h); }
+  next = band + COLS * bh; }
 export const TILE_COUNT = next;
 export const stampTile = (name: string, dx: number, dy: number) => STAMP_ORIGIN[name] + dy * COLS + dx;
+/** Pixel rectangle of a tile inside tiles.png (for tools that draw map previews). */
+export const tileRect = (index: number) => ({ x: TILE_MARGIN + (index % COLS) * TILE_PITCH, y: TILE_MARGIN + Math.floor(index / COLS) * TILE_PITCH, w: TILE_PX, h: TILE_PX });
 
-// ---------------- drawing ----------------
-const GROUND = '#6fae52', GROUND_D = '#5a9644', GROUND_L = '#8cc466';
-function ground(g: Ctx, x: number, y: number, seed: number) {
-  const r = rng(seed); rr(g, x, y, 16, 16, GROUND);
-  for (let i = 0; i < 10; i++) { const a = x + (r() * 15 | 0), b = y + (r() * 15 | 0); rr(g, a, b, 1, 1, GROUND_D); if (r() < .5) rr(g, a + 1, b - 1 < y ? b : b - 1, 1, 1, GROUND_L); }
-  if (seed % 3 === 2) { const a = x + 5 + (r() * 6 | 0), b = y + 6 + (r() * 6 | 0); rr(g, a, b, 1, 1, '#4a8a3a'); rr(g, a - 1, b - 1, 1, 1, '#4a8a3a'); rr(g, a + 1, b - 1, 1, 1, '#4a8a3a'); rr(g, a, b - 2, 1, 1, '#9ad070'); }
+// ---------------- ground families ----------------
+// A family is one kind of ground. Where two families meet, the game lays a soft overhang of the higher one over the lower one.
+type Fam = 'thicket' | 'grass' | 'marsh' | 'snow' | 'peat' | 'red' | 'shale' | 'sand' | 'mud' | 'path' | 'shallows' | 'water';
+/** Highest first: each family overhangs everything after it. */
+export const FAMILY_ORDER: Fam[] = ['thicket', 'marsh', 'grass', 'snow', 'peat', 'red', 'shale', 'sand', 'mud', 'path', 'shallows', 'water'];
+const famOf = (n: string): Fam | undefined => {
+  if (/^(ground\d|flowers2?)$/.test(n)) return 'grass'; if (/^fern2?$/.test(n)) return 'thicket'; if (/^marsh2?$/.test(n)) return 'marsh';
+  if (/^(sand\d|reef2?|mat2?|turf2?|tuft2?)$/.test(n)) return 'sand'; if (/^peat\d$/.test(n)) return 'peat'; if (/^(red\d|scrub2?)$/.test(n)) return 'red';
+  if (/^(snow\d|tundra2?|drift2?)$/.test(n)) return 'snow'; if (/^shale\d$/.test(n)) return 'shale'; if (/^path2?$/.test(n)) return 'path'; if (n === 'mud') return 'mud';
+  if (/^shallows2?$/.test(n)) return 'shallows'; if (n.startsWith('water')) return 'water'; return undefined;
+};
+export const FAMILY: Record<string, Fam> = {}; for (const n of SINGLES) { const f = famOf(n); if (f) FAMILY[n] = f; }
+/** Tall plants you wade through, and wet ground: both hide the walker's feet. */
+export const TALL = ['fern', 'fern2', 'turf', 'turf2', 'scrub', 'scrub2', 'tuft', 'tuft2', 'flowers', 'flowers2', 'tundra', 'tundra2', 'drift', 'drift2', 'reef', 'reef2', 'mat', 'mat2'];
+export const WET = ['shallows', 'shallows2', 'marsh', 'marsh2', 'mud'];
+/** Tiles with a see-through background. On the ground layer the game slides the nearest plain ground under them. */
+export const ALPHA = ['blank', 'rock', 'cycad', 'fence', 'sign', 'lamp', 'barrel', 'crate', 'log', 'block', 'stromatolite', 'boulder', 'ice-rock', 'tent', 'gate', 'banner', 'statue', 'torch', 'flag', 'seal-stone',
+  'table', 'fossil-display', 'heal-station', 'archive', 'plant-pot', 'hatchling-bench', 'rug', 'exit-mat'];
+/** Plain floors that may be used as that underlay. */
+const BASE = new Set<string>([...SINGLES.filter(n => /^(ground|sand|peat|red|snow|shale)\d$|^path2?$/.test(n)), 'floor-wood', 'floor-stone', 'arena', 'arena2']);
+
+const SOIL: Record<string, { c: [string, string, string]; f: number; k: number; grain: number; seed: number }> = {
+  grass: { c: ['#63a44d', '#77b95b', '#8bc96c'], f: 3, k: 0.8, grain: 0.05, seed: 11 },
+  thicket: { c: ['#255a30', '#2f6b36', '#3d7f3f'], f: 3, k: 1.0, grain: 0.05, seed: 23 },
+  marsh: { c: ['#4b5f38', '#5f7440', '#74894b'], f: 3, k: 1.0, grain: 0.05, seed: 31 },
+  sand: { c: ['#d5bd86', '#e6d2a0', '#f3e4ba'], f: 3, k: 0.9, grain: 0.06, seed: 41 },
+  peat: { c: ['#463e29', '#5a5036', '#6f6442'], f: 4, k: 1.0, grain: 0.07, seed: 53 },
+  red: { c: ['#ae6843', '#c88056', '#db9a6e'], f: 3, k: 1.0, grain: 0.06, seed: 61 },
+  snow: { c: ['#dbe5ef', '#edf3f7', '#fbfdff'], f: 2, k: 0.8, grain: 0.02, seed: 71 },
+  shale: { c: ['#74756b', '#8d8e83', '#a4a59a'], f: 3, k: 0.9, grain: 0.06, seed: 83 },
+  path: { c: ['#c7aa76', '#dbc190', '#ead6ab'], f: 4, k: 0.8, grain: 0.07, seed: 97 },
+  mud: { c: ['#6b573e', '#7a6445', '#8a7352'], f: 3, k: 0.8, grain: 0.05, seed: 101 },
+  shallows: { c: ['#5ab4b6', '#74c7c4', '#96dad2'], f: 2, k: 0.9, grain: 0.015, seed: 113 },
+  water: { c: ['#337fc2', '#3e8ecf', '#4f9ad6'], f: 2, k: 0.6, grain: 0.015, seed: 127 },
+  wood: { c: ['#9a6a3e', '#b17c49', '#c48f58'], f: 4, k: 0.5, grain: 0.04, seed: 131 },
+  stone: { c: ['#b9ae93', '#cdc3a9', '#ddd5be'], f: 4, k: 0.6, grain: 0.05, seed: 139 },
+  cliff: { c: ['#6b5a4a', '#857261', '#9c8a78'], f: 3, k: 1.0, grain: 0.06, seed: 149 },
+  arena: { c: ['#a79c86', '#bdb39c', '#d0c7b2'], f: 4, k: 0.6, grain: 0.05, seed: 151 },
+};
+const hashN = (s: string) => { let h = 7; for (const ch of s) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h; };
+const grainAt = (x: number, y: number, s: number) => { let h = (x * 374761393 + y * 668265263 + s * 69069) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296 - 0.5; };
+/** Colour of a soil at a point of the tile (u,v in 0..1). Variant 0 is the shared pattern; other variants differ inside but meet it exactly at the tile border, so any two variants tile without a seam. */
+function soilAt(fam: string, variant: number, u: number, v: number, x: number, y: number): [number, number, number] {
+  const so = SOIL[fam], P = fbm(u, v, so.f, so.seed); let n = P;
+  if (variant) { const d = Math.min(u, 1 - u, v, 1 - v) * 16, w = smooth(0, 3.5, d); n = P + (fbm(u, v, so.f, so.seed + variant * 101) - P) * w; }
+  const t = 0.5 + (n - 0.5) * so.k * 1.7 + grainAt(x, y, so.seed) * so.grain * 2;
+  return RAMPS[fam](t);
 }
-function path(g: Ctx, x: number, y: number, seed: number) {
-  const r = rng(seed); rr(g, x, y, 16, 16, '#dcc088');
-  for (let i = 0; i < 14; i++) rr(g, x + (r() * 16 | 0), y + (r() * 16 | 0), 1, 1, r() < .5 ? '#c4a468' : '#efd8a8');
-  if (seed % 2) { rr(g, x + 9, y + 10, 2, 1, '#9a9488'); rr(g, x + 9, y + 9, 1, 1, '#d0ccc0'); }
-}
-function fern(g: Ctx, x: number, y: number, seed: number) {
-  const r = rng(seed); rr(g, x, y, 16, 16, '#3a7434'); rr(g, x, y + 12, 16, 4, '#2c6028');
-  for (let f = 0; f < 3; f++) {
-    const bx = x + 3 + f * 5 + (r() * 2 | 0), tx = bx + (r() - .5) * 8, ty = y + r() * 3;
-    for (let t = 0; t <= 1; t += .09) { const px = bx + (tx - bx) * t, py = y + 15 + (ty - y - 15) * t; rr(g, px | 0, py | 0, 1, 1, '#24521f'); const l = (1 - t) * 3 + 1; rr(g, (px - l) | 0, (py + 1) | 0, l | 0, 1, t > .7 ? '#a8dc7c' : '#5fa048'); rr(g, (px + 1) | 0, (py + 1) | 0, l | 0, 1, t > .7 ? '#8cc866' : '#4a8c3c'); }
+const RAMPS: Record<string, (t: number) => [number, number, number]> = {}; for (const [k, s] of Object.entries(SOIL)) RAMPS[k] = ramp3(s.c);
+function soil(raw: Ctx, px: number, py: number, fam: string, variant: number) { paint(raw, px, py, TILE_PX, TILE_PX, (u, v, x, y) => { const c = soilAt(fam, variant, u, v, x, y); return [c[0], c[1], c[2], 255]; }); }
+
+// ---------------- ground details (drawn over the base, kept inside the tile so nothing is cut at an edge) ----------------
+function mossSprig(g: Ctx, x: number, y: number, s: number, c1: string, c2: string, r: () => number) { for (let i = 0; i < 5; i++) { const a = -1.1 + i * 0.55 + (r() - 0.5) * 0.2; blade(g, x, y, s * (0.8 + r() * 0.4) * Math.cos(a * 0.6), Math.sin(a) * s, s * 0.34, i % 2 ? c1 : c2); } }
+function pebble(g: Ctx, x: number, y: number, rx: number, col: string) { ellipse(g, x + rx * 0.15, y + rx * 0.3, rx * 1.05, rx * 0.5, 'rgba(30,20,10,0.22)'); ellipse(g, x, y, rx, rx * 0.72, lin(g, x, y - rx, x, y + rx, 0, lt(col, 0.3), 1, dk(col, 0.25))); ellipse(g, x - rx * 0.3, y - rx * 0.25, rx * 0.35, rx * 0.2, 'rgba(255,255,255,0.35)'); }
+function detail(g: Ctx, fam: string, seed: number) {
+  const r = rng(seed), R = (a: number, b: number) => a + r() * (b - a);
+  switch (fam) {
+    case 'grass': { // a mossy fern floor: soft mounds and small sprigs (no true grass before the Cenozoic)
+      for (let i = 0; i < 5; i++) { const x = R(2.5, 13.5), y = R(2.5, 13.5), s = R(1.6, 2.6); ellipse(g, x, y, s, s * 0.7, rad(g, x - s * 0.2, y - s * 0.2, s, 0, 'rgba(170,225,120,0.30)', 1, 'rgba(170,225,120,0)')); }
+      for (let i = 0; i < 4; i++) { const x = R(2.5, 13.5), y = R(3, 13.5), s = R(1.4, 2.2); ellipse(g, x, y, s, s * 0.6, rad(g, x, y, s, 0, 'rgba(40,90,40,0.22)', 1, 'rgba(40,90,40,0)')); }
+      for (let i = 0; i < 4; i++) mossSprig(g, R(2.4, 13.6), R(4, 14), R(1.3, 1.9), i % 2 ? '#59a046' : '#97d374', '#68ac50', r);
+      if (seed % 3 === 0) { const x = R(5, 11), y = R(9, 13); for (const a of [-0.9, 0, 0.9]) frond(g, x, y, x + Math.sin(a) * 2.6, y - Math.cos(a) * 2.8, 0.3, 0.7, '#3f8136', '#8fd06c', 4, 0.16); }
+      break; }
+    case 'thicket': for (let i = 0; i < 5; i++) { const x = R(2, 14), y = R(2, 14), s = R(1.8, 3); ellipse(g, x, y, s, s * 0.7, rad(g, x, y, s, 0, 'rgba(20,60,30,0.35)', 1, 'rgba(20,60,30,0)')); } break;
+    case 'marsh': for (let i = 0; i < 4; i++) { const x = R(3, 13), y = R(3, 13), w = R(1.6, 3); ellipse(g, x, y, w, w * 0.42, rad(g, x, y, w, 0, 'rgba(70,130,150,0.75)', 0.7, 'rgba(70,130,150,0.5)', 1, 'rgba(70,130,150,0)')); curve(g, 'rgba(220,245,250,0.55)', 0.22, x - w * 0.5, y - w * 0.1, x, y - w * 0.22, x + w * 0.4, y - w * 0.12); } break;
+    case 'sand': for (let i = 0; i < 2; i++) { const y = 4.5 + i * 6.5 + R(-1.5, 1.5), x = R(2.5, 6); curve(g, 'rgba(255,248,220,0.42)', 0.34, x, y, x + 3.2, y - 0.8, x + R(5.5, 7), y); curve(g, 'rgba(150,120,70,0.16)', 0.3, x, y + 0.5, x + 3.2, y - 0.3, x + 6.5, y + 0.5); }
+      for (let i = 0; i < 2; i++) pebble(g, R(2, 14), R(2, 14), R(0.35, 0.6), i ? '#b8a888' : '#9a917e'); break;
+    case 'peat': for (let i = 0; i < 4; i++) { const x = R(2, 12), y = R(2, 14), a = R(-0.6, 0.6); line(g, 'rgba(40,30,18,0.6)', 0.3, x, y, x + Math.cos(a) * 2.4, y + Math.sin(a) * 2.4); line(g, 'rgba(150,130,90,0.35)', 0.12, x, y - 0.15, x + Math.cos(a) * 2.4, y + Math.sin(a) * 2.4 - 0.15); }
+      for (let i = 0; i < 4; i++) { const x = R(2, 14), y = R(2, 14); ellipse(g, x, y, 0.8, 0.45, i % 2 ? 'rgba(125,105,55,0.7)' : 'rgba(95,110,55,0.7)', R(0, 3)); } break;
+    case 'red': for (let i = 0; i < 3; i++) { let x = R(2, 12), y = R(2, 12); g.strokeStyle = 'rgba(110,55,30,0.5)'; g.lineWidth = 0.22; g.beginPath(); g.moveTo(x, y); for (let k = 0; k < 3; k++) { x += R(0.6, 1.6); y += R(-1, 1.2); g.lineTo(clamp(x, 1, 15), clamp(y, 1, 15)); } g.stroke(); }
+      for (let i = 0; i < 3; i++) pebble(g, R(2, 14), R(2, 14), R(0.4, 0.75), i ? '#b8704a' : '#d6a078'); break;
+    case 'snow': for (let i = 0; i < 2; i++) { const x = R(2.5, 8), y = R(4, 12.5); curve(g, 'rgba(150,175,205,0.26)', 0.6, x, y, x + 3, y - 1.1, x + R(4.5, 6), y - 0.2); curve(g, 'rgba(255,255,255,0.8)', 0.4, x, y - 0.55, x + 3, y - 1.65, x + 5.5, y - 0.75); }
+      for (let i = 0; i < 5; i++) ellipse(g, R(1.5, 14.5), R(1.5, 14.5), 0.16, 0.16, 'rgba(255,255,255,0.95)'); break;
+    case 'shale': for (let i = 0; i < 4; i++) { const y = 2.2 + i * 3.4 + R(-0.5, 0.5), x = R(1.2, 5); curve(g, 'rgba(60,60,54,0.4)', 0.22, x, y, x + 4, y + R(-0.4, 0.4), x + R(7, 9.5), y); curve(g, 'rgba(220,220,205,0.35)', 0.16, x, y + 0.3, x + 4, y + 0.4, x + 8, y + 0.3); }
+      for (let i = 0; i < 2; i++) polygon(g, 'rgba(70,70,62,0.45)', ...((x, y) => [x, y, x + 1.3, y - 0.4, x + 1.7, y + 0.5, x + 0.4, y + 0.8])(R(2, 12), R(2, 13))); break;
+    case 'path': for (let i = 0; i < 4; i++) pebble(g, R(2, 14), R(2, 14), R(0.3, 0.6), ['#a89c88', '#c9bda4', '#948a78'][i % 3]);
+      for (let i = 0; i < 3; i++) { const x = R(3, 13), y = R(3, 13), s = R(1.2, 2.2); ellipse(g, x, y, s, s * 0.5, rad(g, x, y, s, 0, 'rgba(150,120,70,0.18)', 1, 'rgba(150,120,70,0)')); } break;
+    case 'mud': for (let i = 0; i < 3; i++) { const x = R(3, 13), y = R(3, 13), w = R(1.2, 2); ellipse(g, x, y, w, w * 0.4, rad(g, x, y, w, 0, 'rgba(240,228,200,0.16)', 1, 'rgba(240,228,200,0)')); } break;
+    case 'shallows': for (let i = 0; i < 4; i++) { const x = R(2, 9), y = R(2.5, 13.5); curve(g, 'rgba(235,255,250,0.55)', 0.28, x, y, x + 2.2, y - 0.7, x + R(3.5, 5), y); }
+      for (let i = 0; i < 3; i++) ellipse(g, R(2.5, 13.5), R(2.5, 13.5), R(0.5, 0.9), 0.35, 'rgba(214,196,140,0.5)'); break;
+    case 'water': break; // glints are separate frames that the game fades in and out over the water
   }
 }
-function marsh(g: Ctx, x: number, y: number, seed: number) {
-  const r = rng(seed); rr(g, x, y, 16, 16, '#5a6a3a'); for (let i = 0; i < 8; i++) rr(g, x + (r() * 15 | 0), y + 10 + (r() * 6 | 0), 2, 1, '#4a7a8a');
-  for (let i = 0; i < 6; i++) { const sx = x + 1 + i * 2.6 + (r() * 2 | 0) | 0, h = 9 + (r() * 5 | 0); rr(g, sx, y + 15 - h, 1, h, '#4f8a3a'); rr(g, sx, y + 15 - h, 1, 1, '#c8a450'); for (let k = y + 17 - h; k < y + 15; k += 3) rr(g, sx, k, 1, 1, '#2a3a1a'); }
+
+// ---------------- tall plants (drawn back to front; the front row is also the "cover" that hides a walker's feet) ----------------
+function horsetail(g: Ctx, x: number, y: number, h: number, c: string, tip: string | null) {
+  line(g, dk(c, 0.35), 0.72, x, y, x, y - h); line(g, c, 0.44, x, y, x, y - h); line(g, lt(c, 0.3), 0.16, x - 0.12, y, x - 0.12, y - h);
+  for (let k = 1.3; k < h - 0.4; k += 1.6) { const w = 2 * (1 - k / h) + 0.7; curve(g, dk(c, 0.15), 0.34, x, y - k, x - w * 0.6, y - k - 0.2, x - w, y - k - 1); curve(g, lt(c, 0.25), 0.34, x, y - k, x + w * 0.6, y - k - 0.2, x + w, y - k - 1); line(g, dk(c, 0.5), 0.8, x, y - k, x, y - k + 0.22); }
+  if (tip) ellipse(g, x, y - h - 0.5, 0.42, 0.8, lin(g, x - 0.4, 0, x + 0.4, 0, 0, lt(tip, 0.3), 1, dk(tip, 0.25)));
 }
-function water(g: Ctx, x: number, y: number, e: string) {
-  rr(g, x, y, 16, 16, '#3d82be'); rr(g, x + 2, y + 5, 5, 1, '#5aa2d8'); rr(g, x + 9, y + 11, 5, 1, '#5aa2d8'); rr(g, x + 10, y + 3, 3, 1, '#a8dcf8');
-  const S = '#cdb07a', SD = '#8a7a50';
-  if (e.includes('n')) { rr(g, x, y, 16, 3, S); rr(g, x, y + 3, 16, 1, SD); }
-  if (e.includes('s')) { rr(g, x, y + 13, 16, 3, S); rr(g, x, y + 12, 16, 1, '#a8dcf8'); }
-  if (e.includes('w')) { rr(g, x, y, 3, 16, S); rr(g, x + 3, y, 1, 16, SD); }
-  if (e.includes('e')) { rr(g, x + 13, y, 3, 16, S); rr(g, x + 12, y, 1, 16, SD); }
+function fernClump(g: Ctx, x: number, y: number, s: number, r: () => number, dark = '#2a6a2c', light = '#7ccb5c') {
+  shadow(g, x, y + 0.2, s * 0.75, s * 0.22, 0.3);
+  for (const a of [-1.3, 1.3, -0.72, 0.72, -0.1]) { const L = s * (0.85 + r() * 0.25), tx = x + Math.sin(a) * L, ty = y - Math.cos(a) * L * 0.9 - 0.4 + Math.abs(a) * s * 0.16; frond(g, x, y, tx, ty, a * 0.4, s * 0.2, dark, Math.abs(a) > 1 ? mix(light, dark, 0.3) : light, 5, 0.2); }
 }
-function window1(g: Ctx, x: number, y: number, warm = false) {
-  rr(g, x, y, 12, 11, '#3b2a1c'); rr(g, x + 1, y + 1, 10, 9, warm ? '#f0b04a' : '#4e90bc'); rr(g, x + 1, y + 1, 10, 4, warm ? '#ffd88a' : '#86c8ea');
-  rr(g, x + 2, y + 2, 2, 1, '#fffbe8'); rr(g, x + 6, y + 1, 1, 9, '#3b2a1c'); rr(g, x + 1, y + 5, 10, 1, '#3b2a1c'); rr(g, x - 1, y + 11, 14, 2, '#d8ccb0');
+function tussock(g: Ctx, x: number, y: number, s: number, r: () => number, c1: string, c2: string, n = 11) {
+  shadow(g, x, y + 0.1, s * 0.6, s * 0.18, 0.25);
+  for (let i = 0; i < n; i++) { const a = -1 + (i / (n - 1)) * 2 + (r() - 0.5) * 0.2; blade(g, x + a * s * 0.12, y, s * (1.1 - Math.abs(a) * 0.4) * (0.85 + r() * 0.3), a * s * 0.75, s * 0.2, i % 3 === 0 ? c2 : i % 3 === 1 ? c1 : mix(c1, c2, 0.5)); }
 }
-function lab(g: Ctx, X: number, Y: number) { // 96x64, stone and timber field station with a dome
-  const { E, P } = shp(g);
-  rr(g, X + 2, Y + 56, 92, 8, '#8b8477'); rr(g, X + 2, Y + 56, 92, 1, '#b4ae9e');
-  rr(g, X + 4, Y + 30, 88, 26, '#f2e8cf'); rr(g, X + 4, Y + 30, 88, 2, '#c8b994'); rr(g, X + 4, Y + 53, 88, 3, '#e2d6b8');
-  [4, 40, 60, 90].forEach(a => { rr(g, X + a, Y + 30, 2, 26, '#6b4528'); rr(g, X + a, Y + 30, 1, 26, '#8f6238'); });
-  window1(g, X + 14, Y + 37); window1(g, X + 70, Y + 37);
-  rr(g, X + 49, Y + 43, 14, 13, '#3b2a1c'); g.fillStyle = '#3b2a1c'; E(X + 56, Y + 44, 7, 4, 0, Math.PI, 0); rr(g, X + 50, Y + 44, 12, 12, '#8a5530'); rr(g, X + 55, Y + 44, 1, 12, '#6a3e20'); rr(g, X + 59, Y + 50, 1, 1, '#f0c050');
-  g.fillStyle = '#4b6c8c'; P(X, Y + 31, X + 12, Y + 8, X + 84, Y + 8, X + 96, Y + 31);
-  for (let y = Y + 10, k = 0; y < Y + 31; y += 3, k++) { const a = X + 12 * (Y + 31 - y) / 23 | 0, b = X + 96 - 12 * (Y + 31 - y) / 23 | 0; rr(g, a, y - 2, b - a, 1, k < 2 ? '#6a8eb0' : '#5a7ea0'); rr(g, a, y, b - a, 1, '#34506a'); }
-  rr(g, X - 1, Y + 29, 98, 2, '#efe6d0'); rr(g, X - 1, Y + 31, 98, 1, '#8a7e64');
-  g.fillStyle = '#1e3a34'; E(X + 72, Y + 12.5, 12.5, 11, 0, Math.PI, 0); g.fillStyle = '#3f8a78'; E(X + 72, Y + 12, 11.5, 10, 0, Math.PI, 0); g.fillStyle = '#5fae98'; E(X + 69, Y + 8, 5, 4, -.4); rr(g, X + 71, Y + 2, 3, 10, '#16302a');
-  rr(g, X + 24, Y + 18, 30, 9, '#3b2a1c'); rr(g, X + 25, Y + 19, 28, 7, '#c79a5a'); // name board
-  for (let i = 0; i < 6; i++) rr(g, X + 28 + i * 4, Y + 22, 2, 1, '#5a3a1c');
+/** Tufty kinds grow in staggered rows that cross the tile edges. The clumps on an edge are the same in both variants of a kind and are drawn wrapped,
+ *  so a patch has no grid; the half that would fall outside a patch is supplied by the 'fringe' frames. */
+const ROWS = ['fern', 'marsh', 'tuft', 'turf', 'flowers', 'tundra'];
+function clump(g: Ctx, kind: string, x: number, y: number, r: () => number) {
+  const R = (a: number, b: number) => a + r() * (b - a);
+  switch (kind) {
+    case 'fern': fernClump(g, x, y, R(4.2, 4.8), r); break;
+    case 'marsh': ellipse(g, x, y, 2.6, 0.6, 'rgba(40,60,40,0.4)'); for (const dx of [-1.7, 1.5, 0]) horsetail(g, x + dx, y - Math.abs(dx) * 0.2, R(4.6, 6.6) - Math.abs(dx) * 0.6, '#5f9a43', dx === 0 ? '#b88a42' : null); break;
+    case 'tuft': shadow(g, x, y, 2.6, 0.5, 0.22); for (const dx of [-1.6, 1.4, 0]) horsetail(g, x + dx, y - Math.abs(dx) * 0.2, R(4.4, 6.2) - Math.abs(dx) * 0.5, '#6aa84a', null); break;
+    case 'turf': { const h = R(3.6, 4.8); shadow(g, x, y, 2, 0.4, 0.22); // tiny leafless stems that fork and end in spore capsules (Cooksonia and Rhynia style)
+      for (const dx of [-1.2, 0, 1.2]) { const hh = h * (dx ? 0.8 : 1), tx = x + dx * 1.5; curve(g, '#3f7a34', 0.36, x + dx * 0.5, y, x + dx * 0.8, y - hh * 0.5, tx, y - hh * 0.7); for (const s of [-1, 1]) { curve(g, '#57953f', 0.28, tx, y - hh * 0.7, tx + s * 0.3, y - hh * 0.9, tx + s * 0.8, y - hh); ellipse(g, tx + s * 0.8, y - hh - 0.25, 0.42, 0.36, '#d9a53c'); ellipse(g, tx + s * 0.72, y - hh - 0.34, 0.16, 0.12, '#f6dc8a'); } } break; }
+    case 'flowers': { const s = R(2.8, 3.4), k = Math.floor(R(0, 3)); shadow(g, x, y, s * 0.7, 0.36, 0.22);
+      for (const a of [-1, -0.45, 0.45, 1]) blade(g, x, y, s * (1.05 - Math.abs(a) * 0.3), a * s * 0.8, 0.95, a < 0 ? '#3f8a38' : '#5aa648');
+      for (const [ox, oh] of [[-1.3, 0.85], [1.1, 1.1]]) { const fx = x + ox, fy = y - s * oh; line(g, '#3f8a38', 0.24, x, y, fx, fy); const pc = ['#fbf6e6', '#f4b8c8', '#f6e28a'][(k + (ox > 0 ? 1 : 0)) % 3];
+        for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; ellipse(g, fx + Math.cos(a) * 0.66, fy + Math.sin(a) * 0.56, 0.6, 0.4, pc, a); } ellipse(g, fx, fy, 0.36, 0.32, '#d99a2a'); } break; }
+    case 'tundra': tussock(g, x, y, R(3.8, 4.4), r, '#a08c4c', '#d8c684'); break;
+  }
 }
-function camp(g: Ctx, X: number, Y: number) { // 80x64 log cabin with amber awning
-  const { E, P } = shp(g);
-  rr(g, X + 2, Y + 58, 76, 6, '#8b8477'); rr(g, X + 2, Y + 58, 76, 1, '#b4ae9e');
-  for (let ly = Y + 28; ly < Y + 58; ly += 3) { rr(g, X + 3, ly, 74, 3, '#8a5a30'); rr(g, X + 3, ly, 74, 1, '#b47e46'); rr(g, X + 3, ly + 2, 74, 1, '#5a381c'); }
-  window1(g, X + 8, Y + 36, true); window1(g, X + 60, Y + 36, true);
-  rr(g, X + 33, Y + 42, 14, 16, '#3b2a1c'); rr(g, X + 34, Y + 43, 12, 15, '#7a4a26'); rr(g, X + 43, Y + 50, 1, 1, '#f0c050');
-  for (let i = 0; i < 26; i++) rr(g, X + 27 + i, Y + 36, 1, 5, (i >> 1) % 2 ? '#d8862a' : '#f4e2b8');
-  g.fillStyle = '#8a4a14'; P(X - 2, Y + 29, X + 12, Y + 6, X + 68, Y + 6, X + 82, Y + 29);
-  for (let y = Y + 8, k = 0; y < Y + 29; y += 3, k++) { const a = X - 2 + 14 * (Y + 29 - y) / 23 | 0, b = X + 82 - 14 * (Y + 29 - y) / 23 | 0; rr(g, a, y - 1, b - a, 2, k < 2 ? '#e8943e' : '#d07c2c'); rr(g, a, y + 1, b - a, 1, '#9a5418'); }
-  rr(g, X - 2, Y + 28, 84, 2, '#5a381c');
-  g.fillStyle = '#3b2a1c'; E(X + 40, Y + 17, 6.5, 6.5); g.fillStyle = '#f4e2b0'; E(X + 40, Y + 17, 5.5, 5.5); g.fillStyle = '#e0902a'; P(X + 40, Y + 12.5, X + 43.5, Y + 18, X + 40, Y + 21.5, X + 36.5, Y + 18);
-}
-function house(g: Ctx, X: number, Y: number) { // 64x48 researcher cottage
-  const { P } = shp(g);
-  rr(g, X + 4, Y + 18, 56, 28, '#e8dcc0'); rr(g, X + 4, Y + 44, 56, 4, '#8b8477');
-  window1(g, X + 10, Y + 26); rr(g, X + 38, Y + 28, 12, 18, '#3b2a1c'); rr(g, X + 39, Y + 29, 10, 17, '#6a8a5a');
-  g.fillStyle = '#7a4a3a'; P(X, Y + 19, X + 10, Y + 2, X + 54, Y + 2, X + 64, Y + 19);
-  for (let y = Y + 4; y < Y + 19; y += 3) rr(g, X + 2, y, 60, 1, '#5a3428');
-  rr(g, X, Y + 18, 64, 2, '#4a2a20');
-}
-function araucaria(g: Ctx, x: number, y: number, C = ['#173822', '#2a5e34', '#4a8a46']) { // 32x48
-  const { E } = shp(g);
-  rr(g, x + 14, y + 20, 4, 26, '#5a361e'); rr(g, x + 14, y + 20, 1, 26, '#8f5c34'); rr(g, x + 12, y + 44, 8, 3, '#3a2414');
-  ([[36, 14], [28, 13], [20, 11], [13, 9], [7, 6], [2, 4]] as const).forEach(([dy, hw]) => { g.fillStyle = C[0]; E(x + 16, y + dy + 1.5, hw + .5, 3.2); g.fillStyle = C[1]; E(x + 16, y + dy, hw, 2.8); g.fillStyle = C[2]; E(x + 14, y + dy - .8, hw * .62, 1.4); rr(g, x + 16 - hw, y + dy, 1, 1, '#86c066'); });
-}
-function scaletree(g: Ctx, x: number, y: number) { // 32x48 Lepidodendron: scaly trunk, forked crown of grassy leaves
-  rr(g, x + 13, y + 14, 6, 33, '#4a5a30'); for (let yy = y + 15; yy < y + 46; yy += 3) for (let xx = x + 13 + ((yy / 3) % 2); xx < x + 19; xx += 2) rr(g, xx, yy, 1, 1, '#2e3a1e');
-  rr(g, x + 13, y + 14, 1, 33, '#6a7a44'); g.strokeStyle = '#4a5a30'; g.lineWidth = 2;
-  for (const [a, b] of [[5, 6], [27, 6], [9, 2], [23, 2]] as const) { g.beginPath(); g.moveTo(x + 16, y + 15); g.lineTo(x + a, y + b + 4); g.stroke(); }
-  const { E } = shp(g); for (const [a, b] of [[5, 8], [27, 8], [10, 4], [22, 4], [16, 2]] as const) { g.fillStyle = '#2a4a24'; E(x + a, y + b + 1, 5, 4); g.fillStyle = '#4e7a38'; E(x + a - 1, y + b, 3.6, 2.6); }
-}
-function palmTree(g: Ctx, x: number, y: number) { // 32x48
-  for (let i = 0; i < 30; i++) rr(g, x + 15 + Math.round(Math.sin(i / 9) * 2), y + 16 + i, 3, 1, i % 3 ? '#7a5a34' : '#5a3e22');
-  g.lineWidth = 2; for (const [dx, dy, c] of [[-14, 6, '#2e6a2e'], [14, 6, '#2e6a2e'], [-10, -6, '#4a8a3a'], [10, -6, '#4a8a3a'], [-15, -1, '#3e7a34'], [15, -1, '#3e7a34'], [0, -10, '#5a9a44']] as const) {
-    g.strokeStyle = c; g.beginPath(); g.moveTo(x + 16, y + 16); g.quadraticCurveTo(x + 16 + dx * 0.5, y + 16 + dy - 6, x + 16 + dx, y + 16 + dy); g.stroke(); }
-  rr(g, x + 14, y + 15, 4, 3, '#6a4a2a');
-}
-function broadleaf(g: Ctx, x: number, y: number) { // 32x48 early flowering tree
-  rr(g, x + 14, y + 24, 4, 23, '#5a3e24'); rr(g, x + 14, y + 24, 1, 23, '#8a6038'); rr(g, x + 11, y + 45, 10, 2, '#3a2814');
-  const { E } = shp(g); for (const [a, b, rx, ry] of [[16, 16, 13, 10], [8, 20, 7, 6], [24, 20, 7, 6], [16, 8, 9, 7]] as const) { g.fillStyle = '#1e4a24'; E(x + a, y + b + 1.5, rx, ry); g.fillStyle = '#3a7a34'; E(x + a - 1, y + b, rx - 1.5, ry - 1.5); g.fillStyle = '#5aa04a'; E(x + a - 3, y + b - 2, rx * 0.4, ry * 0.4); }
-  rr(g, x + 10, y + 14, 2, 2, '#f4f0e0'); rr(g, x + 20, y + 10, 2, 2, '#f4f0e0');
-}
-function spruce(g: Ctx, x: number, y: number) { // 32x48 snowy spruce
-  rr(g, x + 14, y + 38, 4, 9, '#4a3220'); const { P } = shp(g);
-  ([[38, 13], [30, 11], [22, 9], [14, 7], [7, 4]] as const).forEach(([dy, hw]) => { g.fillStyle = '#1a3a30'; P(x + 16 - hw, y + dy + 4, x + 16, y + dy - 6, x + 16 + hw, y + dy + 4); g.fillStyle = '#2e5a46'; P(x + 16 - hw + 2, y + dy + 2, x + 16, y + dy - 5, x + 16, y + dy + 2); g.fillStyle = '#f4f8f8'; P(x + 16 - hw * 0.5, y + dy - 1, x + 16, y + dy - 6, x + 16 + hw * 0.4, y + dy - 1); });
-}
-function treefern(g: Ctx, x: number, y: number) { // 16x32
-  rr(g, x + 7, y + 12, 3, 19, '#4a2e1a'); for (let i = 0; i < 18; i += 2) rr(g, x + 7 + (i % 4 ? 0 : 2), y + 12 + i, 1, 1, '#6e4a2a');
-  g.lineWidth = 1;
-  ([[-8, 8], [-6, 1], [-2, -4], [3, -4], [7, 1], [8, 8]] as const).forEach(([dx, dy], i) => { g.strokeStyle = i % 2 ? '#2f6a30' : '#3f8a3a'; g.beginPath(); g.moveTo(x + 8.5, y + 12); g.quadraticCurveTo(x + 8.5 + dx * .6, y + dy + 2, x + 8.5 + dx, y + 12 + dy); g.stroke(); });
-  rr(g, x + 7, y + 10, 3, 3, '#5a9a40');
-}
-function cycad(g: Ctx, x: number, y: number) {
-  const { P } = shp(g); rr(g, x + 5, y + 9, 7, 7, '#2e1c10'); rr(g, x + 6, y + 9, 5, 6, '#8a6a3a');
-  ([[-1, 6, '#2a5a28'], [16, 6, '#2a5a28'], [1, 1, '#3f8a36'], [15, 1, '#3f8a36'], [4, -1, '#5aa046'], [12, -1, '#5aa046'], [8, 0, '#6fb850']] as const).forEach(([a, b, c]) => { g.fillStyle = c; P(x + 8, y + 10, x + a, y + b + 1, x + a + (a < 8 ? 2 : -2), y + b + 3.5); });
-  rr(g, x + 7, y + 7, 3, 3, '#c89a3a');
-}
-const SOIL: Record<string, [string, string, string]> = { sand: ['#e0cc98', '#c8b07a', '#f2e4b8'], peat: ['#5a5032', '#463e26', '#6e6640'], red: ['#c47a4a', '#a8623a', '#dc9a68'], snow: ['#e8eeee', '#c8d2d6', '#ffffff'], shale: ['#8a8a7a', '#6e6e60', '#a8a898'] };
-function soil(g: Ctx, kind: string, x: number, y: number, seed: number) {
-  const [b, d, l] = SOIL[kind], r = rng(seed * 7 + kind.length); rr(g, x, y, 16, 16, b);
-  for (let i = 0; i < 12; i++) { const a = x + (r() * 15 | 0), c = y + (r() * 15 | 0); rr(g, a, c, 1 + (r() < .3 ? 1 : 0), 1, r() < .55 ? d : l); }
-  if (kind === 'shale') for (let i = 0; i < 3; i++) rr(g, x, y + 3 + i * 5 + (seed % 2), 16, 1, d);
-}
-function blades(g: Ctx, x: number, y: number, seed: number, n: number, hMin: number, hMax: number, c: string, tip?: string) {
-  const r = rng(seed); for (let i = 0; i < n; i++) { const bx = x + 1 + (r() * 14 | 0), h = hMin + (r() * (hMax - hMin) | 0); rr(g, bx, y + 15 - h, 1, h, c); if (tip) rr(g, bx, y + 15 - h, 1, 1, tip); }
-}
-function enc(g: Ctx, name: string, x: number, y: number) {
-  const v = name.endsWith('2') ? 2 : 1, base = name.replace(/2$/, ''), { E } = shp(g), r = rng(v * 13 + base.length);
+type Part = 'back' | 'front' | 'all' | 'fringeL' | 'fringeR';
+function plants(g: Ctx, name: string, part: Part) {
+  const v = name.endsWith('2') ? 2 : 1, base = name.replace(/2$/, ''), r = rng(hashN(name) % 9973), R = (a: number, b: number) => a + r() * (b - a);
+  type Pl = { x: number; y: number; draw: () => void }; const L: Pl[] = [];
+  const add = (x: number, y: number, draw: () => void) => L.push({ x, y, draw });
+  if (ROWS.includes(base)) {
+    const sh = rng(hashN(base) % 7919), cl = (x: number, y: number, seed: number) => add(x, y, () => clump(g, base, x, y, rng(seed * 31 + hashN(base) % 97)));
+    cl(0, 4.4 + sh() * 0.6, 1); cl(8 + (sh() - 0.5), 3.7 + sh() * 0.6, 2); cl(4 + R(-0.5, 0.5), 9.4 + R(-0.5, 0.5), 3 + v); cl(12 + R(-0.5, 0.5), 9.8 + R(-0.5, 0.5), 5 + v); cl(0, 15 + sh() * 0.4, 7); cl(8 + R(-0.6, 0.6), 14.8 + R(-0.3, 0.4), 8 + v);
+    const All: (Pl & { dx: number; dy: number })[] = []; for (const dy of [-16, 0, 16]) for (const dx of [-16, 0, 16]) for (const p of L) All.push({ ...p, dx, dy });
+    All.sort((a, b) => a.y + a.dy - b.y - b.dy);
+    for (const p of All) { const front = p.y + p.dy >= 13, ok = part === 'all' || (part === 'fringeL' ? p.dx === 16 : part === 'fringeR' ? p.dx === -16 : (part === 'front') === front); if (ok) { g.save(); g.translate(p.dx, p.dy); p.draw(); g.restore(); } }
+    return;
+  }
+  if (part === 'fringeL' || part === 'fringeR') return;
+  // other kinds stand as separate objects inside the tile: two back rows and one front row whose roots sit near the bottom edge
+  const spots = (n: number, y0: number, y1: number, jx = 1) => Array.from({ length: n }, (_, i) => [2.2 + (i + 0.5) * (11.6 / n) + R(-jx, jx), R(y0, y1)] as [number, number]);
   switch (base) {
-    case 'shallows': rr(g, x, y, 16, 16, '#6cb8b4'); for (let i = 0; i < 5; i++) rr(g, x + (r() * 13 | 0), y + (r() * 15 | 0), 3, 1, '#a8e0d8'); for (let i = 0; i < 4; i++) rr(g, x + (r() * 15 | 0), y + (r() * 15 | 0), 2, 1, '#d8c898'); return;
-    case 'reef': soil(g, 'sand', x, y, v); for (let i = 0; i < 3; i++) { const bx = x + 2 + i * 5, h = 6 + (r() * 6 | 0); rr(g, bx, y + 15 - h, 3, h, i % 2 ? '#c89048' : '#a8784a'); rr(g, bx, y + 15 - h, 3, 1, '#ecc078'); rr(g, bx + 1, y + 15 - h, 1, 2, '#6a4a2a'); } rr(g, x, y + 15, 16, 1, '#a89060'); return;
-    case 'mat': soil(g, 'sand', x, y, v + 4); g.fillStyle = '#7a8a5a'; for (let i = 0; i < 4; i++) E(x + 2 + r() * 12, y + 2 + r() * 12, 3, 1.6); g.fillStyle = '#9aa870'; for (let i = 0; i < 3; i++) E(x + 2 + r() * 12, y + 2 + r() * 12, 2, 1); return;
-    case 'turf': soil(g, 'sand', x, y, v + 2); blades(g, x, y, v * 5, 9, 5, 10, '#3e7a30', '#d0a040'); return;
-    case 'scrub': soil(g, 'red', x, y, v + 2); g.fillStyle = '#6a6a30'; E(x + 4, y + 10, 4, 3); E(x + 11, y + 6, 4, 3); g.fillStyle = '#9a9a48'; E(x + 3, y + 9, 2, 1.4); E(x + 10, y + 5, 2, 1.4); blades(g, x, y, v * 3, 4, 3, 6, '#7a6a34'); return;
-    case 'tuft': soil(g, 'sand', x, y, v + 6); for (let k = 0; k < 3; k++) { const bx = x + 2 + k * 5 + (v - 1) * 2, h = 9 + (k % 2) * 3; rr(g, bx, y + 15 - h, 1, h, '#4a7a3a'); for (let j = 0; j < 3; j++) rr(g, bx - 1, y + 15 - h + 2 + j * 3, 3, 1, '#7aaa50'); } return;
-    case 'flowers': ground(g, x, y, 5 + v); blades(g, x, y, v * 9, 7, 3, 7, '#3a7a34'); for (let i = 0; i < 4; i++) { const a = x + 1 + (r() * 13 | 0), b = y + 3 + (r() * 9 | 0); rr(g, a, b, 2, 2, ['#f0e090', '#e8a0b0', '#f4f0e0'][i % 3]); rr(g, a, b, 1, 1, '#c87a30'); } return;
-    case 'tundra': soil(g, 'snow', x, y, v); for (let k = 0; k < 3; k++) { const bx = x + 3 + k * 5, by = y + 12 - (k % 2) * 4; g.strokeStyle = '#9a8a50'; g.lineWidth = 1; for (const dx of [-3, -1, 1, 3]) { g.beginPath(); g.moveTo(bx, by + 3); g.lineTo(bx + dx, by - 3 + Math.abs(dx) * 0.6); g.stroke(); } rr(g, bx - 1, by - 3, 1, 1, '#d8c888'); } return;
-    case 'drift': soil(g, 'snow', x, y, v + 3); g.fillStyle = '#ffffff'; E(x + 8, y + 9, 8, 5); g.fillStyle = '#c8d4dc'; E(x + 9, y + 12, 7, 2); blades(g, x, y, v * 4, 5, 3, 7, '#8a7a48'); return;
+    case 'scrub': for (const [x, y] of [...spots(2, 6, 7.5), ...spots(2, 10.5, 11.5), ...spots(2, 14.6, 15.3, 0.6)]) { const s = R(2.3, 3); add(x, y, () => { shadow(g, x, y, s * 1.1, s * 0.3, 0.3); for (const a of [-0.9, -0.3, 0.3, 0.9]) line(g, '#6a4a2c', 0.24, x, y, x + a * s * 0.9, y - s * 0.9); const p = blob(x, y - s * 0.85, s * 1.05, s * 0.72, (x * 7 + y * 3) | 0, 0.2, 9); form(g, p, '#7d8a3c', [x - s, y - s * 1.6, s * 2, s * 1.5], { hi: 0.3, sh: 0.4, lw: 0.22 }); for (let i = 0; i < 6; i++) ellipse(g, x + R(-s * 0.7, s * 0.7), y - s * 0.85 + R(-s * 0.45, s * 0.35), 0.4, 0.26, i % 2 ? 'rgba(190,200,110,0.8)' : 'rgba(70,84,34,0.6)', R(0, 3)); }); }
+      for (const [x, y] of spots(3, 12.5, 13.5)) add(x, y, () => tussock(g, x, y, 1.9, r, '#9a8a48', '#c8b86a', 6)); break;
+    case 'drift': for (const [x, y] of [...spots(2, 7, 8.5), ...spots(2, 14.4, 15.2, 0.8)]) { const s = R(3.4, 4.2); add(x, y, () => { tussock(g, x + 1.2, y - 0.4, s, r, '#8f7c46', '#c2ae72', 8); const p = blob(x, y - 0.5, s * 0.95, s * 0.36, (x * 5) | 0, 0.12, 9); g.fillStyle = lin(g, 0, y - 2, 0, y + 0.8, 0, '#ffffff', 1, '#c4d2e2'); g.fill(p); }); } break;
+    case 'reef': for (const [x, y] of [...spots(2, 6, 7.5), ...spots(3, 10.5, 11.6, 0.6), ...spots(3, 14.6, 15.4, 0.6)]) { const h = R(3.2, 5.2), w = R(1.1, 1.6), col = ['#c98e4a', '#b9744e', '#d6a95e'][Math.floor(R(0, 3))]; add(x, y, () => { // cup-shaped archaeocyath sponges, the Cambrian reef builders
+      shadow(g, x, y, w * 1.2, 0.35, 0.25); const p = new Path2D(); p.moveTo(x - w * 0.45, y); p.quadraticCurveTo(x - w * 0.6, y - h * 0.6, x - w, y - h); p.lineTo(x + w, y - h); p.quadraticCurveTo(x + w * 0.6, y - h * 0.6, x + w * 0.45, y); p.closePath();
+      form(g, p, col, [x - w, y - h, w * 2, h], { lw: 0.22 }); for (let k = 1; k < 4; k++) curve(g, rgba(dk(col, 0.5), 0.45), 0.16, x - w * (0.5 + k * 0.12), y - h * k / 4, x, y - h * k / 4 + 0.3, x + w * (0.5 + k * 0.12), y - h * k / 4);
+      ellipse(g, x, y - h, w, w * 0.34, dk(col, 0.55)); ellipse(g, x, y - h + 0.08, w * 0.72, w * 0.2, dk(col, 0.75)); curve(g, lt(col, 0.5), 0.18, x - w, y - h, x, y - h - w * 0.36, x + w, y - h); }); } break;
+    case 'mat': for (const [x, y] of [...spots(2, 4.5, 6.5), ...spots(2, 9, 11), ...spots(2, 13.2, 14.4, 0.8)]) { const s = R(2.4, 3.2); add(x, y, () => { const p = blob(x, y, s, s * 0.5, (x * 9 + y) | 0, 0.2, 9); g.fillStyle = 'rgba(40,40,20,0.25)'; g.fill(blob(x + 0.2, y + 0.3, s, s * 0.5, (x * 9 + y) | 0, 0.2, 9)); form(g, p, '#77885a', [x - s, y - s * 0.5, s * 2, s], { hi: 0.25, sh: 0.3, lw: 0.2 }); for (let i = 0; i < 5; i++) ellipse(g, x + R(-s * 0.6, s * 0.6), y + R(-s * 0.25, s * 0.25), 0.34, 0.2, i % 2 ? 'rgba(170,190,120,0.8)' : 'rgba(60,80,50,0.5)'); }); } break;
   }
+  L.sort((a, b) => a.y - b.y);
+  for (const p of L) { const front = p.y >= 13; if (part === 'all' || (part === 'front') === front) p.draw(); }
 }
-function single(g: Ctx, name: string, x: number, y: number) {
-  const { E } = shp(g);
+/** Plant painters reused by the battle backdrops, so the same era-correct plants appear in both. */
+export const PLANT_KIT = { fernClump, horsetail, tussock, plants };
+/** Colour of the flecks thrown up when a walker steps into a tile. */
+const FLECK: Record<string, string> = { fern: '#5fb04a', turf: '#57953f', scrub: '#8a9444', tuft: '#6aa84a', flowers: '#f4b8c8', tundra: '#c8b46e', drift: '#ffffff', reef: '#d6a95e', mat: '#8a9a66' };
+
+// ---------------- single tiles ----------------
+type Draw = { raw: Ctx; g: Ctx; px: number; py: number };
+const wood = '#a56f3e', woodD = '#6f4526', ink = '#33241a';
+function window1(g: Ctx, x: number, y: number, w: number, h: number, warm = false) {
+  rrect(g, x - 0.5, y - 0.5, w + 1, h + 1, 0.5, woodD); rect(g, x, y, w, h, warm ? lin(g, 0, y, 0, y + h, 0, '#ffe7a0', 1, '#f0a840') : lin(g, 0, y, 0, y + h, 0, '#a9dcf2', 1, '#4f93c2'));
+  polygon(g, 'rgba(255,255,255,0.38)', x + w * 0.1, y + h, x + w * 0.45, y, x + w * 0.7, y, x + w * 0.35, y + h);
+  rect(g, x + w / 2 - 0.25, y, 0.5, h, woodD); rect(g, x, y + h * 0.45, w, 0.5, woodD); rrect(g, x - 1, y + h + 0.4, w + 2, 0.9, 0.3, '#e9dfc6', dk('#e9dfc6', 0.4), 0.15);
+}
+function wall(g: Ctx) {
+  rect(g, 0, 0, 16, 16, lin(g, 0, 0, 0, 11, 0, '#f3ead2', 1, '#e6dabb')); rect(g, 0, 0, 16, 1.2, lin(g, 0, 0, 0, 1.2, 0, '#b49a70', 1, '#d2bd94'));
+  rect(g, 0, 12.8, 16, 3.2, lin(g, 0, 12.8, 0, 16, 0, '#b08252', 1, '#7d5530')); rect(g, 0, 12.8, 16, 0.5, '#d2a56c'); rect(g, 0, 15.5, 16, 0.5, '#5c3d22'); rect(g, 0, 12.2, 16, 0.6, 'rgba(90,60,30,0.18)');
+}
+function drawSingle(D: Draw, name: string) {
+  const { g, raw, px, py } = D, fam = FAMILY[name], base = name.replace(/\d$/, ''), v = +(/\d$/.exec(name)?.[0] ?? 1), seed = hashN(name) % 9967;
+  if (fam) {
+    const tall = TALL.includes(name), plain = !tall && !WET.includes(name);
+    soil(raw, px, py, fam, fam === 'water' ? 0 : v + (plain ? 0 : 4)); detail(g, fam, seed);
+    if (tall || base === 'marsh') plants(g, name, 'all');
+    return;
+  }
   switch (name) {
     case 'blank': return;
-    case 'stromatolite': g.fillStyle = '#5a4a34'; E(x + 8, y + 11, 7, 4.5); g.fillStyle = '#9a8460'; E(x + 8, y + 9, 6.5, 5); g.fillStyle = '#b8a07a'; for (let i = 0; i < 3; i++) E(x + 8, y + 7 + i * 2, 5 - i, 1); g.fillStyle = '#6a8a5a'; E(x + 7, y + 6, 3, 1.2); return;
-    case 'boulder': g.fillStyle = '#5a2e1c'; E(x + 8, y + 10, 7.5, 5.5); g.fillStyle = '#a8603a'; E(x + 7, y + 9, 6.5, 4.5); g.fillStyle = '#d08a5a'; E(x + 5, y + 7, 3, 2); return;
-    case 'ice-rock': g.fillStyle = '#4a5a64'; E(x + 8, y + 10, 7, 5); g.fillStyle = '#8a9aa4'; E(x + 7, y + 9, 6, 4); g.fillStyle = '#ffffff'; E(x + 7, y + 6.5, 5.5, 2); return;
-    case 'tent': { const { P } = shp(g); g.fillStyle = '#3b2a1c'; P(x, y + 15, x + 8, y + 1, x + 16, y + 15); g.fillStyle = '#d8862a'; P(x + 1, y + 14, x + 8, y + 2, x + 15, y + 14); g.fillStyle = '#f4e2b8'; P(x + 8, y + 2, x + 15, y + 14, x + 9, y + 14); g.fillStyle = '#3b2a1c'; P(x + 6, y + 14, x + 8, y + 8, x + 10, y + 14); return; }
-    case 'ground1': return ground(g, x, y, 1); case 'ground2': return ground(g, x, y, 5); case 'ground3': return ground(g, x, y, 8);
-    case 'path': return path(g, x, y, 2); case 'path2': return path(g, x, y, 3);
-    case 'fern': return fern(g, x, y, 11); case 'fern2': return fern(g, x, y, 17);
-    case 'marsh': return marsh(g, x, y, 4); case 'marsh2': return marsh(g, x, y, 9);
-    case 'mud': rr(g, x, y, 16, 16, '#7a6440'); for (let i = 0; i < 6; i++) rr(g, x + i * 3 % 15, y + (i * 7) % 15, 2, 1, '#5a4a30'); return;
-    case 'dock': rr(g, x, y, 16, 16, '#9a6a3a'); for (let i = 0; i < 16; i += 4) { rr(g, x, y + i, 16, 1, '#5a3a1c'); rr(g, x + (i % 8 ? 3 : 11), y + i + 2, 1, 1, '#3a2414'); } return;
-    case 'rock': g.fillStyle = '#4f4a42'; E(x + 8, y + 10, 7, 5); g.fillStyle = '#8a857a'; E(x + 7, y + 9, 6, 4); g.fillStyle = '#b4ae9e'; E(x + 6, y + 8, 3, 2); return;
-    case 'cycad': return cycad(g, x, y);
-    case 'fence': rr(g, x, y + 6, 16, 2, '#6b4528'); rr(g, x, y + 10, 16, 2, '#6b4528'); rr(g, x + 2, y + 4, 2, 11, '#5a381c'); rr(g, x + 12, y + 4, 2, 11, '#5a381c'); rr(g, x, y + 6, 16, 1, '#9a6a3a'); return;
-    case 'sign': rr(g, x + 2, y + 2, 12, 8, '#3b2a1c'); rr(g, x + 3, y + 3, 10, 6, '#c79a5a'); rr(g, x + 5, y + 5, 6, 1, '#7a5430'); rr(g, x + 7, y + 10, 2, 5, '#3b2a1c'); return;
-    case 'lamp': rr(g, x + 7, y + 4, 2, 11, '#3b3530'); rr(g, x + 6, y, 4, 5, '#3b3530'); rr(g, x + 7, y + 1, 2, 3, '#ffe080'); rr(g, x + 5, y + 14, 6, 2, '#3b3530'); return;
-    case 'barrel': g.fillStyle = '#3b2a1c'; E(x + 8, y + 9, 6, 6.5); g.fillStyle = '#9a6234'; E(x + 8, y + 9, 5, 5.8); rr(g, x + 3, y + 6, 10, 1, '#4a3a2a'); rr(g, x + 3, y + 11, 10, 1, '#4a3a2a'); return;
-    case 'crate': rr(g, x + 2, y + 3, 12, 12, '#3b2a1c'); rr(g, x + 3, y + 4, 10, 10, '#b08050'); rr(g, x + 3, y + 8, 10, 1, '#7a5430'); rr(g, x + 7, y + 4, 1, 10, '#7a5430'); return;
-    case 'log': rr(g, x, y + 7, 16, 7, '#5a361e'); rr(g, x, y + 7, 16, 2, '#8a5a30'); g.fillStyle = '#c8a070'; E(x + 14, y + 10.5, 2, 3.2); return;
-    case 'block': g.fillStyle = 'rgba(220,40,40,0.45)'; g.fillRect(x, y, 16, 16); return;
-    case 'floor-wood': rr(g, x, y, 16, 16, '#b07a46'); for (let i = 0; i < 16; i += 4) { rr(g, x, y + i, 16, 1, '#8a5a30'); rr(g, x + (i % 8 ? 5 : 12), y + i, 1, 4, '#8a5a30'); } return;
-    case 'floor-stone': rr(g, x, y, 16, 16, '#cfc4a8'); rr(g, x, y, 16, 1, '#a89c80'); rr(g, x, y, 1, 16, '#a89c80'); rr(g, x + 8, y + 8, 8, 1, '#a89c80'); rr(g, x + 8, y + 8, 1, 8, '#a89c80'); return;
-    case 'wall': rr(g, x, y, 16, 16, '#e8dcc0'); rr(g, x, y + 12, 16, 4, '#8a6a46'); rr(g, x, y + 12, 16, 1, '#b08a5a'); rr(g, x, y, 16, 2, '#c8b994'); return;
-    case 'wall-window': single(g, 'wall', x, y); window1(g, x + 2, y + 1); return;
-    case 'wall-shelf': single(g, 'wall', x, y); rr(g, x + 1, y + 6, 14, 2, '#6b4528'); rr(g, x + 3, y + 3, 3, 3, '#c8a450'); rr(g, x + 9, y + 2, 4, 4, '#8a857a'); return;
-    case 'counter': rr(g, x, y, 16, 16, '#b07a46'); rr(g, x, y + 2, 16, 12, '#7a4a26'); rr(g, x, y + 2, 16, 3, '#d8a868'); rr(g, x, y + 13, 16, 1, '#3b2a1c'); return;
-    case 'bookshelf': rr(g, x, y, 16, 16, '#5a381c'); for (let s = 2; s < 16; s += 5) { rr(g, x + 1, y + s, 14, 4, '#3a2414'); for (let b = 1; b < 15; b += 2) rr(g, x + b, y + s, 1, 4, ['#a03a2a', '#3a6a8a', '#c8a450', '#4a8a3a'][(b + s) % 4]); } return;
-    case 'table': single(g, 'floor-wood', x, y); rr(g, x + 1, y + 3, 14, 9, '#3b2a1c'); rr(g, x + 2, y + 4, 12, 6, '#c79a5a'); rr(g, x + 2, y + 12, 2, 3, '#3b2a1c'); rr(g, x + 12, y + 12, 2, 3, '#3b2a1c'); return;
-    case 'fossil-display': single(g, 'floor-stone', x, y); rr(g, x + 1, y + 2, 14, 13, '#3b2a1c'); rr(g, x + 2, y + 3, 12, 11, '#bcd8e0'); g.fillStyle = '#efe6d0'; E(x + 8, y + 8, 4, 2); rr(g, x + 4, y + 8, 8, 1, '#efe6d0'); rr(g, x + 11, y + 6, 2, 1, '#efe6d0'); return;
-    case 'rug': single(g, 'floor-wood', x, y); rr(g, x + 1, y + 1, 14, 14, '#9a3a2a'); rr(g, x + 3, y + 3, 10, 10, '#d8862a'); rr(g, x + 6, y + 6, 4, 4, '#9a3a2a'); return;
-    case 'exit-mat': single(g, 'floor-wood', x, y); rr(g, x + 1, y + 4, 14, 10, '#5a6a3a'); rr(g, x + 2, y + 5, 12, 8, '#7a8a4a'); return;
-    case 'heal-station': single(g, 'floor-stone', x, y); rr(g, x + 1, y + 2, 14, 12, '#3b2a1c'); rr(g, x + 2, y + 3, 12, 10, '#e8dcc0'); g.fillStyle = '#e0902a'; E(x + 8, y + 8, 3.5, 3.5); rr(g, x + 7, y + 6, 2, 4, '#fff2c0'); return;
-    case 'archive': single(g, 'floor-stone', x, y); rr(g, x + 2, y + 1, 12, 14, '#3b3530'); rr(g, x + 3, y + 2, 10, 7, '#2a5a4a'); rr(g, x + 4, y + 3, 6, 1, '#8ae0b0'); rr(g, x + 4, y + 5, 4, 1, '#8ae0b0'); rr(g, x + 4, y + 11, 8, 2, '#8a857a'); return;
-    case 'plant-pot': single(g, 'floor-wood', x, y); rr(g, x + 4, y + 10, 8, 5, '#a8542a'); fernMini(g, x, y); return;
-    case 'hatchling-bench': single(g, 'floor-stone', x, y); rr(g, x, y + 4, 16, 9, '#3b2a1c'); rr(g, x + 1, y + 5, 14, 6, '#c79a5a'); g.fillStyle = '#f2a541'; E(x + 4, y + 6, 2, 2); E(x + 8, y + 6, 2, 2); E(x + 12, y + 6, 2, 2); rr(g, x + 3, y + 5, 1, 1, '#fff2c0'); rr(g, x + 7, y + 5, 1, 1, '#fff2c0'); rr(g, x + 11, y + 5, 1, 1, '#fff2c0'); return;
+    case 'block': rect(g, 0, 0, 16, 16, 'rgba(220,40,40,0.45)'); return;
+    // ---- outdoor props (see-through background) ----
+    case 'rock': stone(g, 8, 9.4, 6.4, 4.6, '#8e897e', 5); stone(g, 4.2, 12, 2.3, 1.7, '#9a958a', 9, false); return;
+    case 'boulder': stone(g, 8, 9, 6.6, 5, '#b56c44', 12); stone(g, 12, 12.2, 2.2, 1.6, '#c47c52', 4, false); return;
+    case 'ice-rock': { stone(g, 8, 9.6, 6.4, 4.6, '#8796a3', 21); const p = blob(7.6, 6.4, 5.6, 2.6, 8, 0.14, 9); g.fillStyle = lin(g, 0, 3.6, 0, 9, 0, '#ffffff', 1, '#cfdcea'); g.fill(p); g.strokeStyle = 'rgba(120,145,175,0.5)'; g.lineWidth = 0.2; g.stroke(p); return; }
+    case 'stromatolite': { shadow(g, 8.4, 13, 7, 2.2, 0.3); const p = new Path2D(); p.moveTo(2, 13); p.bezierCurveTo(1.2, 5, 14.8, 5, 14, 13); p.bezierCurveTo(11, 14.6, 5, 14.6, 2, 13); form(g, p, '#a8926c', [2, 6, 12, 8.6]);
+      g.save(); g.clip(p); for (let i = 0; i < 5; i++) curve(g, i % 2 ? 'rgba(80,62,40,0.5)' : 'rgba(225,210,170,0.5)', 0.28, 1.5, 8 + i * 1.3, 8, 6.2 + i * 1.3, 14.5, 8 + i * 1.3); g.restore(); ellipse(g, 7, 7.3, 3, 0.9, 'rgba(96,130,84,0.75)', -0.08); return; }
+    case 'cycad': { shadow(g, 8, 14.2, 6, 1.6, 0.3); const p = rrectPath(5.6, 8.6, 4.8, 5.8, 1.6); form(g, p, '#8a6a3c', [5.6, 8.6, 4.8, 5.8]); g.save(); g.clip(p); for (let y = 9; y < 15; y += 1.1) for (let x = 5.4 + ((y * 10 | 0) % 2) * 0.6; x < 11; x += 1.2) line(g, 'rgba(50,32,16,0.45)', 0.18, x, y, x + 0.6, y + 0.6); g.restore();
+      for (const [a, c] of [[-1.5, '#2c6a2c'], [1.5, '#2c6a2c'], [-1.05, '#3a8236'], [1.05, '#3a8236'], [-0.55, '#4f9a42'], [0.55, '#4f9a42'], [0, '#66b352']] as const) frond(g, 8, 9.2, 8 + Math.sin(a) * 7.2, 9.2 - Math.cos(a) * 7 + Math.abs(a) * 1.6, a * 0.3, 1.5, dk(c, 0.3), c, 8, 0.24);
+      ellipse(g, 8, 8.6, 1.3, 1.5, lin(g, 6.7, 0, 9.3, 0, 0, '#e2b552', 1, '#a8762a')); return; }
+    case 'fence': { shadow(g, 8, 15, 8, 1, 0.22); for (const x of [1.6, 9.6]) { rrect(g, x, 3.4, 2.4, 11.4, 0.6, lin(g, x, 0, x + 2.4, 0, 0, lt(wood, 0.25), 1, dk(wood, 0.3)), dk(wood, 0.6), 0.22); ellipse(g, x + 1.2, 3.7, 1.2, 0.5, lt(wood, 0.35)); }
+      for (const y of [5.6, 10]) { plank(g, 0, y, 16, 2, wood, y * 3 | 0); rect(g, 0, y, 16, 0.3, 'rgba(255,235,190,0.45)'); rect(g, 0, y + 1.75, 16, 0.25, 'rgba(50,30,14,0.5)'); } for (const x of [2.8, 10.8]) for (const y of [6.6, 11]) ellipse(g, x, y, 0.3, 0.3, '#4a3320'); return; }
+    case 'sign': { shadow(g, 8, 14.6, 4, 1, 0.3); rrect(g, 7.2, 8, 1.6, 6.8, 0.3, lin(g, 7.2, 0, 8.8, 0, 0, lt(woodD, 0.3), 1, dk(woodD, 0.2)), dk(woodD, 0.5), 0.2);
+      const p = rrect(g, 1.8, 1.8, 12.4, 7.4, 0.9, lin(g, 0, 1.8, 0, 9.2, 0, '#d9b06c', 1, '#b58848'), '#5a3c20', 0.4); g.save(); g.clip(p); rect(g, 1.8, 1.8, 12.4, 0.6, 'rgba(255,240,200,0.5)'); g.restore();
+      for (const [y, w] of [[3.9, 8], [5.4, 6.4], [6.9, 7.4]]) line(g, 'rgba(84,52,24,0.75)', 0.5, 8 - w / 2, y, 8 + w / 2, y); return; }
+    case 'lamp': { shadow(g, 8, 15, 3, 0.9, 0.3); ellipse(g, 8, 3, 6.2, 6.2, rad(g, 8, 3, 6.2, 0, 'rgba(255,225,130,0.5)', 1, 'rgba(255,225,130,0)'));
+      rrect(g, 7.3, 4.6, 1.4, 10, 0.3, lin(g, 7.3, 0, 8.7, 0, 0, '#6a625a', 1, '#2e2924')); rrect(g, 5.8, 13.8, 4.4, 1.4, 0.5, '#3a342e'); polygon(g, '#3a342e', 5.6, 1.6, 10.4, 1.6, 9.4, 0.3, 6.6, 0.3);
+      rrect(g, 6.1, 1.6, 3.8, 3.6, 0.5, lin(g, 0, 1.6, 0, 5.2, 0, '#fff6c8', 1, '#ffcf5a'), '#3a342e', 0.3); rect(g, 7.85, 1.6, 0.3, 3.6, 'rgba(58,52,46,0.7)'); return; }
+    case 'barrel': { shadow(g, 8.4, 14.4, 5.6, 1.5, 0.32); const p = new Path2D(); p.moveTo(4, 3); p.bezierCurveTo(1.8, 6, 1.8, 11, 4, 14); p.lineTo(12, 14); p.bezierCurveTo(14.2, 11, 14.2, 6, 12, 3); p.closePath(); form(g, p, '#9d6638', [2.5, 3, 11, 11]);
+      g.save(); g.clip(p); for (const x of [5.3, 8, 10.7]) line(g, 'rgba(60,35,15,0.4)', 0.2, x, 3, x + (x - 8) * 0.12, 14); for (const y of [5, 12]) { rect(g, 0, y, 16, 1.1, '#5a5148'); rect(g, 0, y, 16, 0.3, '#9a9186'); } g.restore(); ellipse(g, 8, 3, 4, 1.1, lin(g, 0, 2, 0, 4, 0, '#c18a52', 1, '#8a5a30')); g.strokeStyle = '#5a3a1c'; g.lineWidth = 0.25; g.beginPath(); g.ellipse(8, 3, 4, 1.1, 0, 0, TAU); g.stroke(); return; }
+    case 'crate': { shadow(g, 8.4, 14.6, 6.4, 1.4, 0.32); const p = rrect(g, 2, 3, 12, 11.6, 0.6, '#b98a56', '#5a3c20', 0.4); g.save(); g.clip(p); for (let i = 0; i < 4; i++) plank(g, 2, 3 + i * 2.9, 12, 2.9, i % 2 ? '#b98a56' : '#c2945e', i + 3); for (let i = 1; i < 4; i++) rect(g, 2, 3 + i * 2.9 - 0.1, 12, 0.22, 'rgba(70,42,18,0.5)');
+      g.strokeStyle = '#8d6238'; g.lineWidth = 1.5; g.strokeRect(2.75, 3.75, 10.5, 10.1); line(g, '#8d6238', 1.4, 3, 4, 13, 14); g.strokeStyle = 'rgba(255,235,190,0.35)'; g.lineWidth = 0.2; g.strokeRect(2.2, 3.2, 11.6, 11.2); g.restore(); return; }
+    case 'log': { shadow(g, 8, 13.8, 8, 1.6, 0.3); const p = rrectPath(0.6, 6.6, 14.2, 6.8, 3); form(g, p, '#7a4d2a', [0.6, 6.6, 14.2, 6.8]); g.save(); g.clip(p); for (let i = 0; i < 5; i++) curve(g, 'rgba(45,25,10,0.4)', 0.2, 1 + i * 2.6, 7, 2.4 + i * 2.6, 10, 1.2 + i * 2.6, 13.2); g.restore();
+      ellipse(g, 13.2, 10, 2.2, 3.4, lin(g, 11, 0, 15.4, 0, 0, '#e2c08e', 1, '#b98f5c')); for (const k of [0.7, 0.4]) { g.strokeStyle = 'rgba(120,80,40,0.6)'; g.lineWidth = 0.2; g.beginPath(); g.ellipse(13.2, 10, 2.2 * k, 3.4 * k, 0, 0, TAU); g.stroke(); } ellipse(g, 4.4, 7.4, 2.2, 0.7, 'rgba(110,160,80,0.7)'); return; }
+    case 'tent': { shadow(g, 8, 14.8, 8, 1.4, 0.32); polygon(g, lin(g, 0, 2, 16, 14, 0, '#f2b455', 1, '#c46f1e'), 0.6, 14.6, 8, 1.4, 15.4, 14.6); polygon(g, lin(g, 8, 0, 16, 0, 0, '#fbeed0', 1, '#d9c49a'), 8, 1.4, 15.4, 14.6, 9.4, 14.6);
+      polygon(g, '#3a2818', 5.4, 14.6, 8, 7.4, 10.4, 14.6); polygon(g, '#e9a548', 5.4, 14.6, 8, 7.4, 6.8, 14.6); g.strokeStyle = '#6a3c14'; g.lineWidth = 0.35; g.beginPath(); g.moveTo(0.6, 14.6); g.lineTo(8, 1.4); g.lineTo(15.4, 14.6); g.closePath(); g.stroke(); line(g, '#5a3c20', 0.4, 8, 0.4, 8, 2); return; }
+    // ---- trail and trial pieces ----
+    case 'dock': case 'bridge': case 'bridge2': { const vert = name === 'bridge2'; if (vert) { g.translate(16, 0); g.rotate(Math.PI / 2); }
+      for (let i = 0; i < 4; i++) { plank(g, 0, i * 4, 16, 4, i % 2 ? '#a9774a' : '#b58352', seed + i); rect(g, 0, i * 4, 16, 0.3, 'rgba(255,230,180,0.35)'); rect(g, 0, i * 4 + 3.7, 16, 0.3, 'rgba(50,28,12,0.55)'); for (const x of i % 2 ? [3, 11] : [5.4, 13]) { ellipse(g, x, i * 4 + 2, 0.34, 0.34, '#4f3620'); ellipse(g, x - 0.08, i * 4 + 1.92, 0.14, 0.14, '#c9a57a'); } }
+      if (name !== 'dock') for (const y of [0, 14.4]) { rect(g, 0, y, 16, 1.6, lin(g, 0, y, 0, y + 1.6, 0, '#8d5f36', 1, '#5c3a1e')); rect(g, 0, y, 16, 0.3, 'rgba(255,225,170,0.5)'); for (const x of [1.4, 9.4]) rrect(g, x, y - 0.2, 1.6, 2, 0.3, '#6f4526', '#3c2412', 0.2); } return; }
+    case 'cliff': case 'cliff2': { soil(raw, px, py, 'cliff', 0); const r = rng(seed), k = name === 'cliff' ? 0 : 1.6;
+      for (let i = 0; i < 4; i++) { const y = 2 + i * 4 + k; rect(g, 0, y, 16, 1.3, lin(g, 0, y, 0, y + 1.3, 0, 'rgba(40,28,20,0.4)', 1, 'rgba(40,28,20,0)')); rect(g, 0, y - 0.45, 16, 0.45, 'rgba(235,215,190,0.3)'); }
+      for (let i = 0; i < 5; i++) { const x = 2 + r() * 12, y = 2 + r() * 11; line(g, 'rgba(45,30,22,0.45)', 0.22, x, y, x + (r() - 0.5) * 1.4, y + 1.2 + r() * 2); } for (let i = 0; i < 3; i++) { const x = 2 + r() * 11, y = 2.5 + r() * 11; rrect(g, x, y, 1.6 + r() * 1.6, 0.9, 0.3, 'rgba(240,222,198,0.22)'); } return; }
+    case 'stairs': { rect(g, 0, 0, 16, 16, '#b9ad96'); for (let i = 0; i < 4; i++) { const y = i * 4; rect(g, 0, y, 16, 2.7, lin(g, 0, y, 0, y + 2.7, 0, '#ddd3bd', 1, '#c5baa2')); rect(g, 0, y + 2.7, 16, 1.3, lin(g, 0, y + 2.7, 0, y + 4, 0, '#8c816c', 1, '#6f6553')); rect(g, 0, y, 16, 0.25, 'rgba(255,250,235,0.6)'); }
+      for (const x of [0, 15]) rect(g, x, 0, 1, 16, 'rgba(80,70,55,0.35)'); return; }
+    case 'arena': case 'arena2': { soil(raw, px, py, 'arena', 0); const a2 = name === 'arena2'; g.strokeStyle = 'rgba(90,80,62,0.5)'; g.lineWidth = 0.3; g.strokeRect(0, 0, 16, 16); g.strokeStyle = 'rgba(255,250,235,0.35)'; g.lineWidth = 0.25; g.strokeRect(0.4, 0.4, 15.2, 15.2);
+      if (a2) { polygon(g, 'rgba(217,142,43,0.5)', 8, 2.6, 13.4, 8, 8, 13.4, 2.6, 8); polygon(g, 'rgba(250,232,190,0.55)', 8, 4.6, 11.4, 8, 8, 11.4, 4.6, 8); g.strokeStyle = 'rgba(110,70,20,0.6)'; g.lineWidth = 0.3; g.beginPath(); g.moveTo(8, 2.6); g.lineTo(13.4, 8); g.lineTo(8, 13.4); g.lineTo(2.6, 8); g.closePath(); g.stroke(); }
+      else { line(g, 'rgba(90,80,62,0.4)', 0.25, 8, 0, 8, 16); line(g, 'rgba(90,80,62,0.4)', 0.25, 0, 8, 16, 8); } return; }
+    case 'gate': { shadow(g, 8, 15, 8, 1.2, 0.35); for (const x of [0, 12.4]) { const p = rrect(g, x, 1.4, 3.6, 13.6, 0.5, lin(g, x, 0, x + 3.6, 0, 0, '#c9c0ac', 1, '#8a8170'), '#4f483c', 0.3); g.save(); g.clip(p); for (let y = 4; y < 15; y += 3) rect(g, x, y, 3.6, 0.25, 'rgba(60,54,44,0.5)'); g.restore(); rrect(g, x - 0.3, 0.6, 4.2, 1.6, 0.4, '#d8d0bc', '#4f483c', 0.3); }
+      const d = rrect(g, 3.6, 3, 8.8, 12, 0.3, lin(g, 0, 3, 0, 15, 0, '#8f5f35', 1, '#63401f'), '#33200f', 0.35); g.save(); g.clip(d); for (let x = 5.8; x < 12; x += 2.2) rect(g, x, 3, 0.22, 12, 'rgba(40,22,8,0.55)'); for (const y of [5, 11.6]) { rect(g, 3.6, y, 8.8, 1.2, '#4a443c'); rect(g, 3.6, y, 8.8, 0.3, '#8f887c'); } g.restore();
+      rect(g, 7.85, 3, 0.3, 12, '#2a180a'); ellipse(g, 8, 8.6, 1.5, 1.5, '#3a342c'); ellipse(g, 8, 8.6, 1.1, 1.1, lin(g, 7, 7.5, 9, 9.7, 0, '#f6c66a', 1, '#b9741c')); rect(g, 7.75, 8.1, 0.5, 1.1, '#3a2a12'); return; }
+    case 'banner': case 'flag': { const fl = name === 'flag'; shadow(g, 8, 15, 3, 0.9, 0.3); rrect(g, 7.4, 0.8, 1.2, 14.2, 0.4, lin(g, 7.4, 0, 8.6, 0, 0, '#b08c5a', 1, '#5f4426')); ellipse(g, 8, 0.9, 0.9, 0.9, lin(g, 7, 0, 9, 2, 0, '#fbe08a', 1, '#c2872a')); rrect(g, 6, 14.2, 4, 1.2, 0.5, '#5f584c');
+      if (fl) { const p = new Path2D(); p.moveTo(8.6, 2); p.bezierCurveTo(11, 0.8, 12.5, 3.4, 15.4, 2.2); p.lineTo(15.2, 7.6); p.bezierCurveTo(12.5, 8.8, 11, 6.2, 8.6, 7.4); p.closePath(); form(g, p, '#2f8f86', [8.6, 1.4, 6.8, 7], { lw: 0.25 }); g.save(); g.clip(p); rect(g, 8.6, 4.2, 7, 1, 'rgba(255,240,200,0.75)'); g.restore(); }
+      else { line(g, '#5f4426', 0.6, 3.4, 2.4, 12.6, 2.4); const p = new Path2D(); p.moveTo(4, 2.6); p.lineTo(12, 2.6); p.lineTo(12, 11.4); p.lineTo(8, 9.6); p.lineTo(4, 11.4); p.closePath(); form(g, p, '#c2392b', [4, 2.6, 8, 9], { lw: 0.25 }); g.save(); g.clip(p); rect(g, 4, 2.6, 8, 0.9, '#e9b548'); g.restore(); polygon(g, '#f6c66a', 8, 4.6, 9.5, 6.3, 8, 8, 6.5, 6.3); polygon(g, '#b9741c', 8, 5.4, 8.8, 6.3, 8, 7.2, 7.2, 6.3); } return; }
+    case 'statue': { shadow(g, 8.3, 14.8, 6, 1.4, 0.35); rrect(g, 3, 11, 10, 3.8, 0.5, lin(g, 3, 0, 13, 0, 0, '#d2cab6', 1, '#8a8272'), '#4f483c', 0.3); rect(g, 3.2, 11.2, 9.6, 0.4, 'rgba(255,250,235,0.6)');
+      // an ammonite on a plinth: a fossil everyone recognises, so it suits every era's hall
+      const cx = 8, cy = 6.4; ellipse(g, cx, cy, 4.9, 4.9, '#4f483c'); ellipse(g, cx, cy, 4.6, 4.6, lin(g, 3, 2, 13, 11, 0, '#e2dac6', 1, '#8f8776'));
+      g.strokeStyle = 'rgba(70,62,50,0.75)'; g.lineWidth = 0.3; g.beginPath(); for (let t = 0; t < 3.2 * TAU; t += 0.1) { const rr = 4.4 * Math.exp(-0.16 * t); const x = cx + Math.cos(t + 0.6) * rr, y = cy + Math.sin(t + 0.6) * rr; t ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke();
+      for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; line(g, 'rgba(70,62,50,0.4)', 0.18, cx + Math.cos(a) * 2.9, cy + Math.sin(a) * 2.9, cx + Math.cos(a + 0.12) * 4.5, cy + Math.sin(a + 0.12) * 4.5); } ellipse(g, cx - 1.6, cy - 2, 1.6, 0.9, 'rgba(255,255,245,0.3)', -0.6); return; }
+    case 'torch': { shadow(g, 8, 15, 3, 0.9, 0.3); ellipse(g, 8, 4, 6.5, 6.5, rad(g, 8, 4, 6.5, 0, 'rgba(255,190,80,0.55)', 1, 'rgba(255,190,80,0)'));
+      rrect(g, 7.2, 7.4, 1.6, 7.6, 0.3, lin(g, 7.2, 0, 8.8, 0, 0, '#9a9286', 1, '#4a443c')); rrect(g, 5.8, 14, 4.4, 1.3, 0.5, '#5f584c'); polygon(g, lin(g, 5, 0, 11, 0, 0, '#b0a898', 1, '#5f584c'), 5, 5.8, 11, 5.8, 9.6, 8, 6.4, 8);
+      const f = new Path2D(); f.moveTo(8, 0.4); f.bezierCurveTo(10.6, 2.6, 10.8, 4.6, 9.8, 6); f.lineTo(6.2, 6); f.bezierCurveTo(5, 4.4, 6.4, 3.4, 6.8, 2); f.bezierCurveTo(7.4, 2.8, 7.8, 1.8, 8, 0.4); g.fillStyle = lin(g, 0, 0.4, 0, 6, 0, '#ffd24a', 0.6, '#f58a1e', 1, '#c7421a'); g.fill(f); ellipse(g, 8, 4.6, 1, 1.5, 'rgba(255,246,190,0.9)'); return; }
+    case 'seal-stone': { shadow(g, 8.3, 14.8, 6.4, 1.5, 0.35); rrect(g, 2.4, 11.4, 11.2, 3.4, 0.6, lin(g, 2.4, 0, 13.6, 0, 0, '#cfc7b3', 1, '#857d6d'), '#4f483c', 0.3);
+      const p = new Path2D(); p.moveTo(4, 11.6); p.lineTo(4.6, 3.4); p.quadraticCurveTo(8, 0.6, 11.4, 3.4); p.lineTo(12, 11.6); p.closePath(); form(g, p, '#b9b09c', [4, 1.6, 8, 10]);
+      ellipse(g, 8, 6.4, 2.7, 2.7, '#4f483c'); ellipse(g, 8, 6.4, 2.3, 2.3, lin(g, 5.7, 4, 10.3, 8.8, 0, '#ffe08a', 0.5, '#f2a53c', 1, '#b56a16')); ellipse(g, 7.2, 5.5, 0.9, 0.55, 'rgba(255,255,235,0.7)', -0.6); for (let i = 0; i < 3; i++) line(g, 'rgba(70,62,50,0.55)', 0.22, 5.4, 9.8 + i * 0.6, 10.6, 9.8 + i * 0.6); return; }
+    // ---- indoors ----
+    case 'floor-wood': { soil(raw, px, py, 'wood', 0); for (let i = 0; i < 4; i++) { rect(g, 0, i * 4, 16, 0.22, 'rgba(70,42,18,0.5)'); rect(g, 0, i * 4 + 0.22, 16, 0.2, 'rgba(255,225,170,0.22)'); rect(g, i % 2 ? 5 : 12, i * 4, 0.22, 4, 'rgba(70,42,18,0.45)'); curve(g, 'rgba(90,55,25,0.22)', 0.16, 1, i * 4 + 2, 8, i * 4 + 1.4 + (i % 2), 15, i * 4 + 2.2); } return; }
+    case 'floor-stone': { soil(raw, px, py, 'stone', 0); for (const [x, y, w, h] of [[0, 0, 16, 8], [0, 8, 8, 8], [8, 8, 8, 8]]) { g.strokeStyle = 'rgba(120,108,84,0.55)'; g.lineWidth = 0.3; g.strokeRect(x, y, w, h); g.strokeStyle = 'rgba(255,250,235,0.4)'; g.lineWidth = 0.2; g.strokeRect(x + 0.35, y + 0.35, w - 0.7, h - 0.7); } return; }
+    case 'wall': wall(g); return;
+    case 'wall-window': wall(g); window1(g, 3.2, 1.8, 9.6, 6.6); return;
+    case 'wall-shelf': wall(g); rrect(g, 1, 6.6, 14, 1.2, 0.3, lin(g, 0, 6.6, 0, 7.8, 0, '#b9884f', 1, '#6f4526')); rect(g, 1.6, 7.8, 12.8, 0.6, 'rgba(60,40,20,0.25)');
+      ellipse(g, 4.2, 5.2, 1.5, 1.5, lin(g, 2.7, 3.7, 5.7, 6.7, 0, '#ffd98a', 1, '#c97b1c')); ellipse(g, 3.7, 4.6, 0.5, 0.35, 'rgba(255,255,235,0.7)'); stone(g, 10.6, 5.2, 2.2, 1.5, '#8e897e', 3, false); rrect(g, 7, 3.6, 1, 3, 0.2, '#3f6f8f'); rrect(g, 13, 4, 0.9, 2.6, 0.2, '#a03a2a'); return;
+    case 'counter': { rect(g, 0, 0, 16, 16, lin(g, 0, 4, 0, 16, 0, '#8f5f35', 1, '#63401f')); rect(g, 0, 0, 16, 5, lin(g, 0, 0, 0, 5, 0, '#e6bd80', 1, '#c79352')); rect(g, 0, 0, 16, 0.4, 'rgba(255,245,215,0.7)'); rect(g, 0, 5, 16, 0.6, 'rgba(50,28,12,0.6)'); for (const x of [0, 8]) { g.strokeStyle = 'rgba(50,28,12,0.4)'; g.lineWidth = 0.25; g.strokeRect(x + 1, 7, 6, 7.4); } rect(g, 0, 15.2, 16, 0.8, '#3c2412'); return; }
+    case 'bookshelf': { rect(g, 0, 0, 16, 16, lin(g, 0, 0, 16, 0, 0, '#7a5230', 1, '#5a3a1e')); const r = rng(77); for (let s = 0; s < 3; s++) { const y = 1 + s * 5; rect(g, 1, y, 14, 4.2, '#2e1c0e'); let x = 1.3; while (x < 14) { const w = 0.9 + r() * 0.9, h = 3 + r() * 1, c = ['#a8402e', '#3d6f93', '#d0a544', '#4d8f45', '#7d4f8a', '#d8d0bc'][Math.floor(r() * 6)]; if (x + w > 14.8) break; rrect(g, x, y + 4.2 - h, w, h, 0.15, lin(g, x, 0, x + w, 0, 0, lt(c, 0.25), 1, dk(c, 0.3))); rect(g, x, y + 4.2 - h + 0.6, w, 0.25, 'rgba(255,240,200,0.5)'); x += w + 0.12; } rect(g, 1, y + 4.2, 14, 0.5, '#a67848'); } return; }
+    case 'table': { shadow(g, 8, 13.6, 7.4, 2, 0.3); for (const x of [2.2, 12.2]) rrect(g, x, 9, 1.6, 5.4, 0.3, '#5a3a1e'); const p = rrect(g, 1, 3, 14, 7.4, 1, lin(g, 0, 3, 0, 10.4, 0, '#d9ad6e', 1, '#b98a4c'), '#5a3a1e', 0.35); g.save(); g.clip(p); rect(g, 1, 9.2, 14, 1.2, 'rgba(90,58,30,0.6)'); rect(g, 1, 3, 14, 0.5, 'rgba(255,245,215,0.6)'); g.restore();
+      rrect(g, 3.4, 4.4, 4.6, 3.4, 0.3, '#f6f0df', '#9a8f78', 0.2); for (let i = 0; i < 3; i++) line(g, 'rgba(80,70,55,0.5)', 0.18, 4, 5.2 + i * 0.8, 7.4, 5.2 + i * 0.8); ellipse(g, 11.2, 6, 1.3, 1.1, lin(g, 10, 5, 12.4, 7, 0, '#d8d0bc', 1, '#8f8776')); return; }
+    case 'fossil-display': { shadow(g, 8, 14.6, 7, 1.4, 0.3); rrect(g, 1.4, 9, 13.2, 5.6, 0.5, lin(g, 0, 9, 0, 14.6, 0, '#8f5f35', 1, '#5a3a1e'), '#33200f', 0.3); const p = rrect(g, 1, 1.6, 14, 8.6, 0.8, lin(g, 0, 1.6, 0, 10.2, 0, '#d2ecf2', 1, '#a5cfdb'), '#3c2a1a', 0.4); g.save(); g.clip(p);
+      curve(g, '#f3ecd8', 0.9, 3.4, 7.6, 7, 3.2, 12.4, 6.6); for (let i = 0; i < 6; i++) { const t = 0.12 + i * 0.14, x = 3.4 + 9 * t, y = 7.6 - 4.2 * Math.sin(t * 2.6) * 0.82; line(g, '#f3ecd8', 0.35, x, y, x + 0.3, y + 2.2 - Math.abs(i - 2.5) * 0.4); } ellipse(g, 12.6, 6.3, 1.4, 1, '#f3ecd8'); ellipse(g, 12.9, 6.1, 0.3, 0.3, '#6a8a96');
+      polygon(g, 'rgba(255,255,255,0.35)', 2, 10.2, 5, 1.6, 7, 1.6, 4, 10.2); g.restore(); return; }
+    case 'rug': { const p = rrect(g, 0, 0, 16, 16, 0, '#a8402e'); g.save(); g.clip(p); rect(g, 0, 0, 16, 16, lin(g, 0, 0, 16, 16, 0, '#b64a34', 1, '#93341f')); for (let i = -16; i < 32; i += 4) { line(g, 'rgba(240,180,80,0.35)', 0.5, i, 0, i + 16, 16); line(g, 'rgba(240,180,80,0.35)', 0.5, i + 16, 0, i, 16); } polygon(g, '#e2a542', 8, 4.4, 11.6, 8, 8, 11.6, 4.4, 8); polygon(g, '#8a2c1c', 8, 6, 10, 8, 8, 10, 6, 8); g.restore(); return; }
+    case 'exit-mat': { shadow(g, 8, 9.6, 8, 5.4, 0.18); const p = rrect(g, 0.8, 4, 14.4, 10.4, 1.2, lin(g, 0, 4, 0, 14.4, 0, '#8a9c58', 1, '#66783e'), '#3f4c24', 0.35); g.save(); g.clip(p); for (let x = 2; x < 15; x += 1.6) line(g, 'rgba(50,62,28,0.35)', 0.25, x, 4, x, 14.4); g.restore(); g.strokeStyle = 'rgba(240,235,190,0.55)'; g.lineWidth = 0.3; g.stroke(rrectPath(2, 5.2, 12, 8, 0.8)); polygon(g, 'rgba(240,235,190,0.75)', 8, 11.6, 5.8, 8.8, 7.2, 8.8, 7.2, 6.6, 8.8, 6.6, 8.8, 8.8, 10.2, 8.8); return; }
+    case 'heal-station': { shadow(g, 8, 14.6, 7, 1.4, 0.3); rrect(g, 1, 2, 14, 12.6, 1.2, lin(g, 0, 2, 0, 14.6, 0, '#f6f0df', 1, '#cfc5a9'), '#3c2a1a', 0.4); rrect(g, 2.4, 3.4, 11.2, 7.6, 0.8, lin(g, 0, 3.4, 0, 11, 0, '#3c7f77', 1, '#24524c'));
+      ellipse(g, 8, 7.2, 3.9, 3.9, rad(g, 8, 7.2, 3.9, 0, 'rgba(255,230,140,0.7)', 1, 'rgba(255,230,140,0)')); ellipse(g, 8, 7.2, 2.5, 2.5, lin(g, 5.5, 4.7, 10.5, 9.7, 0, '#ffe08a', 0.5, '#f2a53c', 1, '#b56a16')); ellipse(g, 7.2, 6.3, 0.9, 0.55, 'rgba(255,255,235,0.75)', -0.6);
+      rect(g, 7.5, 5.6, 1, 3.2, '#fff8dc'); rect(g, 6.4, 6.7, 3.2, 1, '#fff8dc'); for (const x of [4, 6, 10, 12]) ellipse(g, x, 12.6, 0.5, 0.5, x < 8 ? '#6fcf6a' : '#e9b548'); return; }
+    case 'archive': { shadow(g, 8, 14.8, 6.6, 1.3, 0.3); rrect(g, 2, 1, 12, 14, 1, lin(g, 2, 0, 14, 0, 0, '#5a544c', 1, '#2e2a26'), '#1c1814', 0.4); rrect(g, 3.2, 2.2, 9.6, 7, 0.6, lin(g, 0, 2.2, 0, 9.2, 0, '#2f7a66', 1, '#184a3e')); for (const [y, w] of [[3.6, 6.4], [5, 4.6], [6.4, 7], [7.8, 3.4]]) line(g, '#9af0c0', 0.4, 4.2, y, 4.2 + w, y);
+      polygon(g, 'rgba(255,255,255,0.14)', 3.2, 9.2, 6, 2.2, 8, 2.2, 5.2, 9.2); rrect(g, 3.4, 10.6, 9.2, 2.6, 0.4, '#8f887c'); for (let i = 0; i < 5; i++) rrect(g, 4 + i * 1.7, 11.1, 1.2, 0.7, 0.15, '#d8d0bc'); ellipse(g, 12, 14, 0.4, 0.4, '#6fcf6a'); return; }
+    case 'plant-pot': { shadow(g, 8, 14.8, 4.6, 1.2, 0.3); for (const a of [-1.2, 1.2, -0.7, 0.7, -0.2, 0.25]) frond(g, 8, 10.4, 8 + Math.sin(a) * 6.4, 10.4 - Math.cos(a) * 7.6 + Math.abs(a), a * 0.3, 1.5, '#2c6a2c', Math.abs(a) > 1 ? '#4f9a42' : '#74c65a', 7, 0.22);
+      const p = new Path2D(); p.moveTo(4.4, 9.8); p.lineTo(11.6, 9.8); p.lineTo(10.6, 14.8); p.lineTo(5.4, 14.8); p.closePath(); form(g, p, '#b5613a', [4.4, 9.8, 7.2, 5]); rrect(g, 4, 9.2, 8, 1.4, 0.4, lin(g, 4, 0, 12, 0, 0, '#d07e50', 1, '#8f4626'), '#5c2c14', 0.25); return; }
+    case 'hatchling-bench': { shadow(g, 8, 14, 8, 1.8, 0.3); for (const x of [1, 13.4]) rrect(g, x, 9, 1.6, 5.4, 0.3, '#5a3a1e'); const p = rrect(g, 0, 4.4, 16, 6.4, 0.6, lin(g, 0, 4.4, 0, 10.8, 0, '#d9ad6e', 1, '#b98a4c'), '#5a3a1e', 0.35); g.save(); g.clip(p); rect(g, 0, 9.6, 16, 1.2, 'rgba(90,58,30,0.6)'); rect(g, 0, 4.4, 16, 0.5, 'rgba(255,245,215,0.6)'); g.restore();
+      for (const x of [3.4, 8, 12.6]) { ellipse(g, x + 0.2, 8.4, 1.9, 0.6, 'rgba(60,35,15,0.35)'); ellipse(g, x, 6.2, 1.9, 2.3, '#8a5210'); ellipse(g, x, 6.2, 1.65, 2.05, lin(g, x - 1.6, 4, x + 1.6, 8.4, 0, '#ffe08a', 0.5, '#f2a53c', 1, '#b56a16')); ellipse(g, x - 0.6, 5.2, 0.55, 0.8, 'rgba(255,255,235,0.7)', 0.5); rect(g, x - 1.6, 6.3, 3.2, 0.25, 'rgba(120,70,16,0.7)'); } return; }
   }
-  if (name.startsWith('water')) return water(g, x, y, name.slice(6));
-  const m = /^(sand|peat|red|snow|shale)(\d)$/.exec(name); if (m) return soil(g, m[1], x, y, +m[2]);
-  enc(g, name, x, y);
 }
-function fernMini(g: Ctx, x: number, y: number) { g.strokeStyle = '#3f8a3a'; g.lineWidth = 1; for (const dx of [-5, -2, 2, 5]) { g.beginPath(); g.moveTo(x + 8, y + 10); g.quadraticCurveTo(x + 8 + dx * .4, y + 2, x + 8 + dx, y + 4); g.stroke(); } }
 
-export function buildTileset() {
-  const rows = TILE_COUNT / COLS, c = mk(COLS * 16, rows * 16), g = c.getContext('2d');
-  SINGLES.forEach((n, i) => single(g, n, (i % COLS) * 16, Math.floor(i / COLS) * 16));
-  // stamps: draw ground first under the "walkable" cells so trees sit on moss
-  const at = (name: string) => { const o = STAMP_ORIGIN[name]; return [(o % COLS) * 16, Math.floor(o / COLS) * 16]; };
-  for (const [k, s] of Object.entries(STAMPS)) {
-    const [X, Y] = at(k);
-    for (let dy = 0; dy < s.h; dy++) for (let dx = 0; dx < s.w; dx++) if (k === 'lab' || k === 'camp') { if (dy > 0) ground(g, X + dx * 16, Y + dy * 16, 1 + ((dx + dy) % 3) * 4); }
-    if (k === 'lab') lab(g, X, Y); if (k === 'camp') camp(g, X, Y); if (k === 'house') house(g, X, Y);
-    if (k === 'araucaria') araucaria(g, X, Y); if (k === 'treefern') treefern(g, X, Y);
-    if (k === 'archaeo') araucaria(g, X, Y, ['#1e3a24', '#3a6a3a', '#5a8a48']);
-    if (k === 'scaletree') scaletree(g, X, Y); if (k === 'palm') palmTree(g, X, Y); if (k === 'broadleaf') broadleaf(g, X, Y); if (k === 'spruce') spruce(g, X, Y);
-  }
-  return crisp(c);
+// ---------------- tileset ----------------
+/** Draw every tile on a plain 64px grid (no padding). */
+function drawSheet() {
+  const rows = TILE_COUNT / COLS, c = canvas(COLS * TILE_PX, rows * TILE_PX), raw = c.getContext('2d');
+  const g = c.getContext('2d'); g.lineJoin = 'round'; g.lineCap = 'round';
+  SINGLES.forEach((n, i) => { const px = (i % COLS) * TILE_PX, py = Math.floor(i / COLS) * TILE_PX; g.save(); g.translate(px, py); g.scale(S, S); g.beginPath(); g.rect(0, 0, 16, 16); g.clip(); drawSingle({ raw, g, px, py }, n); g.restore(); });
+  for (const [k, s] of Object.entries(STAMPS)) { const o = STAMP_ORIGIN[k]; g.save(); g.translate((o % COLS) * TILE_PX, Math.floor(o / COLS) * TILE_PX); g.scale(S, S); g.beginPath(); g.rect(0, 0, s.w * 16, s.h * 16); g.clip(); STAMP_ART[k]?.(g); g.restore(); }
+  return c;
 }
+function pad(src: Canvas, cols: number, count: number) {
+  const rows = Math.ceil(count / cols), out = canvas(cols * TILE_PITCH, rows * TILE_PITCH), x = out.getContext('2d'); x.imageSmoothingEnabled = false;
+  for (let i = 0; i < count; i++) extrude(x, src, (i % cols) * TILE_PX, Math.floor(i / cols) * TILE_PX, TILE_PX, TILE_PX, TILE_MARGIN + (i % cols) * TILE_PITCH, TILE_MARGIN + Math.floor(i / cols) * TILE_PITCH, TILE_MARGIN);
+  return out;
+}
+export function buildTileset() { return pad(drawSheet(), COLS, TILE_COUNT); }
+/** The unpadded sheet at a given tile size, for map previews. */
+export function buildTilesetPlain() { return drawSheet(); }
+
+// ---------------- effect frames: soft edges between ground families, foot covers, sway overlays ----------------
+const N = 1, E = 2, So = 4, Wd = 8;
+const R0 = 3.1; // overhang depth at tile corners, where neighbouring edge pieces must meet
+// Two edge shapes (v) so a long border does not repeat every tile. Both leave a corner at the same depth and slope, so any two pieces join smoothly.
+const prof = (t: number, k: number, v: number) => { const a = t / 16 * TAU, s = k === 1 || k === 2 ? -1 : 1; return R0 + s * (v ? 0.3 * Math.sin(a) + 0.7 * Math.sin(2 * a) : 1.0 * Math.sin(a) + 0.35 * Math.sin(2 * a)); };
+/** Signed depth inside the overhang (positive = covered) for a pixel at unit coords (x,y). mask = edges with the higher family; corner = lone diagonal (0 NE, 1 SE, 2 SW, 3 NW) or -1. */
+function reach(x: number, y: number, mask: number, corner: number, v: number) {
+  let s = -99;
+  if (mask & N) s = Math.max(s, prof(x, 0, v) - y); if (mask & E) s = Math.max(s, prof(y, 1, v) - (16 - x)); if (mask & So) s = Math.max(s, prof(x, 2, v) - (16 - y)); if (mask & Wd) s = Math.max(s, prof(y, 3, v) - x);
+  if (corner >= 0) { const cx = corner === 0 || corner === 1 ? 16 : 0, cy = corner === 1 || corner === 2 ? 16 : 0; s = Math.max(s, R0 - Math.hypot(x - cx, y - cy)); }
+  return s;
+}
+const FX_COLS = 16, EDGE_FAMS: (Fam | 'foam')[] = ['thicket', 'marsh', 'grass', 'snow', 'peat', 'red', 'shale', 'sand', 'mud', 'path', 'shallows', 'foam'];
+export function buildTileFx() {
+  const frames: ((raw: Ctx, g: Ctx, px: number, py: number) => void)[] = [];
+  const edge: Record<string, number> = {}, cover: Record<string, number> = {}, sway: Record<string, number> = {}, fringe: Record<string, [number, number]> = {};
+  for (const fam of EDGE_FAMS) {
+    edge[fam] = frames.length;
+    for (let k = 0; k < 34; k++) { const mask = k < 30 ? (k % 15) + 1 : 0, corner = k < 30 ? -1 : k - 30, vv = k < 15 ? 0 : 1;
+      frames.push((raw, _g, px, py) => paint(raw, px, py, TILE_PX, TILE_PX, (u, v, x, y) => {
+        const s = reach(u * 16, v * 16, mask, corner, vv);
+        if (fam === 'foam') { // wet sand and a broken foam line just beyond the land
+          if (s > 0.4 || s < -4.6) return [0, 0, 0, 0]; const n = fbm(u, v, 5, 211);
+          const line1 = Math.exp(-(((s + 0.7) / 0.42) ** 2)) * (0.6 + n * 0.35), line2 = Math.exp(-(((s + 2.2 + n * 0.8) / 0.32) ** 2)) * 0.3 * smooth(0.3, 0.6, n), tint = 0.36 * smooth(-4.6, -0.2, s);
+          const a = clamp(Math.max(tint, line1, line2)), w = clamp(Math.max(line1, line2) / (a || 1)); return [150 + 105 * w, 225 + 30 * w, 228 + 27 * w, a * 255]; }
+        const soft = fam === 'shallows' ? 1.6 : 0.3, a = smooth(-soft, soft, s); if (a <= 0) { // a faint shade just beyond the edge gives the upper layer some thickness
+          const sh = fam === 'shallows' || fam === 'path' ? 0 : 0.2 * smooth(-1.3, -0.2, s); return [30, 22, 12, sh * 255]; }
+        const c = soilAt(fam, 0, u, v, x, y), lip = fam === 'thicket' || fam === 'grass' || fam === 'marsh' ? -0.16 * smooth(1.1, 0, s) : fam === 'snow' ? -0.07 * smooth(1.1, 0, s) : 0.06 * smooth(1.1, 0, s);
+        return [clamp(c[0] * (1 + lip), 0, 255), clamp(c[1] * (1 + lip), 0, 255), clamp(c[2] * (1 + lip), 0, 255), a * 255];
+      })); }
+  }
+  for (const n of [...TALL, ...WET]) { if (TILE[n] === undefined) continue;
+    cover[n] = frames.length; frames.push((raw, g, px, py) => { if (WET.includes(n) && n !== 'marsh' && n !== 'marsh2') { // water closes over the feet
+      const fam = FAMILY[n]; paint(raw, px, py, TILE_PX, TILE_PX, (u, v, x, y) => { const c = soilAt(fam, 0, u, v, x, y), a = smooth(11.2, 12.6, v * 16) * 0.86; return [c[0], c[1], c[2], a * 255]; }); curve(g, 'rgba(255,255,255,0.7)', 0.3, 4.6, 12.1, 8, 11.5, 11.4, 12.1); }
+    else { if (n.startsWith('marsh')) { ellipse(g, 8, 14.2, 6, 1.5, 'rgba(80,140,160,0.6)'); curve(g, 'rgba(230,250,255,0.6)', 0.26, 4.6, 13.6, 8, 13, 11.4, 13.6); } plants(g, n, 'front'); } });
+    if (TALL.includes(n) || n.startsWith('marsh')) { sway[n] = frames.length; frames.push((_raw, g) => plants(g, n, 'all')); }
+    if (ROWS.includes(n.replace(/2$/, ''))) { fringe[n] = [frames.length, frames.length + 1]; frames.push((_raw, g) => plants(g, n, 'fringeL')); frames.push((_raw, g) => plants(g, n, 'fringeR')); }
+  }
+  // soft glints for open water; the game scatters them and fades them in and out
+  const glint = frames.length;
+  for (let k = 0; k < 4; k++) frames.push((_raw, g) => { const r = rng(900 + k); for (let i = 0; i < 2; i++) { const x = 2.5 + r() * 5, y = 4 + i * 7 + (r() - 0.5) * 3, w = 4 + r() * 3; curve(g, 'rgba(215,240,255,0.5)', 0.5, x, y, x + w / 2, y - 1, x + w, y); curve(g, 'rgba(255,255,255,0.75)', 0.2, x + 0.9, y - 0.3, x + w / 2, y - 1.1, x + w - 0.9, y - 0.3); } if (k % 2) ellipse(g, 4 + r() * 8, 3 + r() * 10, 0.5, 0.22, 'rgba(255,255,255,0.8)'); });
+  const rows = Math.ceil(frames.length / FX_COLS), c = canvas(FX_COLS * TILE_PX, rows * TILE_PX), raw = c.getContext('2d'), g = c.getContext('2d'); g.lineJoin = 'round'; g.lineCap = 'round';
+  frames.forEach((f, i) => { const px = (i % FX_COLS) * TILE_PX, py = Math.floor(i / FX_COLS) * TILE_PX; g.save(); g.translate(px, py); g.scale(S, S); g.beginPath(); g.rect(0, 0, 16, 16); g.clip(); f(raw, g, px, py); g.restore(); });
+  const fleck: Record<string, number> = {}; for (const n of TALL) fleck[n] = parseInt((FLECK[n.replace(/2$/, '')] ?? '#5fb04a').slice(1), 16);
+  const info = { px: TILE_PX, margin: TILE_MARGIN, spacing: TILE_SPACING, cols: COLS, names: Object.fromEntries(Object.entries(TILE).map(([n, i]) => [i, n])), family: FAMILY, order: FAMILY_ORDER, edge, cover, sway, fringe, glint, fleck,
+    tall: TALL, wet: WET, alpha: ALPHA, base: [...BASE], frames: frames.length };
+  return { canvas: pad(c, FX_COLS, frames.length), info };
+}
+/** 512px seamless light-and-shade mottle. The game lays it over outdoor ground at low strength so large areas never look like one repeated tile. */
+export function buildMottle() {
+  const n = 512, c = canvas(n, n), g = c.getContext('2d');
+  paint(g, 0, 0, n, n, (u, v) => { const t = (fbm(u, v, 3, 501) * 2 + fbm(u, v, 7, 733)) / 3 - 0.5, a = clamp(Math.abs(t) * 2.6, 0, 1) * 0.6; return t > 0 ? [255, 250, 220, a * 255] : [20, 40, 30, a * 255]; });
+  return c;
+}
+export { rgb, mix, lt, dk };

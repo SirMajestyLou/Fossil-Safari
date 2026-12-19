@@ -10,6 +10,8 @@ import { ISLANDS } from '../world/islands';
 import type { Creature } from '../core/types';
 
 type Props = Record<string, any>;
+/** assets/tiles.json: what the 4x tileset contains (written by scripts/art/tiles.ts). */
+interface TileInfo { px: number; margin: number; spacing: number; cols: number; names: Record<number, string>; family: Record<string, string>; order: string[]; edge: Record<string, number>; cover: Record<string, number>; sway: Record<string, number>; fringe: Record<string, [number, number]>; glint: number; fleck: Record<string, number>; alpha: string[]; base: string[] }
 interface Npc { name: string; x: number; y: number; dir: Dir; sprite?: Phaser.GameObjects.Sprite; props: Props; kind: string; home?: { x: number; y: number }; nextWander?: number; walking?: boolean }
 const propsOf = (o: { properties?: { name: string; value: any }[] }): Props => Object.fromEntries((o.properties ?? []).map(p => [p.name, p.value]));
 const STARTER_COUNTER: Record<string, string> = { allosaurus: 'stegosaurus', stegosaurus: 'camarasaurus', camarasaurus: 'allosaurus' };
@@ -48,13 +50,16 @@ export class OverworldScene extends Phaser.Scene {
   }
   // ---------------- map loading ----------------
   loadMap(name: string, tx: number, ty: number, announce = true) {
-    this.layers.forEach(l => l.destroy()); this.layers = []; this.npcs.forEach(n => n.sprite?.destroy()); this.npcs = []; this.player?.destroy(); this.shadow?.destroy();
+    this.layers.forEach(l => { this.tweens.killTweensOf(l); l.destroy(); }); this.layers = []; this.npcs.forEach(n => n.sprite?.destroy()); this.npcs = []; this.player?.destroy(); this.shadow?.destroy();
     this.covers.forEach(c => c.destroy()); this.covers = [];
-    this.mapName = name; const map = this.make.tilemap({ key: 'map-' + name }); this.map = map;
-    const ts = map.addTilesetImage('strata-tiles', 'tiles')!;
+    this.mapName = name; const TI = this.tileInfo();
+    // Maps are written in 16-unit tiles; the art is 4x. Tell the parser the real tile size, then draw every layer at 1/4 scale. Game logic stays in 16-unit tiles.
+    { const d = this.cache.tilemap.get('map-' + name).data; if (d.tilewidth !== TI.px) { d.tilewidth = d.tileheight = TI.px; for (const t of d.tilesets ?? []) { const img = this.textures.get('tiles').getSourceImage(); t.tilewidth = t.tileheight = TI.px; t.margin = TI.margin; t.spacing = TI.spacing; t.imagewidth = img.width; t.imageheight = img.height; t.columns = TI.cols; } } }
+    const map = this.make.tilemap({ key: 'map-' + name }); this.map = map;
+    const ts = map.addTilesetImage('strata-tiles', 'tiles', TI.px, TI.px, TI.margin, TI.spacing)!;
     this.mapProps = Object.fromEntries(((map.properties as any[]) ?? []).map(p => [p.name, p.value]));
-    const ground = map.createLayer('ground', ts, 0, 0)!.setDepth(0), decor = map.createLayer('decor', ts, 0, 0)!.setDepth(1), above = map.createLayer('above', ts, 0, 0)!.setDepth(90);
-    this.layers.push(ground, decor, above);
+    const K = 16 / TI.px, ground = map.createLayer('ground', ts, 0, 0)!.setDepth(0).setScale(K), decor = map.createLayer('decor', ts, 0, 0)!.setDepth(1).setScale(K), above = map.createLayer('above', ts, 0, 0)!.setDepth(90).setScale(K);
+    this.layers.push(ground, decor, above); this.dressGround(map, ts, ground as Phaser.Tilemaps.TilemapLayer, K);
     const cl = map.getLayer('collision')!; this.coll = cl.data.map(row => row.map(t => (t.index > 0 ? 1 : 0)));
     const obj = (n: string) => map.getObjectLayer(n)?.objects ?? [];
     this.zones = obj('encounters').map(o => ({ zone: propsOf(o).zone, x: o.x! / 16, y: o.y! / 16, w: o.width! / 16, h: o.height! / 16 }));
@@ -63,12 +68,12 @@ export class OverworldScene extends Phaser.Scene {
     for (const o of obj('npcs')) {
       const p = propsOf(o); if (p.hideIfFlag && G.s.flags[p.hideIfFlag]) continue; if (p.showIfFlag && !G.s.flags[p.showIfFlag]) continue;
       const n: Npc = { name: o.name, x: o.x! / 16, y: o.y! / 16, dir: (p.dir ?? 'down') as Dir, props: p, kind: o.type ?? 'npc' };
-      if (p.sprite) { n.sprite = this.add.sprite(n.x * 16 + 8, n.y * 16 + 8, 'char-' + p.sprite, DIR_ROW[n.dir] * 3).setDepth(10 + n.y + 0.5); n.home = { x: n.x, y: n.y }; n.nextWander = this.time.now + 1500 + Math.random() * 3000; }
+      if (p.sprite) { n.sprite = this.add.sprite(n.x * 16 + 8, n.y * 16 + 8, this.textures.exists('char-' + p.sprite) ? 'char-' + p.sprite : 'char-hiker', DIR_ROW[n.dir] * 3).setScale(0.25).setDepth(10 + n.y + 0.5); n.home = { x: n.x, y: n.y }; n.nextWander = this.time.now + 1500 + Math.random() * 3000; }
       this.npcs.push(n);
     }
     this.px = tx; this.py = ty; G.s.map = name; G.s.x = tx; G.s.y = ty; this.mv = null; this.path = [];
-    this.shadow = this.add.ellipse(tx * 16 + 8, ty * 16 + 14, 10, 3.5, 0x000000, 0.25).setDepth(9);
-    this.player = this.add.sprite(tx * 16 + 8, ty * 16 + 8, 'char-player-' + G.s.player.look, DIR_ROW[this.dir] * 3).setDepth(10 + ty + 0.5);
+    this.shadow = this.add.ellipse(tx * 16 + 8, ty * 16 + 14, 10, 3.5, 0x000000, 0.25).setDepth(9).setVisible(false); // the soft shadow is painted into the 4x sprite now
+    this.player = this.add.sprite(tx * 16 + 8, ty * 16 + 8, 'char-player-' + G.s.player.look, DIR_ROW[this.dir] * 3).setScale(0.25).setDepth(10 + ty + 0.5);
     const gids = (k: string) => new Set(String(this.mapProps[k] ?? '').split(',').filter(Boolean).map(Number)); this.wetGids = gids('wetGids'); this.tallGids = gids('tallGids'); this.setCovers([[tx, ty]]);
     this.updateCamera();
     Audio.play(this.mapProps.music ?? 'town');
@@ -78,7 +83,7 @@ export class OverworldScene extends Phaser.Scene {
   }
   /** Keep the player centred; small rooms sit in the middle of the screen. Scroll snaps to whole device pixels so nothing shimmers. */
   private updateCamera() {
-    const cam = this.cameras.main, mw = this.map.widthInPixels, mh = this.map.heightInPixels, R = View.R;
+    const cam = this.cameras.main, mw = this.map.width * 16, mh = this.map.height * 16, R = View.R;
     const sx = mw <= W ? (mw - W) / 2 : Phaser.Math.Clamp(this.player.x - W / 2, 0, mw - W);
     const sy = mh <= H ? (mh - H) / 2 : Phaser.Math.Clamp(this.player.y - H / 2 - 4, 0, mh - H);
     cam.setScroll(Math.round(sx * R) / R, Math.round(sy * R) / R);
@@ -142,31 +147,63 @@ export class OverworldScene extends Phaser.Scene {
     this.setCovers([[this.mv.fx, this.mv.fy], [nx, ny]]); this.rustle(nx, ny);
     return true;
   }
-  // ---------------- tall grass and shallows ----------------
-  private covers: Phaser.GameObjects.Image[] = []; private wetGids = new Set<number>(); private tallGids = new Set<number>(); private bladeCol = new Map<number, number>();
+  // ---------------- ground dressing, tall grass and shallows (rendering only) ----------------
+  private covers: Phaser.GameObjects.Image[] = []; private wetGids = new Set<number>(); private tallGids = new Set<number>();
+  /** Tile names, ground families and effect frames, written beside the tileset by `npm run art`. */
+  private tileInfo(): TileInfo { return this.cache.json.get('tileinfo') as TileInfo; }
   private groundTile(x: number, y: number) { const t = (this.layers[0] as Phaser.Tilemaps.TilemapLayer).getTileAt(x, y); return t && (this.tallGids.has(t.index) || this.wetGids.has(t.index)) ? t : null; }
-  /** In encounter tiles the bottom strip of the tile is redrawn over the walker, so feet sink into the grass or water. */
-  private setCovers(tiles: [number, number][]) {
-    this.covers.forEach(c => c.setVisible(false));
-    tiles.forEach(([x, y], i) => { const t = this.groundTile(x, y); if (!t) return; const c = (this.covers[i] ??= this.add.image(0, 0, 'tilef', 0).setOrigin(0)); c.setFrame(t.index - 1).setCrop(0, 12, 16, 4).setPosition(x * 16, y * 16).setDepth(10 + y + 0.9).setVisible(true); });
+  /** Dress the ground so it never looks like a checkerboard: where two kinds of ground meet, the higher one (thicket over grass over sand over path over water...)
+   *  overhangs the lower with a soft, wavy edge, and water gets a foam line along every shore. Props with a see-through background that were placed on the
+   *  ground layer get the nearest plain ground slid underneath. Nothing here changes the map data the game logic reads. */
+  private dressGround(map: Phaser.Tilemaps.Tilemap, ts: Phaser.Tilemaps.Tileset, ground: Phaser.Tilemaps.TilemapLayer, K: number) {
+    const TI = this.tileInfo(), w = map.width, h = map.height, rank = new Map(TI.order.map((f, i) => [f, i] as [string, number]));
+    const names: (string | undefined)[] = [], fam: (string | undefined)[] = [], gid: number[] = [];
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const t = ground.getTileAt(x, y), n = t ? TI.names[t.index - 1] : undefined; names.push(n); fam.push(n ? TI.family[n] : undefined); gid.push(t ? t.index : 0); }
+    const alpha = new Set(TI.alpha), base = new Set(TI.base); let under: Phaser.Tilemaps.TilemapLayer | null = null;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const n = names[y * w + x]; if (!n || !alpha.has(n)) continue; let found = 0;
+      for (let r = 1; r < 9 && !found; r++) for (let dy = -r; dy <= r && !found; dy++) for (let dx = -r; dx <= r && !found; dx++) { if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue; const X = x + dx, Y = y + dy; if (X < 0 || Y < 0 || X >= w || Y >= h) continue; const m = names[Y * w + X]; if (m && base.has(m)) found = gid[Y * w + X]; }
+      if (!found) continue; under ??= map.createBlankLayer('under', ts, 0, 0)!.setDepth(-1).setScale(K); under.putTileAt(found, x, y);
+    }
+    if (under) this.layers.push(under);
+    if (!this.mapProps.indoor && this.textures.exists('mottle')) this.layers.push(this.add.tileSprite(0, 0, w * 16, h * 16, 'mottle').setOrigin(0).setTileScale(K).setDepth(0.7).setAlpha(0.5)); // broad light and shade over all ground
+    const at = (x: number, y: number) => (x < 0 || y < 0 || x >= w || y >= h ? undefined : fam[y * w + x]);
+    const put = (x: number, y: number, frame: number, depth: number) => this.layers.push(this.add.image(x * 16, y * 16, 'tilef', frame).setOrigin(0).setScale(K).setDepth(depth));
+    const SIDE: [number, number, number][] = [[0, -1, 1], [1, 0, 2], [0, 1, 4], [-1, 0, 8]], DIAG: [number, number, number][] = [[1, -1, 3], [1, 1, 6], [-1, 1, 12], [-1, -1, 9]]; // corner order NE, SE, SW, NW with the two edges each one touches
+    const place = (x: number, y: number, key: string, mask: number, diag: number, depth: number) => { const b = TI.edge[key]; if (b === undefined) return; if (mask) put(x, y, b + (((x * 7 + y * 13 + ((x * y) % 3)) & 1) ? 15 : 0) + mask - 1, depth); DIAG.forEach(([, , adj], k) => { if ((diag >> k) & 1 && !(mask & adj)) put(x, y, b + 30 + k, depth); }); }; // two edge shapes, mixed so borders do not repeat
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const f = fam[y * w + x]; if (!f) continue; const r = rank.get(f) ?? 99, wet = f === 'water' || f === 'shallows';
+      const over = new Map<string, [number, number]>(); let landM = 0, landD = 0;
+      const note = (g: string | undefined, bit: number, diag: boolean) => { if (!g || g === f) return; if ((rank.get(g) ?? 99) < r) { const e = over.get(g) ?? [0, 0]; e[diag ? 1 : 0] |= bit; over.set(g, e); } if (wet && g !== 'water' && g !== 'shallows') { if (diag) landD |= bit; else landM |= bit; } };
+      for (const [dx, dy, bit] of SIDE) note(at(x + dx, y + dy), bit, false); DIAG.forEach(([dx, dy], k) => note(at(x + dx, y + dy), 1 << k, true));
+      if (wet && (landM || landD)) place(x, y, 'foam', landM, landD, 0.3);
+      // tufty plants lean out over the edge of their patch, and open water glints
+      const n = names[y * w + x]!, fr = TI.fringe[n]; if (fr) { const grp = n.replace(/2$/, ''), open = (X: number) => { const m = names[y * w + X], g = fam[y * w + X]; return m?.replace(/2$/, '') !== grp && (rank.get(g ?? '') ?? 99) >= r; }; if (x > 0 && open(x - 1)) put(x - 1, y, fr[0], 0.6); if (x < w - 1 && open(x + 1)) put(x + 1, y, fr[1], 0.6); } // not where the neighbour's ground overhangs this tile
+      if (wet) { const hsh = ((x * 73856093) ^ (y * 19349663)) >>> 0; if (hsh % 100 < (f === 'water' ? 55 : 30)) { const gl = this.add.image(x * 16, y * 16, 'tilef', TI.glint + (hsh >> 8) % 4).setOrigin(0).setScale(K).setDepth(0.2).setAlpha(0.15); this.layers.push(gl); this.tweens.add({ targets: gl, alpha: 0.95, duration: 1300 + (hsh >> 4) % 1400, delay: (hsh >> 12) % 2200, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' }); } }
+      [...over.entries()].sort((a, b) => (rank.get(b[0]) ?? 0) - (rank.get(a[0]) ?? 0)).forEach(([g, e], j) => place(x, y, g, e[0], e[1], 0.4 + j * 0.01)); // highest family last, so it ends on top
+    }
   }
-  /** Grass shakes and throws up a few blades when stepped into; water makes a ripple. */
+  /** In tall plants and shallow water the front of the tile is drawn again over the walker, so feet sink in. */
+  private setCovers(tiles: [number, number][]) {
+    const TI = this.tileInfo(); this.covers.forEach(c => { this.tweens.killTweensOf(c); c.setVisible(false); });
+    tiles.forEach(([x, y], i) => { const t = this.groundTile(x, y), f = t ? TI.cover[TI.names[t.index - 1]] : undefined; if (f === undefined) return; const c = (this.covers[i] ??= this.add.image(0, 0, 'tilef', 0).setOrigin(0).setScale(16 / TI.px)); c.setFrame(f).setPosition(x * 16, y * 16).setDepth(10 + y + 0.9).setVisible(true); });
+  }
+  /** Plants sway and shed a few leaves when stepped into; water spreads ripples. */
   private rustle(x: number, y: number) {
-    const t = this.groundTile(x, y); if (!t) return; const cx = x * 16 + 8, by = y * 16;
+    const t = this.groundTile(x, y); if (!t) return; const TI = this.tileInfo(), name = TI.names[t.index - 1], cx = x * 16 + 8, by = y * 16, K = 16 / TI.px, sw = TI.sway[name];
+    if (sw !== undefined) { // the whole clump leans one way, then the other, and settles
+      const s = this.add.image(cx, by + 16, 'tilef', sw).setOrigin(0.5, 1).setScale(K).setDepth(2), lean = this.dir === 'left' ? -1 : 1;
+      this.tweens.chain({ targets: s, tweens: [{ angle: 7 * lean, scaleY: K * 0.93, duration: 90, ease: 'Sine.easeOut' }, { angle: -5 * lean, scaleY: K * 1.03, duration: 150, ease: 'Sine.easeInOut' }, { angle: 3 * lean, scaleY: K, duration: 130, ease: 'Sine.easeInOut' }, { angle: 0, duration: 120, ease: 'Sine.easeInOut' }], onComplete: () => s.destroy() });
+      const cv = this.covers.find(c => c.visible && c.x === x * 16 && c.y === by); if (cv) this.tweens.add({ targets: cv, x: { from: x * 16 - 0.7, to: x * 16 + 0.7 }, duration: 80, yoyo: true, repeat: 2, ease: 'Sine.easeInOut', onComplete: () => cv.setX(x * 16) });
+    }
     if (this.wetGids.has(t.index)) {
       Audio.sfxPlay('splash');
-      for (let k = 0; k < 2; k++) { const e = this.add.ellipse(cx, by + 13, 7, 2.5).setStrokeStyle(0.75, 0xffffff, 0.75).setDepth(2).setAlpha(0); this.tweens.add({ targets: e, scaleX: 2.3, scaleY: 2.1, alpha: { from: 0.9, to: 0 }, delay: 60 + k * 130, duration: 420, ease: 'Quad.easeOut', onComplete: () => e.destroy() }); }
+      for (let k = 0; k < 3; k++) { const e = this.add.ellipse(cx, by + 13, 7, 2.5).setStrokeStyle(0.6, 0xffffff, 0.8).setDepth(2).setAlpha(0); this.tweens.add({ targets: e, scaleX: 2.6, scaleY: 2.3, alpha: { from: 0.9, to: 0 }, delay: 40 + k * 120, duration: 460, ease: 'Quad.easeOut', onComplete: () => e.destroy() }); }
       return;
     }
-    Audio.sfxPlay('rustle');
-    const sway = this.add.image(x * 16, by, 'tilef', t.index - 1).setOrigin(0).setDepth(2);
-    this.tweens.add({ targets: sway, x: { from: x * 16 - 0.67, to: x * 16 + 0.67 }, duration: 60, yoyo: true, repeat: 2, delay: 40, onComplete: () => sway.destroy() });
-    let col = this.bladeCol.get(t.index);
-    if (col === undefined) { const cols = this.textures.get('tiles').getSourceImage().width / 16, fx = ((t.index - 1) % cols) * 16, fy = Math.floor((t.index - 1) / cols) * 16; let best = 0xffffff, lum = 999;
-      for (const [px, py] of [[3, 4], [8, 6], [12, 9], [5, 11], [10, 3], [8, 12]]) { const p = this.textures.getPixel(fx + px, fy + py, 'tiles'); if (p) { const l = p.red * 0.3 + p.green * 0.6 + p.blue * 0.1; if (l < lum) { lum = l; best = p.color; } } }
-      col = best; this.bladeCol.set(t.index, col); }
-    for (let k = 0; k < 4; k++) { const dir = k % 2 ? 1 : -1, b = this.add.rectangle(cx + dir * (2 + k), by + 12, 1.4, 2.6, col).setDepth(10 + y + 0.95).setAngle(dir * 20);
-      this.tweens.add({ targets: b, x: b.x + dir * (4 + k * 1.2), y: by + 5 - k, angle: dir * 80, alpha: { from: 1, to: 0 }, delay: 50, duration: 300 + k * 30, ease: 'Quad.easeOut', onComplete: () => b.destroy() }); }
+    Audio.sfxPlay('rustle'); const col = TI.fleck[name] ?? 0x5fb04a;
+    for (let k = 0; k < 5; k++) { const dir = k % 2 ? 1 : -1, b = this.add.ellipse(cx + dir * (1.5 + k), by + 11, 2.4, 1.1, col).setDepth(10 + y + 0.95).setAngle(dir * 25);
+      this.tweens.add({ targets: b, x: b.x + dir * (4 + k * 1.3), y: { value: by + 3 - k, ease: 'Quad.easeOut' }, angle: dir * 160, alpha: { from: 1, to: 0 }, delay: 40 + k * 15, duration: 360 + k * 30, onComplete: () => b.destroy() }); }
   }
   private advance(dt: number) {
     const m = this.mv!; m.t += dt; const k = Math.min(1, m.t / m.dur);
