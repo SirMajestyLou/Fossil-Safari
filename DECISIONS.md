@@ -95,3 +95,8 @@ The player said there were too many dinosaurs, approved a new list of 150 organi
 - **Balance.** `WARDEN_EASE` retuned with `scripts/sim-balance.ts`: a careful player wins each Trial first try 80-100% of the time, a careless one 38-100%.
 - **Art.** People are hand-pixelled on a 16x24 grid; creatures get a daylight shading pass and smaller eyes; ground tiles are flat. New painters for plants, fungi, insects and sea life are in `scripts/art/plans-h.ts`. Still weak: sloth, koala, chameleon, manta ray, water lily, owl.
 - **Open.** Facts for the 99 new organisms were written from general knowledge and not checked against sources one by one.
+
+## Round 10 (0.5.2): phone fit
+- On touch screens the game no longer snaps to whole zoom steps: it fills the width (portrait) or height (landscape), rendered at screen density. Mouse screens keep whole zooms.
+- Touch buttons are at most 0.8 of their old size and shrink to the free space beside or below the game (`--ps` in `index.html`, set in `src/main.ts` `layout`).
+- Home screen: `apple-mobile-web-app-capable` meta tags added. A true full-screen home-screen app needs the build hosted at its own public address; the Claude artifact link opens inside Claude.

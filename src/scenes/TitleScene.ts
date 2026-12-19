@@ -16,7 +16,7 @@ export class TitleScene extends Phaser.Scene {
     const a = logo('FOSSIL', 8, 30), b = logo('SAFARI', 36, 30);
     this.tweens.add({ targets: [a, b], y: '+=1.5', duration: 1600, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
     this.sub = label(this, W / 2, 72, 'Explorers of the Strata Isles', { light: true, align: 'center', size: 8.5, shadow: true });
-    this.prompt = label(this, W / 2, 138, 'Click or press Enter to start', { light: true, align: 'center', size: 9, shadow: true });
+    this.prompt = label(this, W / 2, 138, matchMedia('(pointer: coarse)').matches ? 'Tap to start' : 'Click or press Enter to start', { light: true, align: 'center', size: 9, shadow: true });
     this.tweens.add({ targets: this.prompt, alpha: 0.3, duration: 800, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
     label(this, 3, 151, 'v' + __APP_VERSION__, { light: true, size: 6.5 }).setAlpha(0.6);
     this.input.once(Phaser.Input.Events.POINTER_UP, () => this.begin());
