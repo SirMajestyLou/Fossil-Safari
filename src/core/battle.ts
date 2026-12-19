@@ -5,6 +5,7 @@ import { calcStat, maxHp, nameOf, gainXp, stageIndex } from './creature';
 import { computeDamage, rollRandom } from './damage';
 import { effectiveness, effectivenessText } from './typeChart';
 import { catchChance, rollCatch } from './catch';
+import { useItemOn } from './items';
 import { randInt, type Rng } from './rng';
 
 export type Side = 'player' | 'foe';
@@ -94,7 +95,7 @@ export class Battle {
         ev.push({ t: 'msg', text: ['Oh no! It broke free!', 'Argh! Almost had it!', 'So close!', ''][r.wobbles] });
       } else {
         const target = a.target != null ? this.o.player[a.target] : this.p; const max = maxHp(this.C, target);
-        if (it.kind === 'heal') { if (target.hp <= 0 || target.hp >= max) { ev.push({ t: 'msg', text: 'It would have no effect.' }); return ev; } bag[a.itemId]--; target.hp = Math.min(max, target.hp + (it.heal ?? 0)); ev.push({ t: 'msg', text: `Used a ${it.name}.` }); if (target === this.p) ev.push({ t: 'hp', side: 'player', hp: target.hp, max }, { t: 'anim', side: 'player', kind: 'heal' }); ev.push({ t: 'msg', text: `${nameOf(this.C, target)} recovered Vitality.` }); }
+        if (it.kind === 'heal' || it.kind === 'revive') { const msg = useItemOn(this.C, it, target); if (!msg) { ev.push({ t: 'msg', text: 'It would have no effect.' }); return ev; } bag[a.itemId]--; ev.push({ t: 'msg', text: `Used a ${it.name}.` }); if (target === this.p) ev.push({ t: 'hp', side: 'player', hp: target.hp, max }, { t: 'anim', side: 'player', kind: 'heal' }, { t: 'status', side: 'player', status: target.status }); ev.push({ t: 'msg', text: msg }); }
         else if (it.kind === 'cure') { if (!target.status && !(target === this.p && (this.pv.mired || this.pv.stunned))) { ev.push({ t: 'msg', text: 'It would have no effect.' }); return ev; } bag[a.itemId]--; target.status = null; if (target === this.p) { this.pv.mired = 0; this.pv.stunned = false; ev.push({ t: 'status', side: 'player', status: null }); } ev.push({ t: 'msg', text: `${nameOf(this.C, target)} is back to normal.` }); }
       }
       this.foeTurn(ev); this.endTurn(ev); return ev;

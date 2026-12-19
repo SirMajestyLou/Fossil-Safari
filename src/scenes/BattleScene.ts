@@ -20,7 +20,7 @@ export class BattleScene extends Phaser.Scene {
   create(req: BattleRequest & { onEnd: (r: any) => void }) {
     applyCamera(this); this.req = req;
     this.b = new Battle(C, { player: G.s.party, foe: req.foe, wild: req.wild, trainerName: req.trainerName, rng: G.rng, bag: G.s.bag });
-    Audio.play(req.wild ? 'battle' : 'trainer');
+    Audio.play(req.music ?? (req.wild ? 'battle' : 'trainer'));
     this.add.rectangle(0, 0, W, 160, 0x1c1710).setOrigin(0);
     this.add.image(0, 0, req.bg).setOrigin(0);
     this.add.ellipse(176, 64, 74, 14, 0x000000, 0.22).setDepth(4); this.add.ellipse(62, 110, 86, 15, 0x000000, 0.22).setDepth(4);

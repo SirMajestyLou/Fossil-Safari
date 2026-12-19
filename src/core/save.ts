@@ -1,7 +1,7 @@
 // Versioned save format with a migration chain. Storage is pluggable (IndexedDB on web, native prefs on mobile).
 import type { Creature } from './types';
 
-export const SAVE_VERSION = 2;
+export const SAVE_VERSION = 3;
 export const SLOT_COUNT = 3;
 export interface SaveData {
   version: number; savedAt: string; playSeconds: number;
@@ -11,6 +11,8 @@ export interface SaveData {
   flags: Record<string, boolean>; journal: { seen: string[]; caught: string[] };
   lastCamp: { map: string; x: number; y: number };
   starter?: string; rivalStarter?: string;
+  /** Strata Seals held: trial numbers 1 to 12, in the order they were earned. */
+  seals: number[];
 }
 export interface StorageAdapter { get(key: string): Promise<string | null>; set(key: string, v: string): Promise<void>; del(key: string): Promise<void> }
 
@@ -22,6 +24,14 @@ export const MIGRATIONS: Record<number, (s: any) => any> = {
     for (const it of s.items ?? []) bag[it.id] = (bag[it.id] ?? 0) + it.count;
     const { items, team, ...rest } = s;
     return { ...rest, version: 2, party: team ?? s.party ?? [], archive: s.archive ?? [], bag, lastCamp: s.lastCamp ?? { map: 'ranger-camp', x: 5, y: 7 }, journal: s.journal ?? { seen: [], caught: [] } };
+  },
+  // v2 (0.2.x): the ferry sailed anywhere and there were no Strata Trials. 0.3 rebuilt every map around the 12 Trials, so old
+  // positions and trainer flags mean nothing now: the player keeps their creatures, journal, bag and funds and wakes up at home
+  // in Marrow Creek (or in the Field Station if they never chose a partner), with no Seals yet.
+  2: (s: any) => {
+    const started = !!s.flags?.gotStarter; const flags: Record<string, boolean> = {};
+    for (const k of ['gotStarter', 'menuHintShown', 'beat:rival-1']) if (s.flags?.[k]) flags[k] = true;
+    return { ...s, version: 3, seals: [], flags, ...(started ? { map: 'marrow-creek', x: 14, y: 12, dir: 'down', lastCamp: { map: 'ranger-camp', x: 5, y: 7 } } : { map: 'field-station', x: 5, y: 7, dir: 'up', lastCamp: { map: 'field-station', x: 5, y: 6 } }) };
   },
 };
 export function migrate(raw: any): SaveData {

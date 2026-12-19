@@ -9,9 +9,11 @@ export const SINGLES = ['blank', 'ground1', 'ground2', 'ground3', 'path', 'path2
   'heal-station', 'archive', 'plant-pot', 'hatchling-bench', 'wall-shelf',
   'sand1', 'sand2', 'sand3', 'peat1', 'peat2', 'peat3', 'red1', 'red2', 'red3', 'snow1', 'snow2', 'snow3', 'shale1', 'shale2', 'shale3',
   'shallows', 'shallows2', 'reef', 'reef2', 'mat', 'mat2', 'turf', 'turf2', 'scrub', 'scrub2', 'tuft', 'tuft2', 'flowers', 'flowers2', 'tundra', 'tundra2', 'drift', 'drift2',
-  'stromatolite', 'boulder', 'ice-rock', 'tent'] as const;
+  'stromatolite', 'boulder', 'ice-rock', 'tent',
+  // stand-ins for the trail and Trial Hall tiles (story branch); the world-art pass redraws them under the same names
+  'gate', 'bridge', 'bridge2', 'cliff', 'cliff2', 'stairs', 'banner', 'statue', 'torch', 'flag', 'seal-stone', 'arena', 'arena2'] as const;
 export const COLLIDE = new Set(['water', 'water-n', 'water-s', 'water-w', 'water-e', 'water-nw', 'water-ne', 'water-sw', 'water-se', 'rock', 'cycad', 'fence', 'sign', 'lamp', 'barrel', 'crate', 'log', 'block',
-  'wall', 'wall-window', 'counter', 'bookshelf', 'table', 'fossil-display', 'heal-station', 'archive', 'plant-pot', 'hatchling-bench', 'wall-shelf', 'stromatolite', 'boulder', 'ice-rock', 'tent']);
+  'wall', 'wall-window', 'counter', 'bookshelf', 'table', 'fossil-display', 'heal-station', 'archive', 'plant-pot', 'hatchling-bench', 'wall-shelf', 'stromatolite', 'boulder', 'ice-rock', 'tent', 'gate', 'cliff', 'cliff2', 'banner', 'statue', 'torch', 'flag', 'seal-stone']);
 // stamps: name -> [w, h, collide mask rows ('#' collide, '.' walk, 'A' above-player/no collide), door cell]
 export const STAMPS: Record<string, { w: number; h: number; mask: string[]; door?: [number, number] }> = {
   lab: { w: 6, h: 4, mask: ['AAAAAA', '######', '######', '###.##'], door: [3, 3] },
@@ -21,6 +23,7 @@ export const STAMPS: Record<string, { w: number; h: number; mask: string[]; door
   treefern: { w: 1, h: 2, mask: ['A', '#'] },
   scaletree: { w: 2, h: 3, mask: ['AA', 'AA', '##'] }, palm: { w: 2, h: 3, mask: ['AA', 'AA', '##'] }, broadleaf: { w: 2, h: 3, mask: ['AA', 'AA', '##'] },
   spruce: { w: 2, h: 3, mask: ['AA', 'AA', '##'] }, archaeo: { w: 2, h: 3, mask: ['AA', 'AA', '##'] },
+  trialhall: { w: 6, h: 5, mask: ['AAAAAA', '######', '######', '######', '##..##'], door: [2, 4] }, arch: { w: 3, h: 2, mask: ['AAA', '#.#'] },
 };
 export const TILE: Record<string, number> = {};
 SINGLES.forEach((n, i) => (TILE[n] = i));
@@ -166,6 +169,19 @@ function single(g: Ctx, name: string, x: number, y: number) {
   const { E } = shp(g);
   switch (name) {
     case 'blank': return;
+    // --- story stand-ins ---
+    case 'gate': rr(g, x, y + 1, 16, 14, '#3b2a1c'); for (let i = 1; i < 16; i += 4) rr(g, x + i, y + 2, 2, 12, '#8a6a3a'); rr(g, x, y + 4, 16, 2, '#d98e2b'); rr(g, x, y + 11, 16, 2, '#d98e2b'); return;
+    case 'bridge': rr(g, x, y, 16, 16, '#9a6a3a'); for (let i = 0; i < 16; i += 4) rr(g, x, y + i, 16, 1, '#5a3a1c'); rr(g, x, y, 2, 16, '#3b2a1c'); rr(g, x + 14, y, 2, 16, '#3b2a1c'); return;
+    case 'bridge2': rr(g, x, y, 16, 16, '#9a6a3a'); for (let i = 0; i < 16; i += 4) rr(g, x + i, y, 1, 16, '#5a3a1c'); rr(g, x, y, 16, 2, '#3b2a1c'); rr(g, x, y + 14, 16, 2, '#3b2a1c'); return;
+    case 'cliff': case 'cliff2': rr(g, x, y, 16, 16, '#6a5a48'); rr(g, x, y, 16, 3, '#9a8a70'); rr(g, x, y + 13, 16, 3, '#3e342a'); for (let i = 0; i < 4; i++) rr(g, x + (name === 'cliff' ? 2 : 5) + i * 4 - (i % 2), y + 4 + (i % 2) * 3, 1, 6, '#4a3e32'); return;
+    case 'stairs': rr(g, x, y, 16, 16, '#8a7a62'); for (let i = 0; i < 16; i += 4) { rr(g, x, y + i, 16, 1, '#b8a888'); rr(g, x, y + i + 3, 16, 1, '#4a3e32'); } return;
+    case 'banner': rr(g, x + 7, y + 1, 2, 14, '#3b2a1c'); rr(g, x + 3, y + 2, 10, 9, '#9a3a2a'); rr(g, x + 5, y + 4, 6, 5, '#d98e2b'); return;
+    case 'statue': rr(g, x + 3, y + 11, 10, 4, '#4f4a42'); rr(g, x + 5, y + 4, 6, 8, '#8a857a'); g.fillStyle = '#b4ae9e'; E(x + 8, y + 4, 3, 3); return;
+    case 'torch': rr(g, x + 7, y + 7, 2, 8, '#3b2a1c'); g.fillStyle = '#e0602a'; E(x + 8, y + 5, 3, 4); g.fillStyle = '#ffd060'; E(x + 8, y + 6, 1.5, 2.2); return;
+    case 'flag': rr(g, x + 3, y + 1, 2, 14, '#3b2a1c'); g.fillStyle = '#d98e2b'; g.beginPath(); g.moveTo(x + 5, y + 2); g.lineTo(x + 14, y + 5); g.lineTo(x + 5, y + 8); g.fill(); return;
+    case 'seal-stone': g.fillStyle = '#4f4a42'; E(x + 8, y + 9, 7, 6.5); g.fillStyle = '#8a857a'; E(x + 8, y + 8, 6, 5.5); g.fillStyle = '#d98e2b'; E(x + 8, y + 8, 3, 3); g.fillStyle = '#fff2c0'; E(x + 7.5, y + 7.5, 1.2, 1.2); return;
+    case 'arena': rr(g, x, y, 16, 16, '#cbb98f'); rr(g, x, y, 16, 1, '#a89468'); rr(g, x, y, 1, 16, '#a89468'); return;
+    case 'arena2': rr(g, x, y, 16, 16, '#b8a276'); rr(g, x, y, 16, 1, '#96825a'); rr(g, x, y, 1, 16, '#96825a'); return;
     case 'stromatolite': g.fillStyle = '#5a4a34'; E(x + 8, y + 11, 7, 4.5); g.fillStyle = '#9a8460'; E(x + 8, y + 9, 6.5, 5); g.fillStyle = '#b8a07a'; for (let i = 0; i < 3; i++) E(x + 8, y + 7 + i * 2, 5 - i, 1); g.fillStyle = '#6a8a5a'; E(x + 7, y + 6, 3, 1.2); return;
     case 'boulder': g.fillStyle = '#5a2e1c'; E(x + 8, y + 10, 7.5, 5.5); g.fillStyle = '#a8603a'; E(x + 7, y + 9, 6.5, 4.5); g.fillStyle = '#d08a5a'; E(x + 5, y + 7, 3, 2); return;
     case 'ice-rock': g.fillStyle = '#4a5a64'; E(x + 8, y + 10, 7, 5); g.fillStyle = '#8a9aa4'; E(x + 7, y + 9, 6, 4); g.fillStyle = '#ffffff'; E(x + 7, y + 6.5, 5.5, 2); return;
@@ -218,6 +234,8 @@ export function buildTileset() {
     if (k === 'lab') lab(g, X, Y); if (k === 'camp') camp(g, X, Y); if (k === 'house') house(g, X, Y);
     if (k === 'araucaria') araucaria(g, X, Y); if (k === 'treefern') treefern(g, X, Y);
     if (k === 'archaeo') araucaria(g, X, Y, ['#1e3a24', '#3a6a3a', '#5a8a48']);
+    if (k === 'trialhall') { rr(g, X, Y + 16, 96, 64, '#8a7a62'); rr(g, X, Y + 4, 96, 22, '#7a4a26'); rr(g, X, Y + 24, 96, 3, '#3b2a1c'); for (let i = 0; i < 6; i++) rr(g, X + 4 + i * 16, Y + 30, 8, 46, '#b8a888'); rr(g, X + 32, Y + 48, 32, 32, '#3b2a1c'); rr(g, X + 34, Y + 50, 28, 30, '#1c1710'); rr(g, X + 40, Y + 8, 16, 12, '#d98e2b'); }
+    if (k === 'arch') { rr(g, X, Y + 4, 48, 10, '#8a857a'); rr(g, X, Y + 14, 12, 18, '#8a857a'); rr(g, X + 36, Y + 14, 12, 18, '#8a857a'); rr(g, X + 18, Y + 6, 12, 6, '#d98e2b'); }
     if (k === 'scaletree') scaletree(g, X, Y); if (k === 'palm') palmTree(g, X, Y); if (k === 'broadleaf') broadleaf(g, X, Y); if (k === 'spruce') spruce(g, X, Y);
   }
   return crisp(c);

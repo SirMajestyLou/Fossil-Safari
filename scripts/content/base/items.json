@@ -1,11 +1,129 @@
 {
-  "items": [
-    { "id": "amber-capsule", "name": "Amber Capsule", "kind": "capsule", "price": 200, "catchMul": 1, "description": "A capsule of soft amber resin that safely holds a wild creature." },
-    { "id": "resin-capsule", "name": "Resin Capsule", "kind": "capsule", "price": 600, "catchMul": 1.5, "description": "Thicker resin. Better odds than an Amber Capsule." },
-    { "id": "copal-capsule", "name": "Copal Capsule", "kind": "capsule", "price": 1200, "catchMul": 2, "description": "Hardened copal. Great odds." },
-    { "id": "fossil-grade-capsule", "name": "Fossil-Grade Capsule", "kind": "capsule", "price": 0, "catchMul": 1, "neverFails": true, "storyOnly": true, "description": "Never fails. Only given for special story moments." },
-    { "id": "fern-poultice", "name": "Fern Poultice", "kind": "heal", "price": 150, "heal": 20, "description": "Restores 20 Vitality." },
-    { "id": "cycad-salve", "name": "Cycad Salve", "kind": "heal", "price": 400, "heal": 50, "description": "Restores 50 Vitality." },
-    { "id": "clay-wrap", "name": "Clay Wrap", "kind": "cure", "price": 120, "cures": ["envenomed", "spore-sick", "chilled", "mired", "stunned", "drowsy", "asleep"], "description": "Cures any status condition." }
-  ]
+ "items": [
+  {
+   "id": "amber-capsule",
+   "name": "Amber Capsule",
+   "kind": "capsule",
+   "price": 200,
+   "catchMul": 1,
+   "minSeals": 0,
+   "description": "A capsule of soft amber resin that safely holds a wild creature."
+  },
+  {
+   "id": "resin-capsule",
+   "name": "Resin Capsule",
+   "kind": "capsule",
+   "price": 500,
+   "catchMul": 1.5,
+   "minSeals": 2,
+   "description": "Thicker resin. Better odds than an Amber Capsule."
+  },
+  {
+   "id": "copal-capsule",
+   "name": "Copal Capsule",
+   "kind": "capsule",
+   "price": 1000,
+   "catchMul": 2,
+   "minSeals": 5,
+   "description": "Hardened copal. Great odds."
+  },
+  {
+   "id": "deep-amber-capsule",
+   "name": "Deep Amber Capsule",
+   "kind": "capsule",
+   "price": 1800,
+   "catchMul": 2.5,
+   "minSeals": 8,
+   "description": "Old, dark amber. The best capsule an Outfitter sells."
+  },
+  {
+   "id": "fossil-grade-capsule",
+   "name": "Fossil-Grade Capsule",
+   "kind": "capsule",
+   "price": 0,
+   "catchMul": 1,
+   "neverFails": true,
+   "storyOnly": true,
+   "description": "Never fails. Only given for special story moments."
+  },
+  {
+   "id": "fern-poultice",
+   "name": "Fern Poultice",
+   "kind": "heal",
+   "price": 150,
+   "heal": 20,
+   "minSeals": 0,
+   "description": "Restores 20 Vitality."
+  },
+  {
+   "id": "cycad-salve",
+   "name": "Cycad Salve",
+   "kind": "heal",
+   "price": 400,
+   "heal": 50,
+   "minSeals": 1,
+   "description": "Restores 50 Vitality."
+  },
+  {
+   "id": "horsetail-tonic",
+   "name": "Horsetail Tonic",
+   "kind": "heal",
+   "price": 900,
+   "heal": 120,
+   "minSeals": 4,
+   "description": "Restores 120 Vitality."
+  },
+  {
+   "id": "ginkgo-draught",
+   "name": "Ginkgo Draught",
+   "kind": "heal",
+   "price": 1600,
+   "heal": 999,
+   "minSeals": 7,
+   "description": "Restores all Vitality."
+  },
+  {
+   "id": "spring-flask",
+   "name": "Spring Flask",
+   "kind": "heal",
+   "price": 2500,
+   "heal": 999,
+   "restoreSp": true,
+   "cures": [
+    "envenomed",
+    "spore-sick",
+    "chilled",
+    "drowsy",
+    "asleep"
+   ],
+   "minSeals": 9,
+   "description": "A full heal: restores all Vitality and Stamina and cures any status condition."
+  },
+  {
+   "id": "reviving-root",
+   "name": "Reviving Root",
+   "kind": "revive",
+   "price": 800,
+   "revive": 0.5,
+   "minSeals": 3,
+   "description": "Wakes a creature that has fainted, with half its Vitality."
+  },
+  {
+   "id": "clay-wrap",
+   "name": "Clay Wrap",
+   "kind": "cure",
+   "price": 120,
+   "minSeals": 0,
+   "cures": [
+    "envenomed",
+    "spore-sick",
+    "chilled",
+    "mired",
+    "stunned",
+    "drowsy",
+    "asleep"
+   ],
+   "description": "Cures any status condition."
+  }
+ ]
 }

@@ -5,6 +5,7 @@ import { createCreature, healFull } from './core/creature';
 import { makeRng } from './core/rng';
 import type { Creature } from './core/types';
 import { getStorage } from './platform/storage';
+import { ALL_MAPS, TRIAL_COUNT } from './world/story';
 
 export interface Options { textSpeed: 'slow' | 'normal' | 'fast'; music: number; sfx: number; leftHanded: boolean; portrait: boolean; reducedFlashing: boolean; colorBlindIcons: boolean; showTouch: 'auto' | 'on' | 'off'; textScale: number }
 const OPT_KEY = 'fossil-safari/options';
@@ -22,14 +23,35 @@ export async function storage() { if (!G.storage) G.storage = await getStorage()
 export function newGame(name: string, look: number, slot: number): SaveData {
   G.slot = slot; G.sessionStart = Date.now();
   G.save = { version: SAVE_VERSION, savedAt: '', playSeconds: 0, player: { name, look }, map: 'field-station', x: 5, y: 7, dir: 'up', party: [], archive: [], bag: {}, money: 1000,
-    flags: {}, journal: { seen: [], caught: [] }, lastCamp: { map: 'field-station', x: 5, y: 6 } };
+    flags: {}, journal: { seen: [], caught: [] }, lastCamp: { map: 'field-station', x: 5, y: 6 }, seals: [] };
   return G.save;
 }
 export async function saveGame() {
   const s = G.s; s.playSeconds += Math.floor((Date.now() - G.sessionStart) / 1000); G.sessionStart = Date.now();
   await writeSlot(await storage(), G.slot, s);
 }
-export async function loadSlot(slot: number) { const s = await readSlot(await storage(), slot); if (!s) return false; G.save = s; G.slot = slot; G.sessionStart = Date.now(); return true; }
+export async function loadSlot(slot: number) { const s = await readSlot(await storage(), slot); if (!s) return false; G.save = repair(s); G.slot = slot; G.sessionStart = Date.now(); return true; }
+/** Make a loaded save safe for today's content: creatures and items that no longer exist are dropped (the roster changed in 0.3),
+ *  a player left with no creatures gets their partner back, and a position on a map that no longer exists moves home. */
+export function repair(s: SaveData): SaveData {
+  const known = (c: Creature) => !!C.creatures[c.species];
+  const best = Math.max(5, ...[...s.party, ...s.archive].map(c => c.level));
+  for (const c of [...s.party, ...s.archive]) if (known(c)) c.moves = c.moves.filter(m => C.moves[m.id]);
+  s.party = s.party.filter(known); s.archive = s.archive.filter(known);
+  for (const c of [...s.party, ...s.archive]) if (!c.moves.length) Object.assign(c, { moves: createCreature(C, c.species, c.level, G.rng, c.metMap).moves });
+  s.journal.seen = s.journal.seen.filter(id => C.creatures[id]); s.journal.caught = s.journal.caught.filter(id => C.creatures[id]);
+  for (const k of Object.keys(s.bag)) if (!C.items[k]) delete s.bag[k];
+  if (s.starter && !C.creatures[s.starter]) s.starter = undefined; if (s.rivalStarter && !C.creatures[s.rivalStarter]) s.rivalStarter = undefined;
+  if (!s.party.length && s.archive.length) s.party.push(s.archive.shift()!);
+  if (!s.party.length && s.flags.gotStarter) { const id = s.starter ?? C.creatureList.find(c => c.starter)?.id ?? C.creatureList[0].id; s.starter = id; s.party.push(createCreature(C, id, best, G.rng, 'field-station')); if (!s.journal.seen.includes(id)) s.journal.seen.push(id); if (!s.journal.caught.includes(id)) s.journal.caught.push(id); }
+  s.seals = [...new Set((s.seals ?? []).filter(n => n >= 1 && n <= TRIAL_COUNT))]; for (const n of s.seals) s.flags['seal:' + n] = true;
+  const ok = (m: string) => ALL_MAPS.includes(m);
+  if (!ok(s.lastCamp?.map)) s.lastCamp = s.flags.gotStarter ? { map: 'ranger-camp', x: 5, y: 7 } : { map: 'field-station', x: 5, y: 6 };
+  if (!ok(s.map)) Object.assign(s, s.flags.gotStarter ? { map: 'marrow-creek', x: 14, y: 12, dir: 'down' } : { map: 'field-station', x: 5, y: 7, dir: 'up' });
+  return s;
+}
+/** Award a Strata Seal. Returns false if it was already held. */
+export function awardSeal(n: number) { const s = G.s; s.seals ??= []; s.flags['seal:' + n] = true; if (s.seals.includes(n)) return false; s.seals.push(n); return true; }
 export async function listSlots() { const st = await storage(); const out: (SaveData | null)[] = []; for (let i = 0; i < SLOT_COUNT; i++) { try { out.push(await readSlot(st, i)); } catch { out.push(null); } } return out; }
 
 export function addCreature(c: Creature): 'party' | 'archive' { markCaught(c.species); if (G.s.party.length < 6) { G.s.party.push(c); return 'party'; } G.s.archive.push(c); return 'archive'; }
