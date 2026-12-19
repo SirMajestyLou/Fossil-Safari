@@ -3,13 +3,13 @@
 import { C } from '../src/core/content';
 import { Battle, resolveLearn } from '../src/core/battle';
 import { createCreature, healFull, maxHp } from '../src/core/creature';
-import { effectiveness } from '../src/core/typeChart';
+import { effectiveness, typeDamage } from '../src/core/typeChart';
 import { makeRng, type Rng } from '../src/core/rng';
 import { TRIALS, wardenId } from '../src/world/story';
 import type { Creature } from '../src/core/types';
 
 const RUNS = Number(process.argv[2] ?? 60), WILD = Number(process.env.WILD ?? 9), CATCH = Number(process.env.CATCH ?? 2), SKILL = process.env.SKILL ?? 'ok';
-const score = (c: Creature, foe: Creature, id: string) => { const m = C.moves[id]; if (m.category === 'Display' || !m.power) return 0; return m.power * (m.accuracy ?? 100) / 100 * (C.creatures[c.species].types.includes(m.type) ? 1.5 : 1) * effectiveness(C.types, m.type, C.creatures[foe.species].types); };
+const score = (c: Creature, foe: Creature, id: string) => { const m = C.moves[id]; if (m.category === 'Display' || !m.power) return 0; return m.power * (m.accuracy ?? 100) / 100 * (C.creatures[c.species].types.includes(m.type) ? 1.5 : 1) * typeDamage(effectiveness(C.types, m.type, C.creatures[foe.species].types), C.rules.typeScale); };
 const bestMove = (c: Creature, foe: Creature, r: Rng) => { let bi = 0, bs = -1; c.moves.forEach((m, i) => { const s = m.sp > 0 ? (SKILL === 'ok' ? score(c, foe, m.id) : C.moves[m.id].power * (0.6 + r())) : -1; if (s > bs) { bs = s; bi = i; } }); return bi; };
 const match = (c: Creature, foe: Creature) => Math.max(...c.moves.map(m => score(c, foe, m.id))) * c.level;
 function fight(party: Creature[], foes: Creature[], wild: boolean, r: Rng) {

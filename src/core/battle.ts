@@ -3,7 +3,7 @@ import type { Content } from './content';
 import type { Creature, MoveDef, StageKey, StatusId, MajorStatus, StatKey } from './types';
 import { calcStat, maxHp, nameOf, gainXp, stageIndex } from './creature';
 import { computeDamage, rollRandom } from './damage';
-import { effectiveness, effectivenessText } from './typeChart';
+import { effectiveness, effectivenessText, typeDamage } from './typeChart';
 import { catchChance, rollCatch } from './catch';
 import { useItemOn } from './items';
 import { randInt, type Rng } from './rng';
@@ -133,7 +133,7 @@ export class Battle {
   private chooseFoeMove(): number {
     const opts = this.f.moves.map((m, i) => ({ m: this.C.moves[m.id], i, sp: m.sp })).filter(x => x.sp > 0);
     if (!opts.length) return -1;
-    const scored = opts.map(x => { const eff = effectiveness(this.C.types, x.m.type, this.C.creatures[this.p.species].types); const stab = this.C.creatures[this.f.species].types.includes(x.m.type) ? 1.5 : 1; const sc = x.m.category === 'Display' ? (this.turn <= 1 ? 30 : 16) : x.m.power * eff * stab; return { ...x, w: Math.max(5, sc) }; });
+    const scored = opts.map(x => { const eff = typeDamage(effectiveness(this.C.types, x.m.type, this.C.creatures[this.p.species].types), this.C.rules.typeScale); const stab = this.C.creatures[this.f.species].types.includes(x.m.type) ? 1.5 : 1; const sc = x.m.category === 'Display' ? (this.turn <= 1 ? 30 : 16) : x.m.power * eff * stab; return { ...x, w: Math.max(5, sc) }; });
     const total = scored.reduce((s, x) => s + x.w * x.w, 0); let r = this.o.rng() * total;
     for (const x of scored) { r -= x.w * x.w; if (r < 0) return x.i; } return scored[0].i;
   }
@@ -184,7 +184,7 @@ export class Battle {
   private hit(s: Side, m: MoveDef, ev: BattleEvent[]): number {
     const c = this.cr(s), t = this.other(s), tc = this.cr(t), R = this.C.rules, rng = this.o.rng;
     const tdef = this.C.creatures[tc.species], cdef = this.C.creatures[c.species];
-    const typeMul = effectiveness(this.C.types, m.type, tdef.types);
+    const typeMul = typeDamage(effectiveness(this.C.types, m.type, tdef.types), this.C.rules.typeScale);
     if (typeMul === 0) { ev.push({ t: 'msg', text: `It doesn't affect ${this.label(t)}...` }); return 0; }
     const phys = m.category === 'Physical';
     const atk = this.stat(s, phys ? 'atk' : 'ins'), dfn = this.stat(t, phys ? 'def' : 'res');

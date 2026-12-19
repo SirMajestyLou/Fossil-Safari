@@ -393,7 +393,7 @@ export class MenuScene extends Phaser.Scene {
     T.forEach((t, i) => { const col = parseInt(C.types.colors[t].slice(1), 16); g.fillStyle(col).fillRoundedRect(2, oy + i * rh, 30, rh - 1, 1.5); g.fillStyle(col).fillRoundedRect(ox + i * cs, 21, cs - 1, 11, 1.5); });
     T.forEach((a, i) => T.forEach((d, j) => { const m = effectiveness(C.types, a, [d]); g.fillStyle(0xffffff, 0.06).fillRect(ox + j * cs, oy + i * rh, cs - 1, rh - 1); if (m === 1) return; g.fillStyle(m > 1 ? 0x58c058 : m === 0 ? 0x111111 : 0xe0483a).fillRoundedRect(ox + j * cs + 2, oy + i * rh + 1, cs - 5, rh - 3, 1); }));
     T.forEach((t, i) => { this.keep(label(this, 17, oy + i * rh - 0.6, C.types.abbr[t], { light: true, size: 6, align: 'center', weight: 900, shadow: true })); this.keep(label(this, ox + i * cs + (cs - 1) / 2, 22.5, C.types.abbr[t], { light: true, size: 5.5, align: 'center', weight: 900, shadow: true })); });
-    this.keep(label(this, W / 2, H - 9, 'Green: 2x damage   Red: half damage   Click anywhere to close', { light: true, size: 6.8, align: 'center', shadow: true }));
+    this.keep(label(this, W / 2, H - 9, 'Green: strong (1.5x)   Red: weak (0.67x)   Click anywhere to close', { light: true, size: 6.8, align: 'center', shadow: true }));
     await this.waitBack();
   }
 }

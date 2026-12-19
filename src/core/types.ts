@@ -64,6 +64,7 @@ export interface Rules {
   damage: { levelMul: number; levelDiv: number; levelAdd: number; div: number; add: number; stab: number; randomMin: number; randomMax: number; critMul: number; critChance: number; highCritChance: number };
   statStageMultipliers: number[]; accuracyStageMultipliers: number[]; stageStatMultiplier: Record<string, number>;
   status: { envenomedFraction: number; sporeSickFraction: number; chilledSkipChance: number; miredMinTurns: number; miredMaxTurns: number; sleepMinTurns: number; sleepMaxTurns: number; rootedFraction: number };
+  /** damage multiplier for each type-chart result ("2" = super effective) */ typeScale?: Record<string, number>;
   climateTurns: number; climate: Record<string, { name: string; boost: string[]; weaken: string[]; periods?: string[] }>; climateBoost: number; climateWeaken: number;
   catch: { hpWeight: number; statusBonus: Record<string, number> }; xp: { divisor: number; trainerMul: number; /** Extra XP per foe level, so late levels do not crawl. */ perLevel?: number; /** Share of the XP that healthy party members who stayed out of the fight receive. */ benchShare?: number }; fleeBase: number;
 }
