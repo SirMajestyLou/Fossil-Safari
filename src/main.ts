@@ -33,6 +33,9 @@ if ('IntersectionObserver' in window) {
   { threshold: Array.from({ length: 101 }, (_, i) => i / 100) });
   io.observe(document.getElementById('vp')!);
 }
+/** The widest notch or rounded-corner margin at the left or right edge, in CSS pixels. */
+const probe = document.createElement('div'); probe.style.cssText = 'position:fixed;visibility:hidden;pointer-events:none;padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)'; document.body.appendChild(probe);
+function safeInset() { const o = (window as any).__safeInset; if (typeof o === 'number') return o; const cs = getComputedStyle(probe); return Math.max(parseFloat(cs.paddingLeft) || 0, parseFloat(cs.paddingRight) || 0); }
 /** Pick the largest whole zoom that fits (so pixel art stays even), then render at that size times the screen density so text is sharp. */
 function layout() {
   const isTouch = G.options.showTouch === 'on' || (G.options.showTouch === 'auto' && matchMedia('(pointer: coarse)').matches);
@@ -47,7 +50,9 @@ function layout() {
   const guess = isTouch && embedded && seen.h === Infinity && scr > 200 ? scr - 150 : Infinity;
   const vh = Math.max(120, Math.min(window.innerHeight - seen.top, seen.h, guess));
   app.style.top = seen.top + 'px'; app.style.bottom = Math.max(0, window.innerHeight - seen.top - vh) + 'px';
-  const availW = vw - pad * 2, availH = (portrait ? vh * 0.64 : vh) - pad * 2;
+  // Sideways phones: keep a strip each side of the game for the buttons, clear of the notch, so they never sit on top of the picture.
+  const inset = isTouch && !portrait ? Math.max(8, safeInset()) : 0, strip = isTouch && !portrait ? inset + 170 * 0.62 + 8 : pad;
+  const availW = vw - strip * 2, availH = (portrait ? vh * 0.64 : vh) - pad * 2;
   const fit = Math.min(availW / W, availH / H);
   const z = isTouch ? Math.max(1, Math.floor(fit * 20) / 20) : Math.max(1, Math.floor(fit));
   const dpr = Math.min(3, window.devicePixelRatio || 1); const R = Math.max(2, Math.min(10, Math.round(z * dpr)));
@@ -56,7 +61,8 @@ function layout() {
   // Touch buttons: sized to the free space beside (landscape) or below (portrait) the game, never larger than 0.8 of their old size.
   const side = (vw - W * z) / 2, below = vh - H * z - 24;
   // Upright: the game gets a little air under the page header and the buttons grow to use the room below it.
-  const ps = portrait ? Math.max(0.55, Math.min(1.15, (below - 24) / 150, vw / 2 / 185)) : Math.min(0.8, Math.max(0.45, (side - 10) / 170));
+  const ps = portrait ? Math.max(0.55, Math.min(1.15, (below - 24) / 150, vw / 2 / 185)) : Math.min(0.8, Math.max(0.45, (side - inset - 8) / 170));
+  if (isTouch && !portrait) app.style.setProperty('--inset', inset + 'px'); else app.style.removeProperty('--inset');
   app.style.setProperty('--mid', Math.round(pad + 4 + H * z / 2) + 'px');
   app.style.setProperty('--top', (portrait ? Math.round(Math.max(8, Math.min(26, below * 0.07))) : 0) + 'px');
   app.style.setProperty('--ps', ps.toFixed(3));
