@@ -70,9 +70,9 @@ export async function castFx(scene: Phaser.Scene, from: { x: number; y: number }
   }
 }
 /** The moment of impact: slash marks for Physical moves, a burst in the move's style, and the damage number. */
-export function impactFx(scene: Phaser.Scene, at: { x: number; y: number }, dir: number, e: { type?: string; cat?: string; dmg?: number; eff?: number; crit?: boolean }) {
+export function impactFx(scene: Phaser.Scene, at: { x: number; y: number }, dir: number, e: { type?: string; cat?: string; dmg?: number; eff?: number; crit?: boolean; move?: string }) {
   const st = styleOf(e.type), col = colOf(e.type), big = (e.eff ?? 1) > 1 || !!e.crit, small = (e.eff ?? 1) < 1;
-  if (e.cat !== 'Special') for (let i = 0; i < (big ? 3 : 2); i++) { const s = scene.add.image(at.x + (i - 1) * 7, at.y + (i - 1) * 3, 'fx-slash').setDepth(FX_DEPTH + 1).setTint(i % 2 ? col : st.light).setScale(0.2, 0.34).setFlipX(dir < 0).setAlpha(0);
+  if (!e.move) for (let i = 0; i < (big ? 3 : 2); i++) { const s = scene.add.image(at.x + (i - 1) * 7, at.y + (i - 1) * 3, 'fx-slash').setDepth(FX_DEPTH + 1).setTint(i % 2 ? col : st.light).setScale(0.2, 0.34).setFlipX(dir < 0).setAlpha(0);
     scene.tweens.add({ targets: s, alpha: { from: 1, to: 0 }, scaleX: 0.5, scaleY: 0.42, duration: 200, delay: i * 55, ease: 'Quad.easeOut', onComplete: () => s.destroy() }); }
   burst(scene, at.x, at.y, e.type, small ? 5 : big ? 14 : 9, small ? 0.6 : big ? 1.25 : 1);
   if (big && !G.options.reducedFlashing) { const r = bit(scene, 'ring', at.x, at.y, st.light, 0.3); scene.tweens.add({ targets: r, scale: 1.9, alpha: 0, duration: 300, ease: 'Quad.easeOut', onComplete: () => r.destroy() }); }

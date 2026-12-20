@@ -380,3 +380,15 @@ describe('battle rules hold in random battles', () => {
     expect([...bad.entries()]).toEqual([]);
   }, 120000);
 });
+
+import { buildLooks, lookKey } from '../src/core/moveLook';
+import movesJson from '../content/moves.json';
+import typesJson from '../content/types.json';
+describe('move animations', () => {
+  it('gives every move a look, and no two moves the same one', () => {
+    const moves = (movesJson as any).moves, looks = buildLooks(moves, (typesJson as any).colors);
+    expect(Object.keys(looks).length).toBe(moves.length);
+    expect(new Set(Object.values(looks).map(lookKey)).size).toBe(moves.length);
+    for (const m of moves) expect(looks[m.id].sig).toBe(!!m.signature);
+  });
+});

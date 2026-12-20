@@ -9,6 +9,7 @@ import { Input } from '../input';
 import { crTex, CR_BASE } from '../world/sprites';
 import type { BattleRequest } from './OverworldScene';
 import { ensureFx, castFx, impactFx } from './battleFx';
+import { lookOf, moveFx, chargeFx } from './moveFx';
 import { BG_VARIANTS } from './BootScene';
 
 const STATUS_TAG: Record<string, [string, number]> = { envenomed: ['VEN', 0x7a3a9a], 'spore-sick': ['SPR', 0xa0607a], chilled: ['CHL', 0x7ac0d8], drowsy: ['DRW', 0x8a8a6a], asleep: ['SLP', 0x6a6a8a] };
@@ -129,8 +130,27 @@ export class BattleScene extends Phaser.Scene {
   private jolt(power: number) { const b = this.bg, sx = b.getData('sx'), sy = b.getData('sy'); this.tweens.killTweensOf(b); b.setPosition(W / 2, 80).setScale(sx, sy);
     this.tweens.add({ targets: b, scaleX: sx * (1 + 0.018 * power), scaleY: sy * (1 + 0.018 * power), duration: 70, yoyo: true, ease: 'Quad.easeOut' });
     this.tweens.add({ targets: b, x: W / 2 + 1.5 * power, duration: 40, yoyo: true, repeat: 2, onComplete: () => b.setPosition(W / 2, 80).setScale(sx, sy) }); }
-  private async anim(side: Side, kind: string, e: { type?: string; cat?: string; dmg?: number; eff?: number; crit?: boolean } = {}) {
+  /** the running move animation, so nothing is left on screen when the battle closes */
+  private fxDone: Promise<void> = Promise.resolve();
+  private async anim(side: Side, kind: string, e: { type?: string; cat?: string; dmg?: number; eff?: number; crit?: boolean; move?: string } = {}) {
     const spr = side === 'foe' ? this.foeSpr : this.plSpr, dir = side === 'foe' ? -1 : 1;
+    const look = kind === 'attack' ? lookOf(e.move) : undefined;
+    if (look) { // this move's own animation; an organism's own special move charges up first
+      this.still(spr); const x = spr.x, y = spr.y, sx = spr.scaleX, sy = spr.scaleY, from = this.mid(side), to = this.mid(side === 'foe' ? 'player' : 'foe');
+      if (look.sig) { Audio.sfxPlay('shimmer'); this.tweens.add({ targets: spr, scaleX: sx * 1.07, scaleY: sy * 1.07, duration: 200, yoyo: true, ease: 'Sine.easeInOut' }); await chargeFx(this, look, from); }
+      if (look.cat === 'Physical') { // wind up and lunge; the blow lands as the lunge peaks
+        await this.tw({ targets: spr, x: x - 4 * dir, scaleX: sx * 0.97, duration: 90, ease: 'Sine.easeOut' });
+        await this.tw({ targets: spr, x: x + 15 * dir, y: y - 2, scaleX: sx * 1.04, duration: 85, ease: 'Cubic.easeIn' });
+        const fx = moveFx(this, look, from, to); this.fxDone = fx.done;
+        const back = this.tw({ targets: spr, x, y, scaleX: sx, scaleY: sy, duration: 190, ease: 'Cubic.easeOut' });
+        await Promise.all([fx.contact, back]); this.breathe(spr); return;
+      }
+      Audio.sfxPlay(look.cat === 'Natural' ? 'cast' : 'shimmer');
+      await this.tw({ targets: spr, x: x - 5 * dir, scaleY: sy * 1.05, duration: 110, ease: 'Sine.easeOut' });
+      const fx = moveFx(this, look, from, to); this.fxDone = fx.done;
+      await this.tw({ targets: spr, x: x + 4 * dir, scaleY: sy, duration: 90, ease: 'Cubic.easeOut' }); await fx.contact;
+      await this.tw({ targets: spr, x, y, scaleX: sx, scaleY: sy, duration: 120, ease: 'Sine.easeOut' }); this.breathe(spr); return;
+    }
     if (kind === 'attack' && (e.cat === 'Special' || e.cat === 'Display')) { // rear back and let the move fly
       this.still(spr); const x = spr.x, y = spr.y, sx = spr.scaleX, sy = spr.scaleY;
       Audio.sfxPlay(e.cat === 'Special' ? 'cast' : 'shimmer');

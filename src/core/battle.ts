@@ -12,7 +12,7 @@ export type Side = 'player' | 'foe';
 export type BattleEvent =
   | { t: 'msg'; text: string }
   | { t: 'hp'; side: Side; hp: number; max: number }
-  | { t: 'anim'; side: Side; kind: 'attack' | 'hit' | 'faint' | 'status' | 'stat-up' | 'stat-down' | 'heal'; /** for the picture only: the move's type and category on 'attack'; damage, match-up and crit on 'hit' */ type?: string; cat?: string; dmg?: number; eff?: number; crit?: boolean }
+  | { t: 'anim'; side: Side; kind: 'attack' | 'hit' | 'faint' | 'status' | 'stat-up' | 'stat-down' | 'heal'; /** for the picture only: the move's type and category on 'attack'; damage, match-up and crit on 'hit' */ type?: string; cat?: string; dmg?: number; eff?: number; crit?: boolean; /** the move's id, so the screen can play that move's own animation */ move?: string }
   | { t: 'send'; side: Side; index: number }
   | { t: 'capsule'; wobbles: number; caught: boolean }
   | { t: 'xp'; amount: number }
@@ -153,7 +153,7 @@ export class Battle {
       const dmg = Math.max(1, Math.floor(maxHp(this.C, c) / 10)); tc.hp = Math.max(0, tc.hp - dmg); ev.push({ t: 'anim', side: t, kind: 'hit' }, { t: 'hp', side: t, hp: tc.hp, max: maxHp(this.C, tc) });
       return;
     }
-    ev.push({ t: 'msg', text: `${this.label(s)} used ${m.name}!` }, { t: 'anim', side: s, kind: 'attack', type: m.type, cat: m.category });
+    ev.push({ t: 'msg', text: `${this.label(s)} used ${m.name}!` }, { t: 'anim', side: s, kind: 'attack', type: m.type, cat: m.category, move: m.id });
     const effs = m.effects ?? [];
     const selfOnly = m.category === 'Display' && effs.every(e => (e.kind === 'statStage' && e.target === 'self') || e.kind === 'heal' || e.kind === 'rest' || e.kind === 'rooted');
     if (!selfOnly && !effs.some(e => e.kind === 'neverMiss')) {
@@ -210,7 +210,7 @@ export class Battle {
     let dealt = Math.min(tc.hp, dmg); tc.hp = Math.max(0, tc.hp - dmg);
     let endured = false;
     if (tc.hp <= 0 && wasFull && dh?.kind === 'survivor') { tc.hp = 1; dealt = tmax - 1; endured = true; }
-    ev.push({ t: 'anim', side: t, kind: 'hit', type: m.type, cat: m.category, dmg: dealt, eff: typeMul, crit }, { t: 'hp', side: t, hp: tc.hp, max: tmax });
+    ev.push({ t: 'anim', side: t, kind: 'hit', type: m.type, cat: m.category, dmg: dealt, eff: typeMul, crit, move: m.id }, { t: 'hp', side: t, hp: tc.hp, max: tmax });
     if (crit) ev.push({ t: 'msg', text: 'A critical hit!' });
     if (endured) ev.push({ t: 'msg', text: `${this.label(t)} held on thanks to ${this.traitName(tc)}!` });
     if (ah?.kind === 'drainOnHit' && dealt > 0 && c.hp > 0) { const mx = maxHp(this.C, c); if (c.hp < mx) { c.hp = Math.min(mx, c.hp + Math.max(1, Math.floor(dealt * ah.fraction))); ev.push({ t: 'hp', side: s, hp: c.hp, max: mx }, { t: 'msg', text: `${this.label(s)} regained Vitality with ${this.traitName(c)}.` }); } }
