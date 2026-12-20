@@ -51,7 +51,9 @@ function layout() {
   const vh = Math.max(120, Math.min(window.innerHeight - seen.top, seen.h, guess));
   app.style.top = seen.top + 'px'; app.style.bottom = Math.max(0, window.innerHeight - seen.top - vh) + 'px';
   // Sideways phones: keep a strip each side of the game for the buttons, clear of the notch, so they never sit on top of the picture.
-  const inset = isTouch && !portrait ? Math.max(8, safeInset()) : 0, strip = isTouch && !portrait ? inset + 170 * 0.62 + 8 : pad;
+  const inset = isTouch && !portrait ? Math.max(8, safeInset()) : 0, fitH = (vh - pad * 2) / H;
+  // The strips are as wide as they can be while the game keeps at least four fifths of its full height: bigger keys matter more than the last few pixels of picture.
+  const strip = isTouch && !portrait ? Math.max(inset + 168 * 0.6 + 8, Math.min(inset + 168 * 0.95 + 8, (vw - W * fitH * 0.8) / 2)) : pad;
   const availW = vw - strip * 2, availH = (portrait ? vh * 0.64 : vh) - pad * 2;
   const fit = Math.min(availW / W, availH / H);
   const z = isTouch ? Math.max(1, Math.floor(fit * 20) / 20) : Math.max(1, Math.floor(fit));
@@ -61,7 +63,7 @@ function layout() {
   // Touch buttons: sized to the free space beside (landscape) or below (portrait) the game, never larger than 0.8 of their old size.
   const side = (vw - W * z) / 2, below = vh - H * z - 24;
   // Upright: the game gets a little air under the page header and the buttons grow to use the room below it.
-  const ps = portrait ? Math.max(0.55, Math.min(1.15, (below - 24) / 150, vw / 2 / 185)) : Math.min(0.8, Math.max(0.45, (side - inset - 8) / 170));
+  const ps = portrait ? Math.max(0.55, Math.min(1.25, (below - 24) / 168, (vw - 28) / 336)) : Math.min(0.95, Math.max(0.5, (side - inset - 8) / 168));
   if (isTouch && !portrait) app.style.setProperty('--inset', inset + 'px'); else app.style.removeProperty('--inset');
   app.style.setProperty('--mid', Math.round(pad + 4 + H * z / 2) + 'px');
   app.style.setProperty('--top', (portrait ? Math.round(Math.max(8, Math.min(26, below * 0.07))) : 0) + 'px');

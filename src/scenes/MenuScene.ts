@@ -88,13 +88,17 @@ export class MenuScene extends Phaser.Scene {
       if (v === 'quit') { if (await this.ask('Quit to the title screen? Anything since your last save will be lost.', 'Save and quit', 'Cancel')) { if (G.s.party.length) await saveGame(); return '__title'; } }
     }
   }
-  /** In battle the pause menu only offers settings, since saving mid-battle could lose the fight state. */
+  /** The same menu in battle, minus the things the battle screen already has (Party, Bag) and loading or quitting.
+   *  A save made here keeps your progress and your team as it is now; the fight itself is not stored. */
   async battlePause() {
+    let last = 0;
     for (;;) {
       this.clear(); this.keep(this.add.rectangle(0, 0, W, H, 0x000000, 0.45).setOrigin(0).setDepth(90));
-      this.keep(label(this, W / 2, 30, 'Paused', { light: true, size: 14, weight: 900, align: 'center', shadow: true }));
-      const v = await runMenu(this, [{ label: 'Resume battle', value: 'close' }, { label: 'Options', value: 'options' }], { x: 70, y: 56, w: 100, depth: 200 });
-      if (v == null || v === 'close') return; await this.options();
+      this.keep(label(this, W / 2, 26, 'Paused', { light: true, size: 14, weight: 900, align: 'center', shadow: true }));
+      const v = await runMenu(this, [{ label: 'Resume battle', value: 'close' }, { label: 'Field Journal', value: 'journal' }, { label: 'Island Map', value: 'map' }, { label: 'Save Game', value: 'save' }, { label: 'Options', value: 'options' }], { x: 70, y: 46, w: 100, depth: 200, start: last });
+      last = Math.max(0, ['close', 'journal', 'map', 'save', 'options'].indexOf(v as string));
+      if (v == null || v === 'close') return;
+      if (v === 'journal') await this.journal(); if (v === 'map') await this.islandMap(); if (v === 'save') await this.saveMenu(); if (v === 'options') await this.options();
     }
   }
   // ---------------- party ----------------
