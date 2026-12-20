@@ -9,8 +9,8 @@ export class NewGameScene extends Phaser.Scene {
   async create(data: { slot: number }) {
     applyCamera(this); this.cameras.main.setBackgroundColor('#22402c'); this.cameras.main.fadeIn(300);
     const glow = this.add.graphics(); glow.fillStyle(0x2f5a3c, 1).fillCircle(W / 2, 60, 46); glow.fillStyle(0x3a6b48, 1).fillCircle(W / 2, 60, 34);
-    const prof = this.add.sprite(W / 2, 62, 'char-professor', 0).setOrigin(0.5, 2 / 3).setScale(1);
-    this.tweens.add({ targets: prof, y: 60, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+    const prof = this.add.sprite(W / 2, 66, 'char-professor', 0).setOrigin(0.5, 2 / 3).setScale(0.85); // whole figure, hat included, stays inside the frame
+    this.tweens.add({ targets: prof, y: 64, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
     const d = new DialogBox(this); const off = pump(this, d);
     Audio.play('station');
     const P = 'Prof. Calder';

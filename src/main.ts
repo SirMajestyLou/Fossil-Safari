@@ -23,14 +23,25 @@ const game = new Phaser.Game({
 });
 game.events.on(Phaser.Core.Events.PRE_STEP, () => Input.update());
 
+/** The part of this page that is really on the screen. When the game is shown inside another page (the share link), that page's
+ *  header can push the bottom of the game off the screen; the game then lays itself out in the visible part only. */
+const seen = { top: 0, h: Infinity };
+if ('IntersectionObserver' in window) {
+  const io = new IntersectionObserver(es => { const r = es[es.length - 1].intersectionRect; if (r.height < 100) return;
+    const top = Math.round(r.top), h = Math.round(r.height), full = h >= window.innerHeight - 2;
+    const nt = full ? 0 : top, nh = full ? Infinity : h; if (nt !== seen.top || nh !== seen.h) { seen.top = nt; seen.h = nh; if (game.isBooted) layout(); } },
+  { threshold: Array.from({ length: 101 }, (_, i) => i / 100) });
+  io.observe(document.getElementById('vp')!);
+}
 /** Pick the largest whole zoom that fits (so pixel art stays even), then render at that size times the screen density so text is sharp. */
 function layout() {
   const isTouch = G.options.showTouch === 'on' || (G.options.showTouch === 'auto' && matchMedia('(pointer: coarse)').matches);
-  const tall = window.innerHeight > window.innerWidth;
+  const tall = Math.min(window.innerHeight, seen.h) > window.innerWidth;
   const portrait = isTouch && (G.options.portrait || tall);
   app.classList.toggle('touch', isTouch); app.classList.toggle('portrait', portrait); app.classList.toggle('lefty', G.options.leftHanded);
   // Touch screens: use every pixel (fractional zoom; the canvas is rendered at screen density so it stays sharp). Mouse screens keep whole zooms.
-  const pad = isTouch ? 4 : 12; const vw = window.innerWidth, vh = window.innerHeight;
+  const pad = isTouch ? 4 : 12; const vw = window.innerWidth, vh = Math.max(120, Math.min(window.innerHeight - seen.top, seen.h));
+  app.style.top = seen.top + 'px'; app.style.bottom = Math.max(0, window.innerHeight - seen.top - vh) + 'px';
   const availW = vw - pad * 2, availH = (portrait ? vh * 0.64 : vh) - pad * 2;
   const fit = Math.min(availW / W, availH / H);
   const z = isTouch ? Math.max(1, Math.floor(fit * 20) / 20) : Math.max(1, Math.floor(fit));
@@ -39,7 +50,9 @@ function layout() {
   const cssZoom = z / R; if (Math.abs(game.scale.zoom - cssZoom) > 1e-6) game.scale.setZoom(cssZoom);
   // Touch buttons: sized to the free space beside (landscape) or below (portrait) the game, never larger than 0.8 of their old size.
   const side = (vw - W * z) / 2, below = vh - H * z - 24;
-  const ps = portrait ? Math.min(0.8, Math.max(0.5, below / 190), vw / 2 / 190) : Math.min(0.8, Math.max(0.45, (side - 10) / 170));
+  // Upright: the game gets a little air under the page header and the buttons grow to use the room below it.
+  const ps = portrait ? Math.max(0.55, Math.min(1.15, (below - 24) / 150, vw / 2 / 185)) : Math.min(0.8, Math.max(0.45, (side - 10) / 170));
+  app.style.setProperty('--top', (portrait ? Math.round(Math.max(8, Math.min(26, below * 0.07))) : 0) + 'px');
   app.style.setProperty('--ps', ps.toFixed(3));
   frame.style.padding = isTouch ? '2px' : z >= 3 ? '6px' : '3px';
 }

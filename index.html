@@ -22,10 +22,11 @@
   /* themed letterbox: layered sandstone strata with an amber seam */
   #app { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
     background: repeating-linear-gradient(180deg, #2b2116 0 22px, #33281a 22px 30px, #261d13 30px 52px, #3a2c1b 52px 56px, #2b2116 56px 80px); }
-  #app.portrait { flex-direction: column; justify-content: flex-start; padding-top: env(safe-area-inset-top); }
+  #app.portrait { flex-direction: column; justify-content: flex-start; padding-top: calc(env(safe-area-inset-top) + var(--top, 10px)); padding-bottom: env(safe-area-inset-bottom); box-sizing: border-box; }
   #frame { padding: 6px; background: #d98e2b; border-radius: 6px; box-shadow: 0 0 0 3px #2b1d12, 0 10px 40px #000a; line-height: 0; }
   #game canvas { display: block; }
-  #touch { position: fixed; inset: 0; pointer-events: none; display: none; }
+  #touch { position: absolute; inset: 0; pointer-events: none; display: none; }
+  #vp { position: fixed; inset: 0; pointer-events: none; visibility: hidden; }
   #app.touch #touch { display: block; }
   #app.portrait #touch { position: relative; inset: auto; flex: 1; width: 100%; }
   .pad { position: absolute; pointer-events: auto; }
@@ -33,8 +34,10 @@
   .abtn { right: max(8px, env(safe-area-inset-right)); bottom: max(14px, env(safe-area-inset-bottom)); width: 170px; height: 150px; transform: scale(var(--ps, 1)); transform-origin: bottom right; }
   #app.lefty .dpad { left: auto; right: max(8px, env(safe-area-inset-right)); transform-origin: bottom right; }
   #app.lefty .abtn { right: auto; left: max(8px, env(safe-area-inset-left)); transform-origin: bottom left; }
-  #app.portrait .dpad { bottom: auto; top: 16px; transform-origin: top left; } #app.portrait .abtn { bottom: auto; top: 16px; transform-origin: top right; }
-  #app.portrait.lefty .dpad { transform-origin: top right; } #app.portrait.lefty .abtn { transform-origin: top left; }
+  /* upright phones: the buttons sit in the middle of the space under the game, so none of it is left empty at the bottom */
+  #app.portrait .dpad, #app.portrait .abtn { bottom: auto; top: 50%; transform: translateY(-50%) scale(var(--ps, 1)); }
+  #app.portrait .dpad { transform-origin: center left; } #app.portrait .abtn { transform-origin: center right; }
+  #app.portrait.lefty .dpad { transform-origin: center right; } #app.portrait.lefty .abtn { transform-origin: center left; }
   .pad button { position: absolute; border: 2px solid #f6c66a88; color: #fff3d0; font: bold 16px system-ui, sans-serif; background: #2b1d1266; touch-action: none; padding: 0; }
   .pad button.on { background: #d98e2bcc; }
   .d { width: 50px; height: 50px; border-radius: 8px; }
@@ -48,6 +51,7 @@
 </head>
 <body>
 <div id="app"><div id="frame"><div id="game"></div></div><div id="touch"></div></div>
+<div id="vp"></div>
 <div id="boot">Loading Fossil Safari…</div>
 <script type="module" src="/src/main.ts"></script>
 </body>
