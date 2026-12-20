@@ -98,11 +98,11 @@ export class MenuScene extends Phaser.Scene {
     }
   }
   // ---------------- party ----------------
-  async party(mode: 'field' | 'battle'): Promise<number | null> {
+  async party(mode: 'field' | 'battle' | 'pick'): Promise<number | null> {
     let cur = 0;
     for (;;) {
-      const canBack = mode === 'field' || this.data0.cancel !== false;
-      this.backdrop(mode === 'battle' ? 'Choose a creature' : 'Party', `${G.s.party.length}/6`, undefined, canBack);
+      const canBack = mode !== 'battle' || this.data0.cancel !== false;
+      this.backdrop(mode === 'battle' ? 'Choose a creature' : mode === 'pick' ? 'Use on which creature?' : 'Party', `${G.s.party.length}/6`, undefined, canBack);
       const P = G.s.party;
       P.forEach((c, i) => {
         const y = 21 + i * 22.5, def = C.creatures[c.species], mx = maxHp(C, c);
@@ -119,6 +119,7 @@ export class MenuScene extends Phaser.Scene {
       });
       const v = await runMenu(this, P.map((_c, i) => ({ label: '', value: i })), { x: 0, y: 21, w: 22, hitW: W, rowH: 22.5, start: cur, depth: 200, frame: false, cancel: canBack });
       if (v == null) return null; cur = v;
+      if (mode === 'pick') return v; // 1.0: choosing who gets an item is one click
       const c = P[v];
       const opts = mode === 'battle' ? [{ label: 'Send out', value: 'send', disabled: c.hp <= 0 || v === this.data0.active }, { label: 'Summary', value: 'sum' }, { label: 'Cancel', value: 'x' }]
         : [{ label: 'Summary', value: 'sum' }, { label: 'Move up', value: 'up', disabled: v === 0 }, { label: 'Make leader', value: 'lead', disabled: v === 0 }, { label: 'Cancel', value: 'x' }];
@@ -152,7 +153,7 @@ export class MenuScene extends Phaser.Scene {
         this.keep(tablet(this, 2, 21, 236, 138));
         c.moves.forEach((m, i) => { const d = C.moves[m.id]; const y = 25 + i * 33.4;
           this.keep(label(this, 8, y, d.name, { size: 8.5, weight: 900, w: 72 })); this.keep(typeBadge(this, 82, y + 0.5, d.type, 110, 41));
-          this.keep(label(this, 232, y + 0.8, `${d.category}${d.category !== 'Display' ? `  Pow ${d.power}` : ''}  Acc ${d.accuracy}  SP ${m.sp}/${d.stamina}`, { size: 7, min: 6, w: 110, align: 'right' })).setAlpha(0.85);
+          this.keep(label(this, 232, y + 0.8, `${d.category}${d.category !== 'Display' ? `  Pow ${d.power}` : ''}  Acc ${d.accuracy}  SP ${m.sp}/${d.stamina}`, { size: 7, min: 6, w: 100, align: 'right' })).setAlpha(0.85);
           this.keep(label(this, 8, y + 11, d.note, { size: 7, min: 6, w: 224, lines: 2, h: 19 })).setAlpha(0.75); });
       }
       const v = await runMenu(this, [{ label: 'Stats', value: 0 }, { label: 'Moves', value: 1 }], { x: 140, y: 1, w: 98, cols: 2, rowH: 17, start: tab, depth: 210, frame: false, grid: true, light: true, size: 8 });
@@ -253,7 +254,7 @@ export class MenuScene extends Phaser.Scene {
       const it = C.items[v];
       if (it.kind === 'capsule') { if (mode === 'battle') { if (!this.data0.wild) { await this.say("You can't use nets on a trainer's creature."); continue; } return { itemId: v }; } await this.say('Throw nets during a wild encounter: choose Bag in battle.'); continue; }
       if (it.kind === 'rod') { await this.say('Stand at the edge of any water, face it and press A (or click the water) to cast your best rod.'); continue; }
-      const t = await this.party('field');
+      const t = await this.party('pick');
       if (t == null) continue;
       if (mode === 'battle') return { itemId: v, target: t };
       const c = G.s.party[t];
@@ -395,11 +396,11 @@ export class MenuScene extends Phaser.Scene {
     }
   }
   async typeChart() {
-    this.backdrop('Type chart', 'row attacks column'); const T = C.types.types, g = this.keep(this.add.graphics().setDepth(100)); const cs = 14.5, ox = 34, oy = 33, rh = 8.6;
+    this.backdrop('Type chart', 'row attacks column'); const T = C.types.types, g = this.keep(this.add.graphics().setDepth(100)); const cs = 14.5, ox = 34, oy = 33, rh = 8.25;
     T.forEach((t, i) => { const col = parseInt(C.types.colors[t].slice(1), 16); g.fillStyle(col).fillRoundedRect(2, oy + i * rh, 30, rh - 1, 1.5); g.fillStyle(col).fillRoundedRect(ox + i * cs, 21, cs - 1, 11, 1.5); });
     T.forEach((a, i) => T.forEach((d, j) => { const m = effectiveness(C.types, a, [d]); g.fillStyle(0xffffff, 0.06).fillRect(ox + j * cs, oy + i * rh, cs - 1, rh - 1); if (m === 1) return; g.fillStyle(m > 1 ? 0x58c058 : m === 0 ? 0x111111 : 0xe0483a).fillRoundedRect(ox + j * cs + 2, oy + i * rh + 1, cs - 5, rh - 3, 1); }));
     T.forEach((t, i) => { this.keep(label(this, 17, oy + i * rh - 0.6, C.types.abbr[t], { light: true, size: 6, align: 'center', weight: 900, shadow: true })); this.keep(label(this, ox + i * cs + (cs - 1) / 2, 22.5, C.types.abbr[t], { light: true, size: 5.5, align: 'center', weight: 900, shadow: true })); });
-    this.keep(label(this, W / 2, H - 9, 'Green: strong (1.5x)   Red: weak (0.67x)   Click anywhere to close', { light: true, size: 6.8, align: 'center', shadow: true }));
+    this.keep(label(this, W / 2, H - 8.2, 'Green: strong (1.5x)   Red: weak (0.67x)   Click anywhere to close', { light: true, size: 6.4, align: 'center', shadow: true }));
     await this.waitBack();
   }
 }

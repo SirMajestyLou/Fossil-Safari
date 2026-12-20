@@ -339,9 +339,9 @@ describe('battle rules hold in random battles', () => {
   it('nothing stays up at 0 Vitality, nothing heals after going down, every battle ends', () => {
     const ids = Object.keys(C.creatures), items = Object.keys(C.items);
     const bad = new Map<string, number>(); const note = (k: string, d = '') => { if (!bad.has(k)) void d; bad.set(k, (bad.get(k) ?? 0) + 1); };
-    const N = 800;
+    const N = +(process.env.FUZZ_N ?? 800);
     for (let n = 0; n < N; n++) {
-      const r = makeRng(n * 7919 + 13), pick = <T>(a: T[]) => a[Math.floor(r() * a.length)];
+      const r = makeRng(n * 7919 + 13 + +(process.env.FUZZ_SEED ?? 0)), pick = <T>(a: T[]) => a[Math.floor(r() * a.length)];
       const lv = 3 + Math.floor(r() * 57), wild = r() < 0.5;
       const team = (k: number, l: number) => Array.from({ length: k }, () => createCreature(C, pick(ids), Math.max(2, l + Math.floor(r() * 7) - 3), r));
       const player = team(1 + Math.floor(r() * 4), lv), foe = team(wild ? 1 : 1 + Math.floor(r() * 3), lv);
