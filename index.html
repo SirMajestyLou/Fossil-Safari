@@ -34,6 +34,11 @@
   .abtn { right: max(8px, env(safe-area-inset-right)); bottom: max(14px, env(safe-area-inset-bottom)); width: 170px; height: 150px; transform: scale(var(--ps, 1)); transform-origin: bottom right; }
   #app.lefty .dpad { left: auto; right: max(8px, env(safe-area-inset-right)); transform-origin: bottom right; }
   #app.lefty .abtn { right: auto; left: max(8px, env(safe-area-inset-left)); transform-origin: bottom left; }
+  /* sideways phones: the game is pinned to the top and the buttons sit level with its middle, so both stay on screen together */
+  #app.touch:not(.portrait) { align-items: flex-start; padding-top: 4px; box-sizing: border-box; }
+  #app.touch:not(.portrait) .dpad, #app.touch:not(.portrait) .abtn { bottom: auto; top: var(--mid, 50%); transform: translateY(-50%) scale(var(--ps, 1)); }
+  #app.touch:not(.portrait) .dpad { transform-origin: center left; } #app.touch:not(.portrait) .abtn { transform-origin: center right; }
+  #app.touch.lefty:not(.portrait) .dpad { transform-origin: center right; } #app.touch.lefty:not(.portrait) .abtn { transform-origin: center left; }
   /* upright phones: the buttons sit in the middle of the space under the game, so none of it is left empty at the bottom */
   #app.portrait .dpad, #app.portrait .abtn { bottom: auto; top: 50%; transform: translateY(-50%) scale(var(--ps, 1)); }
   #app.portrait .dpad { transform-origin: center left; } #app.portrait .abtn { transform-origin: center right; }

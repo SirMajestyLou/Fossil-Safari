@@ -40,7 +40,12 @@ function layout() {
   const portrait = isTouch && (G.options.portrait || tall);
   app.classList.toggle('touch', isTouch); app.classList.toggle('portrait', portrait); app.classList.toggle('lefty', G.options.leftHanded);
   // Touch screens: use every pixel (fractional zoom; the canvas is rendered at screen density so it stays sharp). Mouse screens keep whole zooms.
-  const pad = isTouch ? 4 : 12; const vw = window.innerWidth, vh = Math.max(120, Math.min(window.innerHeight - seen.top, seen.h));
+  const pad = isTouch ? 4 : 12; const vw = window.innerWidth;
+  // Shown inside another page on a phone and nothing measured: that page's header (about 150px on the share link) may still push the
+  // bottom of this frame off the screen without telling us, so never plan for more height than the screen can show under such a header.
+  const embedded = window.parent !== window, scr = tall ? Math.max(screen.width, screen.height) : Math.min(screen.width, screen.height);
+  const guess = isTouch && embedded && seen.h === Infinity && scr > 200 ? scr - 150 : Infinity;
+  const vh = Math.max(120, Math.min(window.innerHeight - seen.top, seen.h, guess));
   app.style.top = seen.top + 'px'; app.style.bottom = Math.max(0, window.innerHeight - seen.top - vh) + 'px';
   const availW = vw - pad * 2, availH = (portrait ? vh * 0.64 : vh) - pad * 2;
   const fit = Math.min(availW / W, availH / H);
@@ -52,6 +57,7 @@ function layout() {
   const side = (vw - W * z) / 2, below = vh - H * z - 24;
   // Upright: the game gets a little air under the page header and the buttons grow to use the room below it.
   const ps = portrait ? Math.max(0.55, Math.min(1.15, (below - 24) / 150, vw / 2 / 185)) : Math.min(0.8, Math.max(0.45, (side - 10) / 170));
+  app.style.setProperty('--mid', Math.round(pad + 4 + H * z / 2) + 'px');
   app.style.setProperty('--top', (portrait ? Math.round(Math.max(8, Math.min(26, below * 0.07))) : 0) + 'px');
   app.style.setProperty('--ps', ps.toFixed(3));
   frame.style.padding = isTouch ? '2px' : z >= 3 ? '6px' : '3px';
