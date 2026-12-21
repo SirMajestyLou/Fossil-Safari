@@ -3,7 +3,8 @@ import { Input } from '../input';
 import { Audio } from '../audio/tracker';
 import { C } from '../core/content';
 import { ensureFx } from './battleFx';
-import { G, saveGame, healParty, giveItem, markSeen, spawn, spawnWild, addCreature, awardSeal } from '../state';
+import { G, saveGame, healParty, giveItem, markSeen, spawn, spawnWild, addCreature, awardSeal, RARE_ODDS } from '../state';
+import { afterCatch, breaks, streakPull, streakRareOdds, STREAK_CAP } from '../core/streak';
 import { weighted, randInt } from '../core/rng';
 import { DialogBox, pump, runMenu, label, setLabel, tablet, W, applyCamera, View, INK, AMBER, primary, viewH } from '../ui/ui';
 import { DV, OPP, DIR_ROW, crTex, CR_STARTER, type Dir } from '../world/sprites';
@@ -224,10 +225,21 @@ export class OverworldScene extends Phaser.Scene {
     else this.player.anims.msPerFrame = 1000 / (run ? 14 : 10);
     this.mv = { fx: this.px, fy: this.py, t: carry, dur: ride ? BIKE_MS : run ? RUN_MS : WALK_MS };
     this.px = nx; this.py = ny; G.s.x = nx; G.s.y = ny;
-    this.setCovers([[this.mv.fx, this.mv.fy], [nx, ny]]); this.rustle(nx, ny);
+    this.setCovers([[this.mv.fx, this.mv.fy], [nx, ny]]); this.rustle(nx, ny); this.tracks(this.mv.fx, this.mv.fy, d, run, ride);
     return true;
   }
   // ---------------- ground dressing, tall grass and shallows (rendering only) ----------------
+  /** 2.3: sprinting kicks up dust behind you, and sand, snow and mud keep your footprints (or the bike's tyre line) for a moment. */
+  private tracks(x: number, y: number, d: Dir, run: boolean, ride: boolean) {
+    const t = (this.layers[0] as Phaser.Tilemaps.TilemapLayer | undefined)?.getTileAt(x, y); if (!t || this.tallGids.has(t.index) || this.wetGids.has(t.index) || this.mapProps.indoor) return;
+    const TI = this.tileInfo(), fam = TI.family[TI.names[t.index - 1]] ?? '', cx = x * 16 + 8, cy = y * 16 + 13, [dx, dy] = DV[d], soft = fam === 'sand' || fam === 'snow' || fam === 'mud';
+    if (soft) { const col = fam === 'snow' ? 0x8fa6c4 : fam === 'mud' ? 0x3d2c1c : 0x8a6a3c, side = dx !== 0;
+      const marks = ride ? [this.add.rectangle(cx, cy, side ? 15 : 2, side ? 2 : 15, col, 0.5)] : [-1, 1].map(k => this.add.ellipse(cx + (side ? k * 3 : k * 2.5), cy + (side ? k * 1.5 : k * 2), side ? 4 : 2.6, side ? 2.6 : 4, col, 0.55));
+      for (const m of marks) { m.setDepth(1.5); this.tweens.add({ targets: m, alpha: 0, delay: 900, duration: 1400, onComplete: () => m.destroy() }); } }
+    if (run) { const col = fam === 'snow' ? 0xffffff : fam === 'grass' ? 0xd8e6b0 : fam === 'mud' || fam === 'peat' ? 0x7a6248 : fam === 'sand' ? 0xb8935a : 0xe6d2a8;
+      for (let k = 0; k < 3; k++) { const p = this.add.ellipse(cx - dx * 3 + (k - 1) * 3 * Math.abs(dy), cy - dy * 2 + (k - 1) * 1.5 * Math.abs(dx), 4, 3, col, 0.7).setDepth(10 + y + 0.4);
+        this.tweens.add({ targets: p, x: p.x - dx * (5 + k * 2) + (k - 1) * 2, y: p.y - dy * 4 - 4 - k, scaleX: 2, scaleY: 2, alpha: 0, delay: k * 30, duration: 380 + k * 40, ease: 'Quad.easeOut', onComplete: () => p.destroy() }); } }
+  }
   private covers: Phaser.GameObjects.Image[] = []; private wetGids = new Set<number>(); private tallGids = new Set<number>();
   /** Tile names, ground families and effect frames, written beside the tileset by `npm run art`. */
   /** Outdoor air: slow cloud shadows everywhere, and drifting bits that suit the island (snow, dust, spores, leaves, sea sparkle).
@@ -474,7 +486,8 @@ export class OverworldScene extends Phaser.Scene {
       if (st.starterChoice) await this.starterChoice();
       if (st.give) { giveItem(st.give, st.count ?? 1); Audio.sfxPlay('confirm'); await this.dlg.say(`${G.s.player.name} received ${st.count ?? 1} ${C.items[st.give].name}${(st.count ?? 1) > 1 ? 's' : ''}.`); }
       if (st.setFlag) G.s.flags[st.setFlag] = true;
-      if (st.heal) { G.s.lastCamp = { map: this.mapName, x: this.px, y: this.py }; Audio.duck(1500); Audio.sfxPlay('heal'); healParty(); this.cameras.main.flash(G.options.reducedFlashing ? 0 : 400, 255, 240, 200); await this.wait(1300); }
+      if (st.heal) { G.s.lastCamp = { map: this.mapName, x: this.px, y: this.py }; Audio.duck(1500); Audio.sfxPlay('heal'); healParty(); this.cameras.main.flash(G.options.reducedFlashing ? 0 : 400, 255, 240, 200); await this.wait(1300);
+        if (G.s.flags.gotStarter && !this.mapProps.safari) { await this.dlg.say('Your team is rested. Do you want to open your organism storage?'); const open = await runMenu(this, [{ label: 'No thanks', value: false }, { label: `Organism storage (${G.s.archive.length})`, value: true }], { x: 96, y: 72 + viewH(this) - 160, w: 140, depth: 370 }); this.dlg.hide(); if (open) await this.openMenu('archive'); } }
       if (st.shop) { this.dlg.hide(); await this.openMenu('shop', { stock: (st.shop as string[]).filter(id => C.items[id] && !C.items[id].storyOnly && (C.items[id].minSeals ?? 0) <= sealCount(G.s)) }); }
       if (st.buyBike) { const ok = await runMenu(this, [{ label: `Buy the bike ($${BIKE_PRICE})`, value: true, disabled: G.s.money < BIKE_PRICE }, { label: 'Not now', value: false }], { x: 110, y: 72 + viewH(this) - 160, w: 126, depth: 370 }); this.dlg.hide();
         if (ok) { G.s.money -= BIKE_PRICE; G.s.flags.bike = true; G.s.flags.riding = true; Audio.sfxPlay('caught'); await this.dlg.say(`${G.s.player.name} got the Trail Bike! Click BIKE or press B to hop on and off.`); await this.dlg.say('Fresh off the slip. She flies. Your friend Reza bought one an hour ago and tore off for the ferry.', 'Shipwright Sal'); }
@@ -615,7 +628,7 @@ export class OverworldScene extends Phaser.Scene {
     const pool = zone.entries.map(e => ({ ...e, weight: Math.pow(e.weight, 1 - 0.25 * tier) })); const e = weighted(G.rng, pool);
     const foe = spawnWild(e.species, Math.min(60, randInt(G.rng, e.minLevel, e.maxLevel) + tier));
     await this.dlg.say('A bite! You haul in the line!'); this.dlg.hide();
-    const r = await this.startBattle({ wild: true, foe: [foe], phase: this.mapProps.indoor ? undefined : this.phase, bg: zone.bg ?? 'battle-coast' }); if (r === 'lose') await this.blackout(); else this.busy = false;
+    const r = await this.startBattle({ wild: true, foe: [foe], phase: this.mapProps.indoor ? undefined : this.phase, bg: zone.bg ?? 'battle-coast' }); await this.countStreak(foe, r); if (r === 'lose') await this.blackout(); else this.busy = false;
   }
   // ---------------- 2.0 Safari Hunt in the Strata Reserve ----------------
   private safariHud?: Phaser.GameObjects.GameObject[];
@@ -656,8 +669,9 @@ export class OverworldScene extends Phaser.Scene {
     G.s.safari = undefined; this.dlg.hide(); this.cameras.main.fadeOut(300); await this.wait(320); this.dir = 'down'; this.loadMap('marrow-creek', 23, 12); this.setFacing('down'); this.cameras.main.fadeIn(300); this.busy = false;
   }
   private async wildEncounter(zoneId: string) {
-    const zone = C.zones[zoneId], night = !this.mapProps.indoor && this.phase === 'night'; const e = weighted(G.rng, (() => { const here = zoneId.startsWith(sightingTrail(TRIALS, sealCount(G.s), this.playSecs()).trail + '-'), k = (night ? NIGHT_LEGEND_BOOST : 1) * (here ? SIGHTING_BOOST : 1); return k === 1 ? zone.entries : zone.entries.map(n => (C.creatures[n.species]?.legendary ? { ...n, weight: n.weight * k } : n)); })()); const foe = spawnWild(e.species, randInt(G.rng, e.minLevel, e.maxLevel));
+    const zone = C.zones[zoneId], night = !this.mapProps.indoor && this.phase === 'night'; const e = weighted(G.rng, (() => { const here = zoneId.startsWith(sightingTrail(TRIALS, sealCount(G.s), this.playSecs()).trail + '-'), k = (night ? NIGHT_LEGEND_BOOST : 1) * (here ? SIGHTING_BOOST : 1); return k === 1 ? zone.entries : zone.entries.map(n => (C.creatures[n.species]?.legendary ? { ...n, weight: n.weight * k } : n)); })()); const chain = G.s.streak, again = chain && G.rng() < streakPull(chain.n) ? zone.entries.find(n => n.species === chain.species) : undefined, pick = again ?? e; const foe = spawnWild(pick.species, randInt(G.rng, pick.minLevel, pick.maxLevel));
     const r = await this.startBattle({ wild: true, foe: [foe], phase: this.mapProps.indoor ? undefined : this.phase, bg: zone.bg ?? (zoneId.includes('marsh') ? 'battle-marsh' : (this.mapProps.battleBg ? 'battle-' + this.mapProps.battleBg : 'battle-ferns')) });
+    await this.countStreak(foe, r);
     if (r === 'win') { // small finds keep wild battles worth having: a little funding every time, and now and then something left behind
       const funds = 6 + foe.level * 3; G.s.money += funds; let msg = `You logged the sighting: $${funds} of research funds.`;
       if (G.rng() < 0.28) { const tier = Math.min(3, Math.floor(foe.level / 14)), item = G.rng() < 0.5 ? ['amber-capsule', 'resin-capsule', 'copal-capsule', 'deep-amber-capsule'][tier] : ['fern-poultice', 'cycad-salve', 'horsetail-tonic', 'ginkgo-draught'][tier];
@@ -665,6 +679,13 @@ export class OverworldScene extends Phaser.Scene {
       this.busy = true; await this.dlg.say(msg); this.dlg.hide();
     }
     if (r === 'lose') await this.blackout(); else this.busy = false;
+  }
+  /** 2.3 catch streaks: netting the same organism again builds the chain; running from it or blacking out ends it. */
+  private async countStreak(foe: Creature, r: 'win' | 'lose' | 'run' | 'caught') {
+    const was = G.s.streak, name = C.creatures[foe.species].commonName;
+    if (r === 'caught') { const now = afterCatch(was, foe.species); G.s.streak = now;
+      if (now.n >= 2) { this.busy = true; Audio.sfxPlay('shimmer'); await this.dlg.say(`Catch streak: ${now.n} ${name} in a row! ${now.n >= STREAK_CAP ? 'The streak is at its best.' : now.n === 2 ? 'Keep netting them: they will turn up more often, at higher levels, and rare colours get likelier.' : `Rare colours are now 1 in ${Math.round(1 / streakRareOdds(RARE_ODDS, now.n))}.`}`); this.dlg.hide(); this.busy = false; } }
+    else if (breaks(was, foe.species, r)) { const n = was!.n; delete G.s.streak; if (n >= 2) this.toast(`Your catch streak of ${n} ended.`, 1800); }
   }
   private async trainerBattle(n: Npc, fromScript = false, trainerId?: string) {
     const tr = C.trainers[trainerId ?? n.props.trainer]; if (!tr) return;

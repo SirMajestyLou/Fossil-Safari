@@ -5,11 +5,12 @@ import { Audio } from '../audio/tracker';
 import { C } from '../core/content';
 import { G, saveGame, saveOptions, giveItem, listSlots, loadSlot, repair } from '../state';
 import { TRIALS, TRIAL_COUNT, sealCount, hasSeal, objective, ferryOpen, ferryLockText } from '../world/story';
-import { maxHp, nameOf, starName, sciName, livedText, stageIndex, calcStat, xpForLevel } from '../core/creature';
+import { maxHp, nameOf, starName, sciName, livedText, stageIndex, calcStat, xpForLevel, healFull } from '../core/creature';
 import { effectiveness } from '../core/typeChart';
 import { useItemOn } from '../core/items';
 import { exportSave, importSave } from '../core/save';
-import { downloadText, pickTextFile } from '../platform/storage';
+import { downloadText, pickTextFile, codeDialog } from '../platform/storage';
+import { encodeSaveCode, decodeSaveCode } from '../core/savecode';
 import { buildQuests, qFlag } from '../world/quests';
 import { makeDig, strike, clue, bonesLeft, digState, DIG } from '../core/dig';
 import { fit, tablet, label, setLabel, runMenu, DialogBox, pump, typeBadge, hpBar, W, H, INK, AMBER, fmtTime, applyCamera, chip, popIn, DEEP, backButton, primary, ActiveMenus } from '../ui/ui';
@@ -300,14 +301,20 @@ export class MenuScene extends Phaser.Scene {
   // ---------------- archive ----------------
   async archive() {
     for (;;) {
-      this.backdrop('Field Station Archive', `${G.s.archive.length} stored`);
-      this.keep(label(this, 8, 26, 'Creatures you catch while your party is full are kept here. Swap them in and out any time.', { light: true, size: 7.5, w: 224, lines: 2, h: 20 }));
-      const a = await runMenu(this, [{ label: 'Take out a creature', value: 'w', disabled: !G.s.archive.length || G.s.party.length >= 6 }, { label: 'Store a creature', value: 'd', disabled: G.s.party.length <= 1 }], { x: 2, y: 48, w: 236, depth: 200 });
+      this.backdrop('Organism Storage', `${G.s.archive.length} stored`);
+      this.keep(label(this, 8, 26, 'Organisms you catch while your team is full wait here, fully rested. Swap them in and out at any healing post.', { light: true, size: 7.5, w: 224, lines: 2, h: 20 }));
+      const full = G.s.party.length >= 6, none = !G.s.archive.length;
+      const a = await runMenu(this, [{ label: 'Take out an organism', value: 'w', disabled: none || full }, { label: 'Store an organism', value: 'd', disabled: G.s.party.length <= 1 }, { label: 'Swap one for one', value: 's', disabled: none }], { x: 2, y: 48, w: 236, depth: 200 });
       if (a == null) return;
-      const list = a === 'w' ? G.s.archive : G.s.party;
-      const i = await runMenu(this, list.map((c, i) => ({ label: nameOf(C, c), right: `Lv ${c.level}`, value: i })), { x: 2, y: 48, w: 236, maxRows: 8, depth: 210 });
+      const row = (c: typeof G.s.party[0], i: number) => ({ label: starName(C, c), right: `Lv ${c.level}`, value: i });
+      const from = a === 'd' ? G.s.party : G.s.archive;
+      this.backdrop('Organism Storage', a === 'd' ? 'Store which one?' : 'Take out which one?');
+      const i = await runMenu(this, from.map(row), { x: 2, y: 21, w: 236, maxRows: 8, depth: 210 });
       if (i == null) continue;
-      if (a === 'w') G.s.party.push(...G.s.archive.splice(i, 1)); else G.s.archive.push(...G.s.party.splice(i, 1));
+      if (a === 'w') G.s.party.push(...G.s.archive.splice(i, 1));
+      else if (a === 'd') { if (G.s.party.filter((c, k) => k !== i && c.hp > 0).length === 0) { await this.say('You need at least one organism that can still battle.'); continue; } const c = G.s.party.splice(i, 1)[0]; healFull(C, c); G.s.archive.push(c); }
+      else { this.backdrop('Organism Storage', 'Swap with whom?'); const j = await runMenu(this, G.s.party.map(row), { x: 2, y: 21, w: 236, maxRows: 8, depth: 210 }); if (j == null) continue;
+        const out = G.s.party[j]; healFull(C, out); G.s.party[j] = G.s.archive[i]; G.s.archive[i] = out; }
       Audio.sfxPlay('confirm');
     }
   }
@@ -379,11 +386,26 @@ export class MenuScene extends Phaser.Scene {
     for (;;) {
       const slots = await listSlots();
       this.backdrop('Save Game', `Playing in slot ${G.slot + 1}`);
-      const items = [...slots.map((s, i) => ({ label: `Save to ${this.slotLine(s, i)}`, right: i === G.slot ? 'current' : this.slotRight(s), value: 'slot' + i })), { label: 'Export save to a file', value: 'export' }, { label: 'Import save from a file', value: 'import' }];
-      this.keep(label(this, 8, 112, 'Saving to another slot makes a copy and switches you to that slot. Export downloads a file you can keep or move to another device.', { light: true, size: 7.5, w: 224, lines: 4, h: 40 }));
+      const items = [...slots.map((s, i) => ({ label: `Save to ${this.slotLine(s, i)}`, right: i === G.slot ? 'current' : this.slotRight(s), value: 'slot' + i })), { label: 'Move this save to another device', value: 'move' }];
+      this.keep(label(this, 8, 112, 'Saving to another slot makes a copy and switches you to that slot. To play on another phone or computer, use the save code.', { light: true, size: 7.5, w: 224, lines: 4, h: 40 }));
       const v = await runMenu(this, items, { x: 2, y: 21, w: 236, depth: 200 });
       if (v == null) return;
       if (v.startsWith('slot')) { const i = +v.slice(4); if (slots[i] && i !== G.slot && !(await this.ask(`Slot ${i + 1} has ${slots[i]!.player.name}'s game. Replace it with this one?`, 'Replace', 'Cancel'))) continue; G.slot = i; await saveGame(); Audio.sfxPlay('save'); await this.say(`Saved to slot ${i + 1}.`); }
+      if (v === 'move') await this.moveSave();
+      if (v === 'export') { downloadText(`fossil-safari-${G.s.player.name}.json`, exportSave(G.s)); await this.say('Save file exported. Check your downloads.'); }
+      if (v === 'import') { const t = await pickTextFile(); if (!t) continue; try { const s = repair(importSave(t)); G.save = s; await saveGame(); await this.say(`Imported ${s.player.name}'s save into slot ${G.slot + 1}. Use Load Game to play it.`); } catch (e: any) { await this.say('That file could not be read: ' + e.message); } }
+    }
+  }
+  /** 2.3: carry the save to another device, by code (copy and paste) or by file. */
+  async moveSave() {
+    for (;;) {
+      this.backdrop('Move Your Save', `Slot ${G.slot + 1}`);
+      this.keep(label(this, 8, 96, 'A save code is your whole game as text. Copy it here, send it to yourself, and enter it on the other device from the title screen or this page.', { light: true, size: 7.5, w: 224, lines: 5, h: 50 }));
+      const v = await runMenu(this, [{ label: 'Copy my save code', value: 'copy' }, { label: 'Enter a save code', value: 'enter' }, { label: 'Export save to a file', value: 'export' }, { label: 'Import save from a file', value: 'import' }], { x: 2, y: 21, w: 236, depth: 200 });
+      if (v == null) return;
+      if (v === 'copy') { await saveGame(); const code = await encodeSaveCode(G.s); await codeDialog({ title: 'Your save code', note: 'Copy this code and send it to yourself. On the other device choose Enter Save Code on the title screen and paste it.', value: code }); }
+      if (v === 'enter') { const t = await codeDialog({ title: 'Enter a save code', note: `Paste a code copied from another device. It will replace the game in slot ${G.slot + 1}.` }); if (!t) continue;
+        try { const s = repair(await decodeSaveCode(t)); G.save = s; await saveGame(); Audio.sfxPlay('save'); await this.say(`${s.player.name}'s game is now in slot ${G.slot + 1}. Use Load Game to play it.`); } catch (e: any) { await this.say(e.message); } }
       if (v === 'export') { downloadText(`fossil-safari-${G.s.player.name}.json`, exportSave(G.s)); await this.say('Save file exported. Check your downloads.'); }
       if (v === 'import') { const t = await pickTextFile(); if (!t) continue; try { const s = repair(importSave(t)); G.save = s; await saveGame(); await this.say(`Imported ${s.player.name}'s save into slot ${G.slot + 1}. Use Load Game to play it.`); } catch (e: any) { await this.say('That file could not be read: ' + e.message); } }
     }

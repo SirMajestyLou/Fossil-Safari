@@ -13,6 +13,8 @@ export interface SaveData {
   starter?: string; rivalStarter?: string;
   /** A Safari Hunt in progress (2.0): steps and Reserve Nets left, and how many organisms were netted. */
   safari?: { steps: number; nets: number; caught: number };
+  /** Catch streak (2.3): the organism being chained and how many have been netted in a row. */
+  streak?: { species: string; n: number };
   /** Strata Seals held: trial numbers 1 to 12, in the order they were earned. */
   seals: number[];
 }

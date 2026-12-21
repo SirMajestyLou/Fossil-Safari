@@ -5,6 +5,7 @@ import { createCreature, healFull } from './core/creature';
 import { makeRng } from './core/rng';
 import type { Creature } from './core/types';
 import { getStorage } from './platform/storage';
+import { streakLevels, streakRareOdds } from './core/streak';
 import { ALL_MAPS, TRIAL_COUNT } from './world/story';
 
 export interface Options { textSpeed: 'slow' | 'normal' | 'fast'; music: number; sfx: number; leftHanded: boolean; portrait: boolean; reducedFlashing: boolean; colorBlindIcons: boolean; showTouch: 'auto' | 'on' | 'off'; textScale: number; /** how sharp opponents are: see BattleScene */ difficulty: 'story' | 'normal' | 'hard' }
@@ -53,6 +54,8 @@ export function repair(s: SaveData): SaveData {
 }
 /** Award a Strata Seal. Returns false if it was already held. */
 export function awardSeal(n: number) { const s = G.s; s.seals ??= []; s.flags['seal:' + n] = true; if (s.seals.includes(n)) return false; s.seals.push(n); return true; }
+/** Write a save that came from a code or a file into a slot. */
+export async function importToSlot(slot: number, s: SaveData) { await writeSlot(await storage(), slot, repair(s)); }
 export async function listSlots() { const st = await storage(); const out: (SaveData | null)[] = []; for (let i = 0; i < SLOT_COUNT; i++) { try { out.push(await readSlot(st, i)); } catch { out.push(null); } } return out; }
 
 export function addCreature(c: Creature): 'party' | 'archive' { healFull(C, c); /* 1.6: a newly caught organism joins fully healed */ markCaught(c.species); if (G.s.party.length < 6) { G.s.party.push(c); return 'party'; } G.s.archive.push(c); return 'archive'; }
@@ -64,5 +67,5 @@ export function spawn(species: string, level: number, map = G.save?.map ?? 'unkn
 /** Odds that a wild organism is a rare colour variant. */
 export const RARE_ODDS = 1 / 200;
 /** A wild organism: now and then a rare colour variant. */
-export function spawnWild(species: string, level: number) { const c = spawn(species, level); if (G.rng() < ((globalThis as { __fossilRare?: number }).__fossilRare ?? RARE_ODDS)) c.rare = true; return c; }
+export function spawnWild(species: string, level: number, odds = RARE_ODDS) { const st = G.s.streak, chained = !!st && st.species === species; const c = spawn(species, Math.min(60, level + (chained ? streakLevels(st!.n) : 0))); if (G.rng() < ((globalThis as { __fossilRare?: number }).__fossilRare ?? Math.max(odds, chained ? streakRareOdds(odds, st!.n) : odds))) c.rare = true; return c; }
 export const textDelay = () => ({ slow: 45, normal: 22, fast: 6 })[G.options.textSpeed];

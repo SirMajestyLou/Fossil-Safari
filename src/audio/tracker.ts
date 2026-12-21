@@ -39,6 +39,8 @@ class Tracker {
   jingle(id: string): number { return this.engine.jingle(id); }
   stop() { this.engine.stop(); }
   sfxPlay(name: string) { this.engine.sfx(name); }
+  /** An organism's call; `drop` for the low version played when it faints. */
+  cry(c: { seed: number; kg: number; kind: 'roar' | 'chirp' | 'song' | 'buzz' | 'rustle' }, drop = false) { this.engine.cry(c.seed, c.kg, c.kind, drop); }
   get songId() { return this.engine.id; }
   stats() { return this.engine.stats(); }
 }

@@ -16,6 +16,7 @@ import type { BattleRequest } from './OverworldScene';
 import { ensureFx, castFx, impactFx } from './battleFx';
 import { lookOf, moveFx, chargeFx } from './moveFx';
 import { moveBlurb } from '../core/moveText';
+import { cryOf } from '../core/cry';
 import { effectiveness } from '../core/typeChart';
 import { BG_VARIANTS } from './BootScene';
 
@@ -51,7 +52,7 @@ export class BattleScene extends Phaser.Scene {
     this.add.ellipse(176, 64, 74, 14, 0x000000, 0.22).setDepth(4); this.add.ellipse(62, 110, 86, 15, 0x000000, 0.22).setDepth(4);
     this.foeSpr = this.add.image(176, 66, ...crTexOf(this, this.b.f)).setOrigin(0.5, 1).setDepth(5).setFlipX(true).setScale(CR_BASE.front * (this.b.f.alpha ? 1.22 : 1));
     this.plSpr = this.add.image(62, 112, '__DEFAULT').setOrigin(0.5, 1).setDepth(6).setVisible(false);
-    this.foeSpr.x = 262; this.tweens.add({ targets: this.foeSpr, x: 176, duration: 420, delay: 380, ease: 'Cubic.easeOut', onComplete: () => { this.breathe(this.foeSpr); if (this.b.f.rare) { rareSparkle(this, 176, 40); Audio.sfxPlay('confirm'); } } }); // the foe strides in as the strata part
+    this.foeSpr.x = 262; this.tweens.add({ targets: this.foeSpr, x: 176, duration: 420, delay: 380, ease: 'Cubic.easeOut', onComplete: () => { this.breathe(this.foeSpr); if (this.req.wild && !this.dbl) this.cry('foe'); if (this.b.f.rare) { rareSparkle(this, 176, 40); Audio.sfxPlay('confirm'); } } }); // the foe strides in as the strata part
     this.dlg = new DialogBox(this, 300); pump(this, this.dlg); this.events.on(Phaser.Scenes.Events.POST_UPDATE, this.snap, this); this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => { this.events.off(Phaser.Scenes.Events.POST_UPDATE, this.snap, this); this.bobs.clear(); });
     this.foePanel = this.add.container(0, 0).setDepth(100); this.plPanel = this.add.container(0, 0).setDepth(100).setVisible(false);
     this.drawPanel('foe'); this.strataWipe().then(() => this.run());
@@ -180,6 +181,33 @@ export class BattleScene extends Phaser.Scene {
   /** Hold B (or the right mouse button) to fast-forward the fight (1.6). Menus keep their normal speed. */
   override update() { const fast = (Input.isHeld('back') && ActiveMenus.size === 0 ? 3 : 1) * ((window as any).__fossilSlow ?? 1); if (this.tweens.timeScale !== fast) { this.tweens.timeScale = fast; this.time.timeScale = fast; } }
   private wait(ms: number) { return new Promise<void>(r => this.time.delayedCall(ms, () => r())); }
+  /** 2.3: the call of the organism standing on that side (low and slow when it faints). */
+  private cry(side: Side, drop = false) { const c = this.cre(side), def = c && C.creatures[c.species]; if (def) Audio.cry(cryOf(def), drop); }
+  /** 2.3: growing into the next life stage, shown in full. The field darkens, the organism turns to light and flickers between its old
+   *  and new shape faster and faster while sparks gather, then it bursts out in its new form. Everything stays inside the battle picture. */
+  private async evolve(spr: Phaser.GameObjects.Image, cr: { species: string }, k: number) {
+    this.still(spr); this.tweens.killTweensOf(spr); spr.setAlpha(1).setAngle(0).setVisible(true);
+    const quiet = G.options.reducedFlashing, ms = (n: number) => n;
+    const oldTex: [string, string | number] = [spr.texture.key, spr.frame.name], newTex = crTexOf(this, cr as never), d = spr.depth;
+    const cx = spr.x, cy = spr.y - spr.displayHeight * 0.5, made: Phaser.GameObjects.GameObject[] = [];
+    const veil = this.add.rectangle(120, 80, 240, 160, 0x06040a, 1).setAlpha(0).setDepth(d - 0.05); made.push(veil); this.tweens.add({ targets: veil, alpha: 0.62, duration: ms(350) });
+    const glow = this.add.ellipse(cx, cy, 30, 30, 0xfff0b8, 1).setAlpha(0).setDepth(d - 0.02); made.push(glow); this.tweens.add({ targets: glow, alpha: 0.45, scaleX: 2.4, scaleY: 2.4, duration: ms(900), ease: 'Sine.easeInOut', yoyo: true, repeat: -1 });
+    Audio.sfxPlay('shimmer'); await this.wait(ms(380)); spr.setTint(0xfff6d8).setTintMode(Phaser.TintModes.FILL);
+    // sparks drift in from all round while the shape flickers
+    const sparks = this.time.addEvent({ delay: ms(70), loop: true, callback: () => { const a = Math.random() * Math.PI * 2, r = 46 + Math.random() * 18, s = this.add.rectangle(cx + Math.cos(a) * r, cy + Math.sin(a) * r * 0.7, 2, 2, [0xfff6d8, 0xffd23a, 0x9ee8ff][Math.floor(Math.random() * 3)]).setDepth(d + 0.2).setAngle(45); this.tweens.add({ targets: s, x: cx, y: cy, alpha: { from: 1, to: 0.2 }, duration: ms(420), ease: 'Quad.easeIn', onComplete: () => s.destroy() }); } });
+    let gap = 360; const flick = quiet ? 4 : 13;
+    for (let i = 0; i < flick; i++) { const toNew = i % 2 === 0; spr.setTexture((toNew ? newTex : oldTex)[0], (toNew ? newTex : oldTex)[1]).setTint(0xfff6d8).setTintMode(Phaser.TintModes.FILL).setScale(k * (toNew ? 1 : 0.92));
+      this.tweens.add({ targets: spr, scaleX: spr.scaleX * 1.06, scaleY: spr.scaleY * 1.06, duration: ms(gap * 0.5), yoyo: true }); if (i % 3 === 0) Audio.sfxPlay('select'); await this.wait(ms(gap)); if (!quiet) gap = Math.max(70, gap * 0.82); }
+    sparks.remove(); this.tweens.killTweensOf(spr); this.tweens.killTweensOf(glow);
+    // the burst: a ring, rays and a shower of light, then the new form in full colour
+    spr.setTexture(...newTex).setTint(0xffffff).setTintMode(Phaser.TintModes.FILL).setScale(k * 0.7); Audio.sfxPlay('caught');
+    if (!quiet) { const fl = this.add.rectangle(120, 80, 240, 160, 0xfff6d8, 0.85).setDepth(d + 0.4); this.tweens.add({ targets: fl, alpha: 0, duration: ms(420), onComplete: () => fl.destroy() }); }
+    for (const [w, t, dl] of [[1.6, 520, 0], [1, 640, 110]] as const) { const ring = this.add.ellipse(cx, cy, 16, 16).setStrokeStyle(w, 0xffd23a, 0.95).setDepth(d + 0.3); this.tweens.add({ targets: ring, scaleX: 8, scaleY: 6, alpha: 0, delay: ms(dl), duration: ms(t), ease: 'Quad.easeOut', onComplete: () => ring.destroy() }); }
+    for (let i = 0; i < 12; i++) { const a = Math.PI * 2 * i / 12, ray = this.add.rectangle(cx, cy, 14, 1.4, i % 2 ? 0xfff6d8 : 0xffd23a).setDepth(d + 0.3).setRotation(a); this.tweens.add({ targets: ray, x: cx + Math.cos(a) * 52, y: cy + Math.sin(a) * 38, scaleX: 0.2, alpha: 0, duration: ms(520), ease: 'Quad.easeOut', onComplete: () => ray.destroy() }); }
+    for (let i = 0; i < 16; i++) { const s = this.add.rectangle(cx + (Math.random() - 0.5) * 50, cy - 20 - Math.random() * 20, 2, 2, i % 2 ? 0xffd23a : 0xffffff).setDepth(d + 0.3).setAngle(45); this.tweens.add({ targets: s, y: s.y + 46 + Math.random() * 20, alpha: 0, delay: ms(120 + i * 35), duration: ms(700), onComplete: () => s.destroy() }); }
+    await this.tw({ targets: spr, scaleX: k, scaleY: k, duration: ms(460), ease: 'Back.easeOut' }); spr.clearTint().setTintMode(Phaser.TintModes.MULTIPLY); this.drawPanel('player'); this.cry('player');
+    this.tweens.add({ targets: [veil, glow], alpha: 0, duration: ms(400), onComplete: () => made.forEach(o => o.destroy()) }); await this.wait(ms(450)); this.breathe(spr);
+  }
   /** Send-out: a bundled net is tossed onto the field, bursts open in a flash with flying rope ends and dust, and the organism springs out of it and lands. */
   private async release(spr: Phaser.GameObjects.Image, x: number, y: number, fromX: number, scale: number) {
     this.still(spr); this.tweens.killTweensOf(spr); spr.setVisible(true).setAlpha(0).setAngle(0).setPosition(x, y).setScale(scale * 0.05);
@@ -203,20 +231,20 @@ export class BattleScene extends Phaser.Scene {
       if (this.dbl) { const x = e as { side?: Side; slot?: number; at?: number };
         if (x.side && x.slot !== undefined) this.point(x.side, x.slot); else if (e.t === 'xp' && e.slot !== undefined) this.point('player', e.slot);
         if (x.side && x.at !== undefined) this.point(x.side === 'foe' ? 'player' : 'foe', x.at);
-        if (e.t === 'send') { const spr = e.side === 'foe' ? this.foeSpr : this.plSpr, [px, py] = BattleScene.SPOT[e.side][this.cur[e.side]]; spr.setTexture(...crTexOf(this, this.cre(e.side))).setFlipX(e.side === 'foe'); this.drawPanel(e.side); await this.release(spr, px, py, e.side === 'foe' ? 250 : -10, this.scaleOf(e.side)); continue; }
+        if (e.t === 'send') { const spr = e.side === 'foe' ? this.foeSpr : this.plSpr, [px, py] = BattleScene.SPOT[e.side][this.cur[e.side]]; spr.setTexture(...crTexOf(this, this.cre(e.side))).setFlipX(e.side === 'foe'); this.drawPanel(e.side); await this.release(spr, px, py, e.side === 'foe' ? 250 : -10, this.scaleOf(e.side)); this.cry(e.side); continue; }
         if (e.t === 'needSwitch') continue; // filled before the next turn
-        if (e.t === 'growth') { const cr = this.cre('player'), k = this.scaleOf('player'); this.still(this.plSpr); this.plSpr.setTexture(...crTexOf(this, cr)).setScale(k * 0.6); this.drawPanel('player'); this.tweens.add({ targets: this.plSpr, scaleX: k, scaleY: k, duration: 420, ease: 'Back.easeOut', onComplete: () => this.breathe(this.plSpr) }); continue; }
+        if (e.t === 'growth') { await this.evolve(this.plSpr, this.cre('player'), this.scaleOf('player')); continue; }
         if (e.t === 'xp') { const cr = this.cre('player'); this.drawHp('player', cr.hp, maxHp(C, cr)); continue; }
         if (e.t === 'anim' && !(e.side === 'foe' ? this.foeSpr : this.plSpr).visible) continue; }
       switch (e.t) {
         case 'msg': if (e.text) await this.say(e.text); break;
-        case 'send': if (e.side === 'player') await this.sendPlayer(); else { this.foeSpr.setTexture(...crTexOf(this, this.b.f)); this.drawPanel('foe'); await this.release(this.foeSpr, 176, 66, 250, CR_BASE.front); } break;
+        case 'send': if (e.side === 'player') await this.sendPlayer(); else { this.foeSpr.setTexture(...crTexOf(this, this.b.f)); this.drawPanel('foe'); await this.release(this.foeSpr, 176, 66, 250, CR_BASE.front); } this.cry(e.side); break;
         case 'hp': await this.tweenHp(e.side, e.hp, e.max); break;
         case 'status': this.drawPanel(e.side); break;
         case 'anim': await this.anim(e.side, e.kind, e); break;
         case 'capsule': await this.capsuleAnim(e.wobbles, e.caught); break;
         case 'level': Audio.sfxPlay('levelup'); this.drawPanel('player'); break;
-        case 'growth': { const cr = this.b.p; this.still(this.plSpr); this.plSpr.setTexture(...crTexOf(this, cr)).setScale(CR_BASE.back * 0.6); this.drawPanel('player'); this.tweens.add({ targets: this.plSpr, scaleX: CR_BASE.back, scaleY: CR_BASE.back, duration: 420, ease: 'Back.easeOut', onComplete: () => this.breathe(this.plSpr) }); } this.cameras.main.flash(G.options.reducedFlashing ? 0 : 300, 255, 230, 160); break;
+        case 'growth': await this.evolve(this.plSpr, this.b.p, CR_BASE.back); break;
         case 'xp': this.drawHp('player', this.b.p.hp, maxHp(C, this.b.p)); break;
         case 'needSwitch': { await this.say('Choose your next creature.'); const i = await this.choosePartner(false); this.plSpr.setVisible(false); await this.play(this.b.sendNext(i!)); break; }
         case 'end': break;
@@ -272,7 +300,7 @@ export class BattleScene extends Phaser.Scene {
       await this.tw({ targets: spr, x: x0, scaleX: sx0, scaleY: sy0, duration: 90, ease: 'Sine.easeOut' }); spr.setAlpha(1);
     }
     if (kind === 'faint') { // slump, then sink out of sight
-      Audio.sfxPlay('faint');
+      Audio.sfxPlay('faint'); this.cry(side, true);
       await this.tw({ targets: spr, scaleY: sy0 * 0.86, scaleX: sx0 * 1.05, duration: 160, ease: 'Sine.easeIn' });
       await this.tw({ targets: spr, y: y0 + 26, scaleY: sy0 * 0.55, alpha: 0, duration: 380, ease: 'Cubic.easeIn' });
     }

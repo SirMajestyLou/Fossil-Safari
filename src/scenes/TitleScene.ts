@@ -1,7 +1,9 @@
 import Phaser from 'phaser';
 import { Input } from '../input';
 import { Audio } from '../audio/tracker';
-import { listSlots, loadSlot } from '../state';
+import { listSlots, loadSlot, importToSlot } from '../state';
+import { codeDialog } from '../platform/storage';
+import { decodeSaveCode } from '../core/savecode';
 import { label, runMenu, fmtTime, W, pump, DialogBox, applyCamera, FONT } from '../ui/ui';
 
 export class TitleScene extends Phaser.Scene {
@@ -30,22 +32,27 @@ export class TitleScene extends Phaser.Scene {
     for (;;) {
       const slots = await listSlots();
       const latest = slots.map((s, i) => ({ s, i })).filter(x => x.s).sort((a, b) => (b.s!.savedAt > a.s!.savedAt ? 1 : -1))[0];
-      const items = [...(latest ? [{ label: 'Continue', right: latest.s!.player.name, value: 'continue' }] : []), { label: 'New Game', value: 'new' }, { label: 'Load Game', value: 'load', disabled: !latest }, { label: 'Options', value: 'options' }];
+      const items = [...(latest ? [{ label: 'Continue', right: latest.s!.player.name, value: 'continue' }] : []), { label: 'New Game', value: 'new' }, { label: 'Load Game', value: 'load', disabled: !latest }, { label: 'Enter Save Code', value: 'code' }, { label: 'Options', value: 'options' }];
       const v = await runMenu(this, items, { x: 64, y: 86, w: 112, cancel: false, rowH: 13 });
       if (v === 'continue' && latest) { await loadSlot(latest.i); return this.go(); }
       if (v === 'load') { const slot = await this.pickSlot(slots, false); if (slot != null && (await loadSlot(slot))) return this.go(); }
       if (v === 'new') { const slot = await this.pickSlot(slots, true); if (slot != null) { this.cameras.main.fadeOut(250); this.time.delayedCall(260, () => this.scene.start('NewGame', { slot })); return; } }
+      if (v === 'code') { const slot = await this.pickSlot(slots, true, 'Pick a slot for the save'); if (slot == null) continue;
+        const t = await codeDialog({ title: 'Enter a save code', note: `Paste a code copied from another device (Menu, Save Game, Move this save). It goes into slot ${slot + 1}.` }); if (!t) continue;
+        const d = new DialogBox(this); const off = pump(this, d);
+        try { const s = await decodeSaveCode(t); await importToSlot(slot, s); off(); d.destroy(); if (await loadSlot(slot)) return this.go(); }
+        catch (e: any) { await d.say(e.message); off(); d.destroy(); } }
       if (v === 'options') { await new Promise<void>(res => { this.scene.launch('Menu', { page: 'options', from: 'Title', onClose: res }); this.scene.pause(); }); }
     }
   }
-  private async pickSlot(slots: Awaited<ReturnType<typeof listSlots>>, forNew: boolean): Promise<number | null> {
+  private async pickSlot(slots: Awaited<ReturnType<typeof listSlots>>, forNew: boolean, title?: string): Promise<number | null> {
     const items = slots.map((s, i) => ({ label: s ? `Slot ${i + 1}: ${s.player.name}` : `Slot ${i + 1}: empty`, right: s ? `${s.journal.caught.length} caught, ${fmtTime(s.playSeconds)}` : '', value: i, disabled: !forNew && !s }));
-    this.sub.setVisible(false); const head = label(this, W / 2, 74, forNew ? 'Pick a slot for your new game' : 'Pick a save to load', { light: true, align: 'center', shadow: true, depth: 250 });
+    this.sub.setVisible(false); const head = label(this, W / 2, 74, title ?? (forNew ? 'Pick a slot for your new game' : 'Pick a save to load'), { light: true, align: 'center', shadow: true, depth: 250 });
     const slot = await runMenu<number | null>(this, [...items, { label: 'Back', right: '', value: null, disabled: false }], { x: 14, y: 84, w: 212, rowH: 13 });
     head.destroy();
     if (slot == null) { this.sub.setVisible(true); return null; }
     if (forNew && slots[slot]) {
-      const d = new DialogBox(this); const off = pump(this, d); await d.say(`Slot ${slot + 1} already has ${slots[slot]!.player.name}'s game. Start over in this slot? The old save will be replaced.`, undefined, true);
+      const d = new DialogBox(this); const off = pump(this, d); await d.say(`Slot ${slot + 1} already has ${slots[slot]!.player.name}'s game. ${title ? 'Put the new save' : 'Start over'} in this slot? The old save will be replaced.`, undefined, true);
       const ok = await runMenu(this, [{ label: 'No, keep it', value: false }, { label: 'Yes, replace', value: true }], { x: 140, y: 66, w: 96, depth: 320 }); off(); d.destroy(); this.sub.setVisible(true); return ok ? slot : null;
     }
     this.sub.setVisible(true); return slot;

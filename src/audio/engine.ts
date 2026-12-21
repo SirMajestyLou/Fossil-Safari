@@ -4,6 +4,7 @@
 //
 // Signal path:  song bus (one per song: drive, side-chain "pump", low-pass "tone", echo, fade) -> glue compressor -> duck -> music volume
 //               sound effects -> sfx volume ;  both -> limiter -> soft clip -> speakers.  A shared reverb feeds the music.
+import { cryPitch, type CryKind } from '../core/cry';
 import { songFor, type SongSpec, type Timbre, type KeysTimbre } from './songs';
 import { compose, rngFrom, type Bar, type Ev } from './compose';
 
@@ -312,6 +313,24 @@ export class Engine {
   }
 
   // ------------------------------------------------------------------------------------------ sound effects
+  /** An organism's call (2.3). `kg` sets the pitch (big is low), `kind` the voice and `seed` the shape; `drop` lowers and slows it for a faint. Soft and short on purpose. */
+  cry(seed: number, kg: number, kind: CryKind, drop = false) {
+    if (!this.ctx) return; const b = this.sfxBus, t = this.ctx.currentTime + 0.012, vol = 0.2 * (drop ? 0.8 : 1);
+    const r = (n: number) => { const x = Math.sin(seed * 12.9898 + n * 78.233) * 43758.5453; return x - Math.floor(x); };
+    const base = cryPitch(kg) * (0.9 + r(1) * 0.2) * (drop ? 0.8 : 1), long = kind === 'roar' || kind === 'song' || kind === 'rustle';
+    const syl = 1 + Math.floor(r(2) * (long ? 2 : 3)), len = (long ? 0.3 : 0.11) * (0.8 + r(3) * 0.5) * (drop ? 1.3 : 1);
+    for (let i = 0; i < syl; i++) {
+      const at = t + i * (len + 0.05), up = !drop && r(4 + i) > 0.5, f0 = base * (up ? 0.85 : 1.15), f1 = base * (up ? 1.2 : 0.7), end = at + len + 0.35;
+      const v = new V(this, b), g = v.gain(); g.connect(b.in); g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(vol, at + 0.02); g.gain.setTargetAtTime(0, at + len * 0.6, len * 0.2);
+      const sweep = (o: OscillatorNode, m = 1) => { o.frequency.setValueAtTime(f0 * m, at); o.frequency.exponentialRampToValueAtTime(f1 * m, at + len); };
+      if (kind === 'roar') { const lp = v.filt('lowpass', Math.min(2400, base * 3.2), 0.9), am = v.gain(0.5), lfo = v.gain(0.17); lp.connect(am); am.connect(g); lfo.connect(am.gain); v.osc('sine', 24 + r(9) * 14, at, end, lfo, 0, false); sweep(v.osc('sawtooth', f0, at, end, lp, 0, false)); sweep(v.osc('sawtooth', f0, at, end, lp, 9, false), 0.5); const bp = v.filt('bandpass', Math.min(3000, base * 5), 1), ng = v.gain(0.1); bp.connect(ng); ng.connect(g); v.noise(at, end, bp); }
+      else if (kind === 'chirp') { sweep(v.osc('sine', f0, at, end, g, 0, false)); const h = v.gain(0.16); h.connect(g); sweep(v.osc('triangle', f0, at, end, h, 0, false), 2); }
+      else if (kind === 'song') { const o = v.osc('sine', f0, at, end, g, 0, false); sweep(o); const lg = v.gain(7); lg.connect(o.detune); v.osc('sine', 5.5, at, end, lg, 0, false); const w = v.gain(0.35); g.connect(w); w.connect(b.dly); }
+      else if (kind === 'buzz') { const bp = v.filt('bandpass', base * 2, 2.5), am = v.gain(0.5), lfo = v.gain(0.5); bp.connect(am); am.connect(g); lfo.connect(am.gain); v.osc('sine', 55 + r(9) * 40, at, end, lfo, 0, false); sweep(v.osc('square', f0, at, end, bp, 0, false)); }
+      else { const bp = v.filt('bandpass', 700 + r(9) * 900, 1.4), ng = v.gain(0.55); bp.connect(ng); ng.connect(g); bp.frequency.setValueAtTime(bp.frequency.value, at); bp.frequency.exponentialRampToValueAtTime(bp.frequency.value * (up ? 1.8 : 0.55), at + len); v.noise(at, end, bp); const lo = v.gain(0.5); lo.connect(g); sweep(v.osc('sine', f0, at, end, lo, 0, false), 0.5); }
+      v.go();
+    }
+  }
   /** Names used by the game: select confirm back bump hit super weak faint throw wobble caught levelup heal door encounter status statup statdown rustle splash save seal gate ferry. */
   sfx(name: string) {
     if (!this.ctx) return; const b = this.sfxBus, t = this.ctx.currentTime + 0.012;
@@ -359,8 +378,8 @@ export class Engine {
 }
 
 /** Render a song (or a sound effect over silence) to a buffer without playing it. Used by the loudness checks. */
-export async function renderOffline(id: string, seconds: number, o: { sfx?: string; salt?: number; music?: number; sfxVol?: number; solo?: string[]; raw?: boolean } = {}): Promise<AudioBuffer> {
+export async function renderOffline(id: string, seconds: number, o: { sfx?: string; cry?: [number, number, CryKind, boolean?]; salt?: number; music?: number; sfxVol?: number; solo?: string[]; raw?: boolean } = {}): Promise<AudioBuffer> {
   const sr = 44100, ctx = new OfflineAudioContext(2, Math.floor(sr * seconds), sr), e = new Engine(); e.salt = o.salt ?? 1; e.solo = o.solo ?? null; e.raw = !!o.raw; e.attach(ctx); e.setVolume(o.music ?? 1, o.sfxVol ?? 1); e.look = seconds + 1;
-  if (id) e.play(id); if (o.sfx) e.sfx(o.sfx);
+  if (id) e.play(id); if (o.sfx) e.sfx(o.sfx); if (o.cry) e.cry(...o.cry);
   return ctx.startRendering();
 }

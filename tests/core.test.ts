@@ -603,3 +603,41 @@ describe('2.2: moves that hit both foes', () => {
     const ratio = (one / n1) / (solo / ns); expect(ratio).toBeGreaterThan(0.93); expect(ratio).toBeLessThan(1.07);
   });
 });
+
+import { afterCatch, breaks, streakRareOdds, streakPull, streakLevels, STREAK_BEST_RARE } from '../src/core/streak';
+import { encodeSaveCode, decodeSaveCode } from '../src/core/savecode';
+import { massKg, cryOf, cryPitch } from '../src/core/cry';
+describe('2.3: catch streaks, save codes and organism calls', () => {
+  it('a streak grows with the same organism, restarts with another, and ends when you run from it or black out', () => {
+    let s = afterCatch(undefined, 'dolphin'); expect(s).toEqual({ species: 'dolphin', n: 1 });
+    s = afterCatch(s, 'dolphin'); s = afterCatch(s, 'dolphin'); expect(s.n).toBe(3);
+    expect(afterCatch(s, 'orca')).toEqual({ species: 'orca', n: 1 });
+    expect(breaks(s, 'dolphin', 'run')).toBe(true); expect(breaks(s, 'orca', 'run')).toBe(false); expect(breaks(s, 'orca', 'lose')).toBe(true);
+    expect(breaks(s, 'dolphin', 'win')).toBe(false); expect(breaks(s, 'dolphin', 'caught')).toBe(false); expect(breaks(undefined, 'dolphin', 'run')).toBe(false);
+  });
+  it('streak rewards only ever get better, and stop at their caps', () => {
+    const base = 1 / 200; expect(streakRareOdds(base, 0)).toBe(base); expect(streakRareOdds(base, 1)).toBe(base);
+    let last = base, lastPull = 0, lastLv = 0;
+    for (let n = 2; n <= 200; n++) { const o = streakRareOdds(base, n), p = streakPull(n), l = streakLevels(n); expect(o).toBeGreaterThanOrEqual(last); expect(o).toBeLessThanOrEqual(STREAK_BEST_RARE); expect(p).toBeGreaterThanOrEqual(lastPull); expect(p).toBeLessThanOrEqual(0.5); expect(l).toBeGreaterThanOrEqual(lastLv); expect(l).toBeLessThanOrEqual(3); last = o; lastPull = p; lastLv = l; }
+    expect(streakRareOdds(base, 200)).toBe(STREAK_BEST_RARE); expect(streakRareOdds(1 / 40, 30)).toBe(STREAK_BEST_RARE); expect(streakRareOdds(1 / 10, 30)).toBe(1 / 10);
+  });
+  it('a save code carries the whole save and refuses damaged or foreign text', async () => {
+    const rng = makeRng(77), party = ['dolphin', 'tyrannosaurus', 'chameleon'].map((id, i) => createCreature(C, id, 10 + i * 20, rng)); party[2].rare = true; party[1].held = 'shell-plate';
+    const save = { version: 3, savedAt: '2026-12-21T00:00:00.000Z', playSeconds: 4321, player: { name: 'Zoë ★', look: 2 }, map: 'marrow-creek', x: 14, y: 12, dir: 'down' as const, party, archive: Array.from({ length: 40 }, (_, i) => createCreature(C, C.creatureList[i * 3].id, 5 + i, rng)), bag: { 'amber-capsule': 12 }, money: 98765,
+      flags: Object.fromEntries(Array.from({ length: 300 }, (_, i) => ['flag:' + i, true])), journal: { seen: C.creatureList.map(c => c.id), caught: ['dolphin'] }, lastCamp: { map: 'ranger-camp', x: 5, y: 7 }, seals: [1, 2, 3], streak: { species: 'dolphin', n: 4 } };
+    const code = await encodeSaveCode(save as never); expect(code).toMatch(/^FS[01]\.[0-9a-z]+\.[A-Za-z0-9_-]+$/);
+    const back = await decodeSaveCode(code); expect(back).toEqual(save);
+    expect(await decodeSaveCode('  ' + code.slice(0, 50) + '\n' + code.slice(50) + ' \n')).toEqual(save); // line breaks and spaces from a message app are fine
+    await expect(decodeSaveCode(code.slice(0, code.length - 12))).rejects.toThrow(/Copy the whole code again/);
+    const i = code.length - 20, flipped = code.slice(0, i) + (code[i] === 'A' ? 'B' : 'A') + code.slice(i + 1); await expect(decodeSaveCode(flipped)).rejects.toThrow(/Copy the whole code again/);
+    await expect(decodeSaveCode('hello there')).rejects.toThrow(/not a Fossil Safari save code/); await expect(decodeSaveCode('')).rejects.toThrow();
+    expect(code.length).toBeLessThan(JSON.stringify(save).length); // compressed where the browser can
+  });
+  it('every organism has a call: big ones low, small ones high, and no two neighbours in the Journal sound the same', () => {
+    expect(massKg('about 3.5 t')).toBe(3500); expect(massKg('up to about 900 g')).toBeCloseTo(0.9); expect(massKg('about 0.5-1 kg')).toBe(1); expect(massKg('about 1,200 kg')).toBe(1200); expect(massKg('many tonnes')).toBe(20000); expect(massKg('unknown')).toBe(50);
+    for (const d of C.creatureList) { const c = cryOf(d); expect(c.kg).toBeGreaterThan(0); expect(Number.isFinite(c.kg)).toBe(true); const f = cryPitch(c.kg); expect(f).toBeGreaterThanOrEqual(70); expect(f).toBeLessThanOrEqual(1500); }
+    expect(cryPitch(cryOf(C.creatures['blue-whale']).kg)).toBeLessThan(cryPitch(cryOf(C.creatures['dolphin']).kg)); expect(cryPitch(cryOf(C.creatures['dolphin']).kg)).toBeLessThan(cryPitch(cryOf(C.creatures['archaeopteryx']).kg));
+    expect(cryOf(C.creatures['venus-flytrap']).kind).toBe('rustle'); expect(cryOf(C.creatures['tyrannosaurus']).kind).toBe('roar'); expect(cryOf(C.creatures['archaeopteryx']).kind).toBe('chirp'); expect(cryOf(C.creatures['dolphin']).kind).toBe('song');
+    expect(new Set(C.creatureList.map(d => cryOf(d).seed)).size).toBe(C.creatureList.length);
+  });
+});
