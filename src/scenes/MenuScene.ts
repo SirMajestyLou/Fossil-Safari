@@ -327,7 +327,7 @@ export class MenuScene extends Phaser.Scene {
       }
       const v = await runMenu(this, d.open.map((o, i) => ({ label: o && !d.bone[i] ? (clue(d, i) ? String(clue(d, i)) : '') : '', value: i })), { x: X, y: Y, w: CW * d.cols + 8, cols: d.cols, rowH: RH, grid: true, start: cur, depth: D0, plain: true, size: 10, anim: false, light: false });
       if (v == null) { if (await this.ask('Stop digging? You can come back to this spot.', 'Stop', 'Keep digging')) return { won: false, spare: 0 }; continue; }
-      cur = v; const r = strike(d, v); if (!r) { Audio.sfxPlay('bump'); continue; } Audio.sfxPlay(r === 'bone' ? 'confirm' : 'hit');
+      cur = v; const r = strike(d, v); if (!r) { Audio.sfxPlay('bump'); continue; } const found = r === 'bone'; Audio.sfxPlay(found ? 'confirm' : 'hit');
     }
   }
   // ---------------- map ----------------
