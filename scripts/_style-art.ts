@@ -1,9 +1,9 @@
 // Style test drawings. Every organism is posed by hand: its own silhouette, its own palette of six to nine colours.
 // Space is 128 x 96, facing right, feet near y = 90, light from the upper left.
 import type { Pen } from './_style';
-export interface StyleArt { ink: string; draw: (p: Pen) => void }
+export interface StyleArt { ink: string; draw: (p: Pen) => void; /** surface for the realistic finish */ tex?: 'scales' | 'fur' | 'smooth' | 'leaf'; /** colours that are hide (texture goes only on these) */ skin?: string[] }
 
-const rex: StyleArt = { ink: '#1a100c', draw: p => {
+const rex: StyleArt = { ink: '#1a100c', tex: 'scales', skin: ['#3a2418', '#6e4a2c', '#9a6e3e', '#c89a5a', '#e6cf9c', '#24140e'], draw: p => {
   const D = '#3a2418', B = '#6e4a2c', L = '#9a6e3e', H = '#c89a5a', U = '#e6cf9c', S = '#24140e', R = '#b8321e', T = '#f4ecd6', M = '#5a1410';
   // far leg, striding forward
   p.blob(D, [[62, 50], [74, 53], [80, 62], [77, 68], [70, 66], [64, 60]]);
@@ -36,7 +36,7 @@ const rex: StyleArt = { ink: '#1a100c', draw: p => {
   p.on(L, [[44, 34], [58, 30], [72, 28], [82, 22], [90, 16], [92, 19], [82, 28], [70, 34], [56, 36], [46, 38]]); // lit back
   p.on(L, [[88, 10], [98, 6], [110, 7], [120, 12], [112, 13], [98, 12], [90, 14]]); // lit skull
   p.on(H, [[92, 8], [102, 6], [112, 8], [104, 9], [94, 10]]);
-  p.on(L, [[48, 46], [58, 44], [64, 52], [60, 60], [52, 60], [48, 54]]).on(H, [[50, 47], [57, 46], [60, 52], [54, 54]]); // thigh muscle
+  p.on(L, [[48, 45], [58, 43], [65, 50], [64, 58], [58, 52], [50, 50]]); // light along the top of the thigh
   p.on(D, [[56, 64], [62, 64], [60, 72], [54, 78], [52, 76]]); // shin in shade
   for (let i = 0; i < 9; i++) { const x = 12 + i * 8, y = 22 + Math.max(0, 5 - i) * 0.4 + (i > 4 ? (i - 4) * 1.2 : i * 1.6); p.on(S, [[x, y - 2], [x + 3.4, y - 3], [x + 2.6, y + 7], [x + 0.6, y + 9]]); } // back stripes
   p.on(S, [[86, 14], [94, 11], [100, 12], [94, 15]]); p.on(R, [[92, 11.4], [98, 10.4], [100, 12], [94, 13.4]]); // brow ridge with a red crest
@@ -46,7 +46,7 @@ const rex: StyleArt = { ink: '#1a100c', draw: p => {
 } };
 
 
-const mammoth: StyleArt = { ink: '#160c08', draw: p => {
+const mammoth: StyleArt = { ink: '#160c08', tex: 'fur', skin: ['#3a2216', '#6a4226', '#96633a', '#c08c4e', '#2c1a12'], draw: p => {
   const D = '#3a2216', B = '#6a4226', L = '#96633a', H = '#c08c4e', S = '#1e120c', T = '#f6ecd0', Ts = '#c8b488', G = '#2c1a12';
   // far legs
   p.blob(G, [[34, 58], [44, 58], [45, 76], [46, 90], [35, 90], [35, 76]]); p.blob(G, [[82, 58], [92, 58], [93, 76], [94, 90], [83, 90], [83, 76]]);
@@ -79,7 +79,7 @@ const mammoth: StyleArt = { ink: '#160c08', draw: p => {
   p.line(S, 0.9, [[21, 58], [22, 72]]).line(S, 0.9, [[67, 60], [68, 74]]).line(S, 0.9, [[79, 60], [80, 74]]).line(S, 0.9, [[33, 58], [34, 72]]);
 } };
 
-const smilodon: StyleArt = { ink: '#2a1608', draw: p => {
+const smilodon: StyleArt = { ink: '#2a1608', tex: 'fur', skin: ['#7a481c', '#bc7c30', '#dea44c', '#f4cc7c', '#f8e6ba', '#96601f'], draw: p => {
   const D = '#7a481c', B = '#bc7c30', L = '#dea44c', H = '#f4cc7c', U = '#f8e6ba', S = '#4a2a10', T = '#fbf6e6', M = '#5a1414', R = '#c84a3a', G = '#96601f';
   // far legs
   p.blob(G, [[30, 54], [40, 56], [41, 68], [37, 78], [42, 86], [47, 90], [34, 90], [30, 78], [28, 64]]);
@@ -109,15 +109,15 @@ const smilodon: StyleArt = { ink: '#2a1608', draw: p => {
   p.on(L, [[26, 40], [42, 38], [58, 37], [70, 31], [82, 28], [88, 33], [76, 35], [62, 41], [44, 43], [28, 44]]);
   p.on(H, [[56, 37.4], [70, 31.6], [80, 30], [70, 35], [58, 40]]);
   p.on(L, [[88, 21], [96, 17], [106, 17.6], [114, 22], [104, 21.6], [92, 25]]).on(H, [[94, 18.6], [102, 17.6], [108, 20], [100, 20]]);
-  p.on(L, [[18, 48], [28, 45], [36, 54], [32, 62], [24, 62]]).on(L, [[73, 46], [82, 46], [84, 58], [78, 60]]);
-  for (const [x, y] of [[36, 45], [46, 47], [56, 44], [66, 42], [50, 53], [62, 51], [28, 55], [74, 38]] as [number, number][]) p.dot(D, x, y, 1.4);
+  p.on(L, [[18, 48], [28, 45], [37, 52], [30, 52], [22, 54]]).on(L, [[73, 46], [82, 46], [84, 52], [76, 52]]);
+  for (const [x, y] of [[36, 45], [46, 47], [56, 44], [66, 42], [50, 53], [62, 51], [28, 56], [74, 38], [41, 50], [58, 49], [70, 45], [32, 49]] as [number, number][]) p.dot(D, x, y, 0.8);
   p.dot('#eef48a', 104.6, 25.6, 1.7).dot(S, 105.2, 25.6, 0.85); p.poly(S, [[118.6, 28.6], [122, 31], [119, 32.4]]); // eye, nose
   p.line(S, 0.9, [[99, 22.4], [105, 22.6], [109, 25.6]]); // brow
   p.line(S, 0.8, [[112, 34], [116, 34.6]]).line(S, 0.8, [[111, 31.6], [115, 32]]); // whisker marks
   p.line(S, 0.9, [[30, 44], [40, 54], [38, 66], [31, 72]]).line(S, 0.9, [[70, 45], [71, 56], [77, 66]]).line(S, 0.9, [[84, 44], [87, 58], [84, 67]]);
 } };
 
-const dolphin: StyleArt = { ink: '#10202e', draw: p => {
+const dolphin: StyleArt = { ink: '#10202e', tex: 'smooth', skin: ['#27455e', '#4a7494', '#7aa6c2', '#b4d6e6', '#eef6f8'], draw: p => {
   const D = '#27455e', B = '#4a7494', L = '#7aa6c2', H = '#b4d6e6', U = '#eef6f8', S = '#18303f', W1 = '#58b4d8', W2 = '#a8e2f2', W3 = '#effcff';
   // the splash it leapt from
   p.blob(W1, [[2, 92], [8, 80], [16, 84], [22, 74], [30, 84], [38, 78], [44, 88], [52, 92]]);
@@ -141,7 +141,7 @@ const dolphin: StyleArt = { ink: '#10202e', draw: p => {
   p.line(S, 0.8, [[72, 50], [70, 56], [74, 68]]);
 } };
 
-const flytrap: StyleArt = { ink: '#0e2a14', draw: p => {
+const flytrap: StyleArt = { ink: '#0e2a14', tex: 'leaf', skin: ['#1e5a2a', '#3c8c3a', '#72b84a', '#b6e070'], draw: p => {
   const D = '#1e5a2a', B = '#3c8c3a', L = '#72b84a', H = '#b6e070', R = '#c22a4a', Rl = '#f0627a', M = '#6a1028', T = '#f4f6c8', E = '#5a3a22', El = '#7e5a36';
   p.blob(E, [[34, 92], [44, 86], [64, 84], [84, 86], [94, 92]]); p.on(El, [[44, 88], [64, 85], [84, 88], [64, 87]]);
   // rosette of blade leaves
@@ -163,7 +163,7 @@ const flytrap: StyleArt = { ink: '#0e2a14', draw: p => {
   p.on(L, [[62, 86], [61, 70], [63, 54], [64.4, 54], [62.6, 70], [63.6, 86]]);
 } };
 
-const fungus: StyleArt = { ink: '#1c2418', draw: p => {
+const fungus: StyleArt = { ink: '#1c2418', tex: 'smooth', skin: ['#e8e4c8', '#b6ba90', '#74805c', '#f6f4e2'], draw: p => {
   const C = '#e8e4c8', Cs = '#b6ba90', Cd = '#74805c', Gl = '#8cf09a', Gh = '#dcffd4', W = '#4a3222', Wl = '#6e4c30', Wd = '#2e1e14', K = '#f6f4e2', Mo = '#4c7a3a';
   // the fallen log it grows from
   p.blob(W, [[6, 78], [20, 72], [60, 70], [104, 72], [122, 78], [122, 88], [104, 92], [60, 93], [20, 92], [6, 88]]);
