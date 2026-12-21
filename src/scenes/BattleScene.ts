@@ -26,11 +26,12 @@ export class BattleScene extends Phaser.Scene {
 
   create(req: BattleRequest & { onEnd: (r: any) => void }) {
     applyCamera(this); this.req = req;
-    // How sharp the opponent is. Story: loose, as before. Normal: Wardens and the rival think ahead. Hard: everyone does, and Trials shut the Bag.
-    const d = G.options.difficulty ?? 'normal', boss = !!req.seal || !!req.trainerId?.startsWith('rival');
-    const ai = req.wild || d === 'story' ? 'random' : boss || d === 'hard' ? 'smart' : 'keen';
-    const foeHeals = ai !== 'smart' || !boss ? 0 : (req.seal ? (req.seal >= 7 ? 2 : 1) : req.trainerId === 'rival-1' ? 0 : 1) + (d === 'hard' ? 1 : 0);
-    this.b = new Battle(C, { player: G.s.party, foe: req.foe, wild: req.wild, trainerName: req.trainerName, rng: G.rng, bag: G.s.bag, ai, foeHeals, noItems: d === 'hard' && !!req.seal });
+    // One difficulty (1.6.1, the player asked for a single tough but fair setting): Wardens and the rival think ahead (switch, heal, set up, finish),
+    // other trainers usually pick their best move, wild organisms act loosely.
+    const boss = !!req.seal || !!req.trainerId?.startsWith('rival');
+    const ai = req.wild ? 'random' : boss ? 'smart' : 'keen';
+    const foeHeals = !boss ? 0 : req.seal ? (req.seal >= 7 ? 2 : 1) : req.trainerId === 'rival-1' ? 0 : 1;
+    this.b = new Battle(C, { player: G.s.party, foe: req.foe, wild: req.wild, trainerName: req.trainerName, rng: G.rng, bag: G.s.bag, ai, foeHeals });
     Audio.play(req.music ?? (req.wild ? 'battle' : 'trainer'));
     this.add.rectangle(0, 0, W, 160, 0x1c1710).setOrigin(0);
     ensureFx(this); const base = this.textures.exists(req.bg) ? req.bg : 'battle-ferns', looks = BG_VARIANTS.filter(v => this.textures.exists(base + v)), hashId = (t: string) => { let h = 7; for (const ch of t) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h; };
@@ -135,7 +136,7 @@ export class BattleScene extends Phaser.Scene {
   /** Middle of a creature's body, where effects start and land. */
   private mid(side: Side) { const s = side === 'foe' ? this.foeSpr : this.plSpr; return { x: s.x, y: (s.getData('baseY') ?? s.y) - s.displayHeight * 0.42 }; }
   /** The backdrop jolts and swells for a moment, so a hit is felt across the whole field. */
-  private jolt(power: number) { if (power >= 1 && !G.options.reducedFlashing) this.cameras.main.shake(power > 1 ? 170 : 90, power > 1 ? 0.007 : 0.003); const b = this.bg, sx = b.getData('sx'), sy = b.getData('sy'); this.tweens.killTweensOf(b); b.setPosition(W / 2, 80).setScale(sx, sy);
+  private jolt(power: number) { const b = this.bg, sx = b.getData('sx'), sy = b.getData('sy'); this.tweens.killTweensOf(b); b.setPosition(W / 2, 80).setScale(sx, sy);
     this.tweens.add({ targets: b, scaleX: sx * (1 + 0.018 * power), scaleY: sy * (1 + 0.018 * power), duration: 70, yoyo: true, ease: 'Quad.easeOut' });
     this.tweens.add({ targets: b, x: W / 2 + 1.5 * power, duration: 40, yoyo: true, repeat: 2, onComplete: () => b.setPosition(W / 2, 80).setScale(sx, sy) }); }
   /** the running move animation, so nothing is left on screen when the battle closes */

@@ -18,8 +18,8 @@ export function fossilSpecies(C: Content, itemId: string, caught: string[], rng:
 export interface JournalPrize { at: number; text: string; items: [string, number][]; money: number }
 export const JOURNAL_PRIZES: JournalPrize[] = [
   { at: 10, text: '5 Rare Nets', items: [['resin-capsule', 5]], money: 0 },
-  { at: 25, text: '5 Epic Nets and 2000g', items: [['copal-capsule', 5]], money: 2000 },
+  { at: 25, text: '5 Epic Nets and $2000', items: [['copal-capsule', 5]], money: 2000 },
   { at: 50, text: '5 Legendary Nets and 3 Spring Flasks', items: [['deep-amber-capsule', 5], ['spring-flask', 3]], money: 0 },
-  { at: 100, text: '3 Master Nets and 10000g', items: [['fossil-grade-capsule', 3]], money: 10000 },
+  { at: 100, text: '3 Master Nets and $10000', items: [['fossil-grade-capsule', 3]], money: 10000 },
   { at: 151, text: 'the Golden Trowel and 5 Master Nets', items: [['golden-trowel', 1], ['fossil-grade-capsule', 5]], money: 0 },
 ];

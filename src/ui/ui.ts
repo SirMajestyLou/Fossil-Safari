@@ -167,7 +167,7 @@ export function typeBadge(scene: Phaser.Scene, x: number, y: number, type: strin
 }
 export function hpBar(g: Phaser.GameObjects.Graphics, x: number, y: number, w: number, f: number, col?: number) {
   g.fillStyle(INK, 1).fillRoundedRect(x, y, w, 4.5, 2); g.fillStyle(0x5a4a3a, 1).fillRoundedRect(x + 0.75, y + 0.75, w - 1.5, 3, 1.5); g.fillStyle(0x000000, 0.22).fillRoundedRect(x + 0.75, y + 0.75, w - 1.5, 1.1, 0.5);
-  const c = col ?? (f > 0.5 ? 0x58c058 : f > 0.2 ? 0xf2b22a : 0xe0483a); const fw = f > 0 ? Math.max(1.2, (w - 1.5) * Math.min(1, f)) : 0; // anything still alive always shows a sliver
+  const c = col ?? (f > 0.5 ? 0x58c058 : f > 0.2 ? 0xf2b22a : 0xe0483a); const fw = f > 0 ? Math.max(2.6, (w - 1.5) * Math.min(1, f)) : 0; // anything still alive always shows a sliver
   if (fw > 0.3) { g.fillStyle(c, 1).fillRoundedRect(x + 0.75, y + 0.75, fw, 3, Math.min(1.5, fw / 2)); g.fillStyle(0xffffff, 0.45).fillRect(x + 1.5, y + 1.05, Math.max(0, fw - 1.5), 0.75); g.fillStyle(0x000000, 0.16).fillRect(x + 1.5, y + 2.9, Math.max(0, fw - 1.5), 0.6); }
 }
 /** Fade-and-rise entrance for a group of objects. */

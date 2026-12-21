@@ -76,7 +76,7 @@ export class MenuScene extends Phaser.Scene {
       const card = this.keep(tablet(this, 4, 4, 142, 84));
       const isle = islandOf(G.s.map);
       const t1 = this.keep(label(this, 11, 7, G.s.player.name, { size: 10, weight: 900, w: 128 }));
-      const t2 = this.keep(label(this, 11, 19, `${G.s.money}g funds   ${fmtTime(G.s.playSeconds + Math.floor((Date.now() - G.sessionStart) / 1000))} played`, { size: 7.5, w: 128 }));
+      const t2 = this.keep(label(this, 11, 19, `$${G.s.money}   ${fmtTime(G.s.playSeconds + Math.floor((Date.now() - G.sessionStart) / 1000))} played`, { size: 7.5, w: 128 }));
       const t3 = this.keep(label(this, 11, 29, `${isle ? isle.name : 'Strata Isles'}  ·  ${G.s.journal.caught.length}/${C.creatureList.length} caught`, { size: 7.5, w: 128 }));
       // Strata Seals: a socket for each of the twelve, filled as they are earned, and the next thing to do
       const t4 = this.keep(label(this, 11, 40, `Seals ${sealCount(G.s)}/${TRIAL_COUNT}`, { size: 7.5, weight: 900, w: 44 }));
@@ -254,7 +254,7 @@ export class MenuScene extends Phaser.Scene {
   async bag(mode: 'field' | 'battle'): Promise<any> {
     let cur = 0;
     for (;;) {
-      this.backdrop(mode === 'battle' ? 'Bag: use what?' : 'Bag', `${G.s.money}g`);
+      this.backdrop(mode === 'battle' ? 'Bag: use what?' : 'Bag', `$${G.s.money}`);
       const ids = Object.keys(G.s.bag).filter(k => G.s.bag[k] > 0 && C.items[k]);
       if (!ids.length) { await this.say('Your bag is empty. The Outfitter Post at any Ranger Camp sells supplies.'); return null; }
       this.keep(tablet(this, 0, 117, W, 43));
@@ -281,19 +281,19 @@ export class MenuScene extends Phaser.Scene {
   async shop(stock: string[]) {
     let cur = 0;
     for (;;) {
-      this.backdrop('Outfitter Post', `Funds ${G.s.money}g`);
+      this.backdrop('Outfitter Post', `Funds $${G.s.money}`);
       this.keep(tablet(this, 0, 117, W, 43)); const info = this.keep(label(this, 7, 121, '', { size: 8, w: 226, lines: 3, h: 34, depth: 110 }));
       const show = (i: number) => { const it = C.items[stock[i]]; setLabel(info, `${it.description}  You have ${G.s.bag[it.id] ?? 0}.`); }; show(cur);
-      const v = await runMenu(this, stock.map(id => ({ label: C.items[id].name, right: C.items[id].kind === 'rod' && (G.s.bag[id] ?? 0) > 0 ? 'Owned' : `${C.items[id].price}g`, value: id })), { x: 2, y: 21, w: 236, depth: 200, start: cur, maxRows: 7, onMove: i => { cur = i; show(i); } });
+      const v = await runMenu(this, stock.map(id => ({ label: C.items[id].name, right: C.items[id].kind === 'rod' && (G.s.bag[id] ?? 0) > 0 ? 'Owned' : `$${C.items[id].price}`, value: id })), { x: 2, y: 21, w: 236, depth: 200, start: cur, maxRows: 7, onMove: i => { cur = i; show(i); } });
       if (v == null) return;
       const it = C.items[v]; const maxN = Math.min(99, Math.floor(G.s.money / it.price));
       if (it.kind === 'rod') { // a rod is bought once
         if ((G.s.bag[v] ?? 0) > 0) { await this.say(`You already own the ${it.name}.`); continue; }
         if (maxN < 1) { await this.say("You don't have enough funds."); continue; }
-        const ok = await runMenu(this, [{ label: 'Buy it', right: `${it.price}g`, value: 1 }, { label: 'Cancel', right: '', value: 0 }], { x: 136, y: 62, w: 100, depth: 220 });
+        const ok = await runMenu(this, [{ label: 'Buy it', right: `$${it.price}`, value: 1 }, { label: 'Cancel', right: '', value: 0 }], { x: 136, y: 62, w: 100, depth: 220 });
         if (!ok) continue; G.s.money -= it.price; giveItem(v, 1); Audio.sfxPlay('confirm'); await this.say(`You bought the ${it.name}. Face any water and press A to fish.`); continue; }
       if (maxN < 1) { await this.say("You don't have enough funds."); continue; }
-      const n = await runMenu(this, [1, 5, 10].filter(k => k <= maxN).map(k => ({ label: `Buy ${k}`, right: `${k * it.price}g`, value: k })).concat([{ label: 'Cancel', right: '', value: 0 }]), { x: 136, y: 62, w: 100, depth: 220 });
+      const n = await runMenu(this, [1, 5, 10].filter(k => k <= maxN).map(k => ({ label: `Buy ${k}`, right: `$${k * it.price}`, value: k })).concat([{ label: 'Cancel', right: '', value: 0 }]), { x: 136, y: 62, w: 100, depth: 220 });
       if (!n) continue; G.s.money -= n * it.price; giveItem(v, n); Audio.sfxPlay('confirm'); await this.say(`You bought ${n} ${it.name}${n > 1 ? 's' : ''}.`);
     }
   }
@@ -406,7 +406,6 @@ export class MenuScene extends Phaser.Scene {
       const items = [
         { label: 'Text speed', value: 'text' }, { label: 'Music volume', value: 'music' }, { label: 'Sound volume', value: 'sfx' },
         { label: 'Text size', value: 'tsize' },
-        { label: 'Difficulty', right: ({ story: 'Story', normal: 'Normal', hard: 'Hard' } as any)[o.difficulty], value: 'diff' },
         { label: 'Touch controls', right: o.showTouch, value: 'touch' }, { label: 'Left-handed layout', right: o.leftHanded ? 'on' : 'off', value: 'lefty' }, { label: 'Portrait layout', right: o.portrait ? 'on' : 'off', value: 'portrait' },
         { label: 'Colour-blind type marks', right: o.colorBlindIcons ? 'on' : 'off', value: 'cb' }, { label: 'Reduced flashing', right: o.reducedFlashing ? 'on' : 'off', value: 'flash' }, { label: 'Type chart', value: 'chart' }, { label: 'Done', value: 'done' },
       ];
@@ -442,8 +441,6 @@ export class MenuScene extends Phaser.Scene {
       if (v === 'text') o.textSpeed = cyc(['slow', 'normal', 'fast'] as const as any, o.textSpeed);
       if (v === 'music') o.music = cyc([0, 0.25, 0.5, 0.75, 1], [0, 0.25, 0.5, 0.75, 1].reduce((x, y) => (Math.abs(y - o.music) < Math.abs(x - o.music) ? y : x))); if (v === 'sfx') o.sfx = cyc([0, 0.25, 0.5, 0.75, 1], [0, 0.25, 0.5, 0.75, 1].reduce((x, y) => (Math.abs(y - o.sfx) < Math.abs(x - o.sfx) ? y : x)));
       if (v === 'tsize') o.textScale = cyc(SIZES, SIZES.reduce((x, y) => (Math.abs(y - o.textScale) < Math.abs(x - o.textScale) ? y : x)));
-      if (v === 'diff') { o.difficulty = cyc(['story', 'normal', 'hard'] as any, o.difficulty); saveOptions();
-        await this.say(o.difficulty === 'story' ? 'Story: opponents choose moves loosely. Best for enjoying the journey.' : o.difficulty === 'normal' ? 'Normal: Trial Wardens and your rival think ahead. They switch, heal and finish you off. Wardens are one level higher.' : 'Hard: every trainer thinks ahead, Wardens are two levels higher, and your Bag stays shut in Trial battles.'); }
       if (v === 'touch') o.showTouch = cyc(['auto', 'on', 'off'] as any, o.showTouch);
       if (v === 'lefty') o.leftHanded = !o.leftHanded; if (v === 'portrait') o.portrait = !o.portrait; if (v === 'cb') o.colorBlindIcons = !o.colorBlindIcons; if (v === 'flash') o.reducedFlashing = !o.reducedFlashing;
       if (v === 'chart') await this.typeChart();

@@ -142,7 +142,7 @@ export class OverworldScene extends Phaser.Scene {
   private refreshGates() {
     const open = this.npcs.filter(n => n.kind === 'gate' && this.gateOpen(n.props)); if (!open.length) return false;
     for (const g of open) this.openGateTile(g.x, g.y); this.npcs = this.npcs.filter(n => !open.includes(n));
-    Audio.sfxPlay('door'); if (!G.options.reducedFlashing) this.cameras.main.shake(260, 0.004);
+    Audio.sfxPlay('door');
     return true;
   }
   private gateText(p: Props) {
@@ -277,6 +277,9 @@ export class OverworldScene extends Phaser.Scene {
       if (wet && !pools.has(y * w + x)) { const hsh = ((x * 73856093) ^ (y * 19349663)) >>> 0; if ((landM || landD) && (hsh >>> 5) % 100 < 9) { // 0.9.0: wisps of steam rise where warm water meets the shore
           const st = this.add.ellipse(x * 16 + 8, y * 16 + 6, 10, 5, 0xffffff, 1).setDepth(900).setAlpha(0); this.layers.push(st as any); const d0 = (hsh >>> 9) % 3000;
           this.tweens.add({ targets: st, y: y * 16 - 8, scaleX: 1.9, scaleY: 1.9, duration: 3600, delay: d0, repeat: -1 }); this.tweens.add({ targets: st, alpha: 0.3, duration: 1800, delay: d0, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' }); } if (hsh % 100 < (f === 'water' ? 55 : 30)) { const gl = this.add.image(x * 16, y * 16, 'tilef', TI.glint + (hsh >>> 8) % 4).setOrigin(0).setScale(K).setDepth(0.2).setAlpha(0.15); this.layers.push(gl); this.tweens.add({ targets: gl, alpha: 0.95, duration: 1300 + (hsh >>> 4) % 1400, delay: (hsh >>> 12) % 2200, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' }); } }
+      // 1.6.1: where two higher grounds meet at this tile's corner (tall grass beside forest floor), the lower overhang also runs under the higher one,
+      // so no notch of bare ground shows between their rounded ends
+      if (over.size > 1) { const es = [...over.entries()]; for (const [g, e] of es) for (const [h2, e2] of es) if (h2 !== g && (rank.get(h2) ?? 0) < (rank.get(g) ?? 0)) { e[0] |= e2[0]; e[1] |= e2[1]; } }
       [...over.entries()].sort((a, b) => (rank.get(b[0]) ?? 0) - (rank.get(a[0]) ?? 0)).forEach(([g, e], j) => place(x, y, g, e[0], e[1], 0.4 + j * 0.01)); // highest family last, so it ends on top
     }
   }
@@ -417,16 +420,16 @@ export class OverworldScene extends Phaser.Scene {
     for (const st of steps) {
       if (st.ifFlag && !G.s.flags[st.ifFlag]) continue; if (st.ifNotFlag && G.s.flags[st.ifNotFlag]) continue;
       if (st.ifHas && !G.s.party.some(c => c.species === st.ifHas)) continue; if (st.ifNotHas && G.s.party.some(c => c.species === st.ifNotHas)) continue;
-      if (st.money) { G.s.money += st.money; Audio.sfxPlay('confirm'); await this.dlg.say(`${G.s.player.name} received ${st.money}g.`); }
+      if (st.money) { G.s.money += st.money; Audio.sfxPlay('confirm'); await this.dlg.say(`${G.s.player.name} received $${st.money}.`); }
       if (st.say) await this.dlg.say(this.fill(st.say), st.speaker || undefined);
       if (st.starterChoice) await this.starterChoice();
       if (st.give) { giveItem(st.give, st.count ?? 1); Audio.sfxPlay('confirm'); await this.dlg.say(`${G.s.player.name} received ${st.count ?? 1} ${C.items[st.give].name}${(st.count ?? 1) > 1 ? 's' : ''}.`); }
       if (st.setFlag) G.s.flags[st.setFlag] = true;
       if (st.heal) { G.s.lastCamp = { map: this.mapName, x: this.px, y: this.py }; Audio.duck(1500); Audio.sfxPlay('heal'); healParty(); this.cameras.main.flash(G.options.reducedFlashing ? 0 : 400, 255, 240, 200); await this.wait(1300); }
       if (st.shop) { this.dlg.hide(); await this.openMenu('shop', { stock: (st.shop as string[]).filter(id => C.items[id] && !C.items[id].storyOnly && (C.items[id].minSeals ?? 0) <= sealCount(G.s)) }); }
-      if (st.buyBike) { const ok = await runMenu(this, [{ label: `Buy the bike (${BIKE_PRICE}g)`, value: true, disabled: G.s.money < BIKE_PRICE }, { label: 'Not now', value: false }], { x: 110, y: 72 + viewH(this) - 160, w: 126, depth: 370 }); this.dlg.hide();
+      if (st.buyBike) { const ok = await runMenu(this, [{ label: `Buy the bike ($${BIKE_PRICE})`, value: true, disabled: G.s.money < BIKE_PRICE }, { label: 'Not now', value: false }], { x: 110, y: 72 + viewH(this) - 160, w: 126, depth: 370 }); this.dlg.hide();
         if (ok) { G.s.money -= BIKE_PRICE; G.s.flags.bike = true; G.s.flags.riding = true; Audio.sfxPlay('caught'); await this.dlg.say(`${G.s.player.name} got the Trail Bike! Click BIKE or press B to hop on and off.`); await this.dlg.say('Fresh off the slip. She flies. Your friend Reza bought one an hour ago and tore off for the ferry.', 'Shipwright Sal'); }
-        else await this.dlg.say(G.s.money < BIKE_PRICE ? `It is ${BIKE_PRICE}g. Win a few battles and come back.` : 'She will be here when you are ready.', 'Shipwright Sal'); }
+        else await this.dlg.say(G.s.money < BIKE_PRICE ? `It is $${BIKE_PRICE}. Win a few battles and come back.` : 'She will be here when you are ready.', 'Shipwright Sal'); }
       if (st.archive) { this.dlg.hide(); await this.openMenu('archive'); }
       if (st.dig) { this.dlg.hide(); const r = (await this.openMenu('dig')) as { won: boolean; spare: number } | undefined;
         if (r?.won) { G.s.flags[st.dig] = true; giveItem(st.fossil, 1); Audio.sfxPlay('confirm'); await this.dlg.say(`${G.s.player.name} dug up a ${C.items[st.fossil].name}! Assistant Ravi at the Field Station can wake it.`);
@@ -552,7 +555,7 @@ export class OverworldScene extends Phaser.Scene {
     const zone = C.zones[zoneId]; const e = weighted(G.rng, zone.entries); const foe = spawn(e.species, randInt(G.rng, e.minLevel, e.maxLevel));
     const r = await this.startBattle({ wild: true, foe: [foe], bg: zone.bg ?? (zoneId.includes('marsh') ? 'battle-marsh' : (this.mapProps.battleBg ? 'battle-' + this.mapProps.battleBg : 'battle-ferns')) });
     if (r === 'win') { // small finds keep wild battles worth having: a little funding every time, and now and then something left behind
-      const funds = 6 + foe.level * 3; G.s.money += funds; let msg = `You logged the sighting: ${funds}g of research funds.`;
+      const funds = 6 + foe.level * 3; G.s.money += funds; let msg = `You logged the sighting: $${funds} of research funds.`;
       if (G.rng() < 0.28) { const tier = Math.min(3, Math.floor(foe.level / 14)), item = G.rng() < 0.5 ? ['amber-capsule', 'resin-capsule', 'copal-capsule', 'deep-amber-capsule'][tier] : ['fern-poultice', 'cycad-salve', 'horsetail-tonic', 'ginkgo-draught'][tier];
         if (C.items[item]) { giveItem(item, 1); msg += ` Searching the spot, you also found a ${C.items[item].name}!`; Audio.sfxPlay('confirm'); } }
       this.busy = true; await this.dlg.say(msg); this.dlg.hide();
@@ -563,14 +566,14 @@ export class OverworldScene extends Phaser.Scene {
     const tr = C.trainers[trainerId ?? n.props.trainer]; if (!tr) return;
     await this.runScriptLines(tr.intro);
     const rivalPartner = G.s.rivalStarter && C.creatures[G.s.rivalStarter] ? G.s.rivalStarter : (C.creatureList.find(c => c.starter && c.id !== G.s.starter) ?? C.creatureList[0]).id;
-    const foe = tr.party === 'counterStarter' ? [spawn(rivalPartner, tr.level ?? 5)] : tr.party.map(p => spawn(p.species === '$rival' ? rivalPartner : p.species, Math.min(60, p.level + (tr.seal ? ({ story: 0, normal: 1, hard: 2 } as Record<string, number>)[G.options.difficulty ?? 'normal'] ?? 1 : 0))));
+    const foe = tr.party === 'counterStarter' ? [spawn(rivalPartner, tr.level ?? 5)] : tr.party.map(p => spawn(p.species === '$rival' ? rivalPartner : p.species, Math.min(60, p.level + (tr.seal ? 1 : 0))));
     const canLose = tr.id === 'rival-1';
     const r = await this.startBattle({ wild: false, foe, trainerId: tr.id, seal: tr.seal, trainerName: `${tr.title} ${tr.name}`, bg: tr.bg ?? (this.mapProps.battleBg ? 'battle-' + this.mapProps.battleBg : 'battle-ferns'), canLose, music: tr.seal ? (tr.seal === TRIAL_COUNT ? 'final' : 'trial') : undefined });
     this.busy = true;
     if (r === 'win') {
       G.s.flags['beat:' + tr.id] = true; await this.runScriptLines(tr.defeat); G.s.money += tr.reward;
       if (tr.seal) await this.earnSeal(tr);
-      else { await this.dlg.say(`You received ${tr.reward}g of research funds for the win.`); if (this.refreshGates()) await this.dlg.say('Every trainer on this trail is beaten. Somewhere ahead, the Trial Gate swings open!'); }
+      else { await this.dlg.say(`You received $${tr.reward} of research funds for the win.`); if (this.refreshGates()) await this.dlg.say('Every trainer on this trail is beaten. Somewhere ahead, the Trial Gate swings open!'); }
     }
     else { await this.runScriptLines(tr.victory); if (canLose) { G.s.flags['beat:' + tr.id] = true; healParty(); await this.dlg.say('Prof. Calder patched up your hatchling. No harm done.'); } else await this.blackout(); }
     this.dlg.hide(); if (!fromScript) this.busy = false;
@@ -583,7 +586,7 @@ export class OverworldScene extends Phaser.Scene {
     const card = this.sealCard(t.seal, t.n);
     await this.dlg.say(`${G.s.player.name} earned the ${t.seal}! That makes ${n} of ${TRIAL_COUNT} Strata Seals.`);
     card.forEach(o => o.destroy()); Audio.play(this.mapSong());
-    await this.dlg.say(`${who} awards you ${tr.reward}g of research funds.`);
+    await this.dlg.say(`${who} awards you $${tr.reward} of research funds.`);
     if (tr.rewardItem && C.items[tr.rewardItem]) { const k = tr.rewardCount ?? 1; giveItem(tr.rewardItem, k); Audio.sfxPlay('confirm'); await this.dlg.say(`${who} also gives you ${k} ${C.items[tr.rewardItem].name}${k > 1 ? 's' : ''}.`); }
     await this.runScriptLines('seal-' + t.n);
     if (t.n === TRIAL_COUNT || n === TRIAL_COUNT) { if (!G.s.flags['rift-mended']) await this.ending(); }
