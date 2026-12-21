@@ -8,7 +8,7 @@ import { weighted, randInt } from '../core/rng';
 import { DialogBox, pump, runMenu, label, setLabel, tablet, W, applyCamera, View, INK, AMBER, primary, viewH } from '../ui/ui';
 import { DV, OPP, DIR_ROW, crTex, CR_STARTER, type Dir } from '../world/sprites';
 import { ISLANDS, islandOf } from '../world/islands';
-import { TRIAL_COUNT, trialOfMap, trialOf, sealCount, hasSeal, ferryOpen, ferryLockText } from '../world/story';
+import { TRIALS, TRIAL_COUNT, trialOfMap, trialOf, sealCount, hasSeal, ferryOpen, ferryLockText } from '../world/story';
 import { SONGS } from '../audio/songs';
 import { fmtTime } from '../ui/ui';
 import type { Creature } from '../core/types';
@@ -21,12 +21,15 @@ interface TileInfo { px: number; margin: number; spacing: number; cols: number; 
 interface Npc { name: string; x: number; y: number; dir: Dir; sprite?: Phaser.GameObjects.Sprite; props: Props; kind: string; home?: { x: number; y: number }; nextWander?: number; walking?: boolean }
 const propsOf = (o: { properties?: { name: string; value: any }[] }): Props => Object.fromEntries((o.properties ?? []).map(p => [p.name, p.value]));
 const STARTER_COUNTER: Record<string, string> = { allosaurus: 'mammuthus', stegosaurus: 'allosaurus', mammuthus: 'stegosaurus' };
-export interface BattleRequest { wild: boolean; foe: Creature[]; trainerId?: string; trainerName?: string; /** Trial number when the opponent is a Warden */ seal?: number; /** opposing species the player had already met before this battle (they get strong/weak hints) */ knownFoes?: string[]; bg: string; canLose?: boolean; /** Battle song id; BattleScene picks the usual one when omitted. */ music?: string }
+export interface BattleRequest { /** an Alpha den fight (1.7): the wild foe picks its moves well */ alpha?: boolean; wild: boolean; foe: Creature[]; trainerId?: string; trainerName?: string; /** Trial number when the opponent is a Warden */ seal?: number; /** opposing species the player had already met before this battle (they get strong/weak hints) */ knownFoes?: string[]; bg: string; canLose?: boolean; /** Battle song id; BattleScene picks the usual one when omitted. */ music?: string }
 /** A song id if the music set has it, otherwise a fallback that always exists. */
 const song = (id: string, fallback: string) => (SONGS[id] ? id : fallback);
 const WALK_MS = 150, RUN_MS = 96, BIKE_MS = 62;
 export const BIKE_PRICE = 800;
 
+/** Loose objects that can be searched, with the chance that something is inside. */
+const LOOT: Record<string, { name: string; chance: number }> = { barrel: { name: 'barrel', chance: 0.6 }, crate: { name: 'crate', chance: 0.6 }, bones: { name: 'old bones', chance: 0.5 }, skull: { name: 'skull', chance: 0.5 }, cannon: { name: 'old cannon', chance: 0.55 }, anchor: { name: 'anchor', chance: 0.5 }, jolly: { name: 'pirate flag', chance: 0.55 }, shells: { name: 'shells', chance: 0.3 }, starfish: { name: 'starfish', chance: 0.3 } };
+const LOOT_POOL = [['amber-capsule', 'fern-poultice', 'clay-wrap'], ['resin-capsule', 'cycad-salve', 'smoke-bundle'], ['copal-capsule', 'horsetail-tonic', 'reviving-root'], ['deep-amber-capsule', 'ginkgo-draught', 'spring-flask']];
 export class OverworldScene extends Phaser.Scene {
   constructor() { super('Overworld'); }
   map!: Phaser.Tilemaps.Tilemap; mapName = ''; mapProps: Props = {}; coll: number[][] = []; zones: { zone: string; x: number; y: number; w: number; h: number }[] = [];
@@ -109,6 +112,7 @@ export class OverworldScene extends Phaser.Scene {
     this.layers.push(ground, decor, above); this.dressGround(map, ts, ground as Phaser.Tilemaps.TilemapLayer, K);
     this.ambience();
     const cl = map.getLayer('collision')!; this.coll = cl.data.map(row => row.map(t => (t.index > 0 ? 1 : 0)));
+    for (const k of Object.keys(G.s.flags)) if (k.startsWith(`loot:${name}:`)) { const [x, y] = k.split(':').slice(2).map(Number); map.removeTileAt(x, y, true, false, 'decor'); if (this.coll[y]) this.coll[y][x] = 0; } // 1.6.3: searched objects stay gone
     const obj = (n: string) => map.getObjectLayer(n)?.objects ?? [];
     this.zones = obj('encounters').map(o => ({ zone: propsOf(o).zone, x: o.x! / 16, y: o.y! / 16, w: o.width! / 16, h: o.height! / 16 }));
     this.warps = obj('warps').map(o => ({ x: o.x! / 16, y: o.y! / 16, w: o.width! / 16, props: propsOf(o) }));
@@ -324,6 +328,7 @@ export class OverworldScene extends Phaser.Scene {
     const tr = this.at(this.triggers, this.px, this.py);
     if (tr && !(tr.props.ifNotFlag && G.s.flags[tr.props.ifNotFlag])) return async () => { this.path = []; await this.runScript(tr.props.script); if (tr.props.pushBack) await this.step(OPP[this.dir]); this.busy = false; };
     const seen = this.trainerSeeing(); if (seen) return async () => { this.path = []; await this.trainerApproach(seen.n, seen.k); this.busy = false; };
+    { const ln = this.lootAt(this.px, this.py); if (ln) { const got = this.rollLoot(this.px, this.py, ln); if (got) this.toast(got, 1600); } }
     const z = this.at(this.zones, this.px, this.py); this.stepsSinceBattle++;
     if ((G.s.repel ?? 0) > 0) { G.s.repel!--; if (!G.s.repel) return async () => { this.path = []; this.busy = true; await this.dlg.say('The Smoke Bundle has burned out. Wild organisms will come close again.'); this.dlg.hide(); this.busy = false; }; return null; }
     if (z && G.s.party.some(c => c.hp > 0)) { const zone = C.zones[z.zone]; if (this.stepsSinceBattle > 2 && G.rng() < zone.rate) { this.stepsSinceBattle = 0; return async () => { this.path = []; await this.wildEncounter(z.zone); }; } }
@@ -365,6 +370,7 @@ export class OverworldScene extends Phaser.Scene {
       return;
     }
     if (Math.abs(tx - this.px) + Math.abs(ty - this.py) === 1) { const wt = this.map.getTileAt(tx, ty, true, 'ground'); if (wt && String(this.tileInfo().names[wt.index - 1] ?? '').startsWith('water')) { this.setFacing(tx > this.px ? 'right' : tx < this.px ? 'left' : ty > this.py ? 'down' : 'up'); this.fish(tx, ty); return; } }
+    if (this.blocked(tx, ty) && this.lootAt(tx, ty)) { if (Math.abs(tx - this.px) + Math.abs(ty - this.py) === 1) { this.setFacing(tx > this.px ? 'right' : tx < this.px ? 'left' : ty > this.py ? 'down' : 'up'); this.interact(); } else { const r = this.bfs(this.px, this.py, (x, y) => Math.abs(x - tx) + Math.abs(y - ty) === 1); if (r) { this.path = r; this.pathTarget = null; } } return; }
     if (this.blocked(tx, ty)) return;
     const route = this.bfs(this.px, this.py, (x, y) => x === tx && y === ty); if (route) { this.path = route; this.pathTarget = null; }
   }
@@ -384,11 +390,20 @@ export class OverworldScene extends Phaser.Scene {
     return null;
   }
   // ---------------- interaction ----------------
+  /** 1.6.3: every loose object on the ground can be searched once for a random-rarity find, and is gone afterwards. Returns the object's name, if one lies here. */
+  private lootAt(x: number, y: number) { const t = this.map.getTileAt(x, y, false, 'decor'); if (!t) return null; const n = String(this.tileInfo().names[t.index - 1] ?? ''); return LOOT[n] ? n : null; }
+  private rollLoot(x: number, y: number, n: string): string {
+    const L = LOOT[n]; G.s.flags[`loot:${this.mapName}:${x}:${y}`] = true; this.map.removeTileAt(x, y, true, false, 'decor'); if (this.coll[y]) this.coll[y][x] = 0;
+    if (G.rng() >= L.chance) return '';
+    const r = G.rng(), tier = r < 0.04 ? 3 : r < 0.17 ? 2 : r < 0.45 ? 1 : 0, pool = LOOT_POOL[tier].filter(id => C.items[id]), id = pool[Math.floor(G.rng() * pool.length)];
+    giveItem(id, 1); Audio.sfxPlay(tier >= 2 ? 'caught' : 'confirm'); return `${['Common', 'Rare', 'Epic', 'Legendary'][tier]} find: ${C.items[id].name}!`;
+  }
   private npcAt(x: number, y: number) { return this.npcs.find(n => n.x === x && n.y === y); }
   private async interact() {
     const [dx, dy] = DV[this.dir]; let n = this.npcAt(this.px + dx, this.py + dy);
     const tile = this.map.getTileAt(this.px + dx, this.py + dy, true, 'ground');
     if (!n && tile && tile.index - 1 === 34 /* counter */) n = this.npcAt(this.px + dx * 2, this.py + dy * 2);
+    if (!n) { const lx = this.px + dx, ly = this.py + dy, ln = this.lootAt(lx, ly); if (ln) { this.busy = true; this.player.anims.stop(); const got = this.rollLoot(lx, ly, ln); await this.dlg.say(`You search the ${LOOT[ln].name}. ${got || 'Nothing inside.'}`); this.dlg.hide(); this.busy = false; return; } }
     if (!n) { if (tile && String(this.tileInfo().names[tile.index - 1] ?? '').startsWith('water')) await this.fish(this.px + dx, this.py + dy); return; }
     this.busy = true; this.player.anims.stop();
     if (n.sprite) { n.dir = OPP[this.dir]; n.sprite.setFrame(DIR_ROW[n.dir] * 3); n.nextWander = this.time.now + 4000; }
@@ -436,12 +451,28 @@ export class OverworldScene extends Phaser.Scene {
           if (r.spare >= 4) { const n = sealCount(G.s), bonus = n >= 8 ? 'deep-amber-capsule' : n >= 5 ? 'copal-capsule' : n >= 2 ? 'resin-capsule' : 'amber-capsule'; giveItem(bonus, 2); await this.dlg.say(`Clean work! Under the slab you also find 2 ${C.items[bonus].name}s.`); } }
         else await this.dlg.say('The spot is still here. Come back and try again any time.'); }
       if (st.lab) await this.lab();
+      if (st.alpha) { const go = await runMenu(this, [{ label: 'Step inside', right: `Lv ${Math.min(60, (TRIALS.find(x => x.trail === st.alpha)?.level ?? 9) + 2)}`, value: true }, { label: 'Back away', value: false }], { x: 120, y: 72 + viewH(this) - 160, w: 116, depth: 370 }); this.dlg.hide(); if (go) await this.alphaDen(st.alpha); }
       if (st.ferry) { this.dlg.hide(); if (await this.ferry()) return; }
       if (st.battle) { this.dlg.hide(); const tr = C.trainers[st.battle]; const npcR = this.npcs.find(n => n.props.sprite === tr.sprite) ?? npc; await this.trainerBattle(npcR ?? { name: tr.id, x: 0, y: 0, dir: 'down', props: {}, kind: 'npc' }, true, tr.id); }
     }
     this.dlg.hide();
     if (id === 'calder-intro') { const r = this.npcs.find(n => n.name === 'rival'); if (r?.sprite) { r.sprite.anims.play('rival-walk-down', true); this.tweens.add({ targets: r.sprite, y: r.sprite.y + 80, duration: 900, onComplete: () => { r.sprite?.destroy(); this.npcs = this.npcs.filter(n => n !== r); } }); } }
     if (!npc) this.busy = false;
+  }
+  /** An Alpha den (1.7): the trail's mightiest organism, two levels above the Warden's trail level, holding an item, fought as a wild battle. Beat it or catch it and the den falls quiet. */
+  private async alphaDen(trail: string) {
+    const t = TRIALS.find(x => x.trail === trail) ?? trialOf(1), HELD = ['flint-fang', 'amber-lens', 'shell-plate', 'moss-wrap', 'keen-claw'];
+    const pool = [...new Set(['a', 'b', 'c', 'w'].flatMap(k => (C.zones[`${trail}-${k}`]?.entries ?? []).map(e => e.species)))].map(id => C.creatures[id]).filter(c => c && !c.legendary && !c.starter);
+    const might = (c: (typeof pool)[number]) => Object.values(c.baseStats).reduce((a, b) => a + b, 0) + (c.period === 'Today' ? 0 : 40); // the old giants lead
+    const top = pool.sort((a, b) => might(b) - might(a))[0]; if (!top) return;
+    const foe = spawn(top.id, Math.min(60, t.level + 2)); foe.alpha = true; foe.nickname = `Alpha ${top.commonName ?? top.genus}`; foe.held = HELD[(t.n - 1) % HELD.length]; markSeen(top.id);
+    const zone = C.zones[`${trail}-c`] ?? C.zones[`${trail}-a`];
+    const r = await this.startBattle({ wild: true, alpha: true, foe: [foe], bg: zone?.bg ?? (this.mapProps.battleBg ? 'battle-' + this.mapProps.battleBg : 'battle-ferns') });
+    if (r === 'lose') { await this.blackout(); return; }
+    if (r === 'win' || r === 'caught') { G.s.flags[`den:${trail}`] = true; this.busy = true;
+      if (r === 'win') { const prize = t.n >= 8 ? 'deep-amber-capsule' : t.n >= 4 ? 'copal-capsule' : 'resin-capsule'; giveItem(prize, 3); G.s.money += 150 * t.n; Audio.sfxPlay('caught'); await this.dlg.say(`The Alpha is beaten! In the den you find 3 ${C.items[prize].name}s and $${150 * t.n}.`); }
+      else await this.dlg.say(`You caught the Alpha! It still holds its ${C.items[foe.held!].name}. The den falls quiet.`);
+      this.dlg.hide(); }
   }
   /** Move relearner (1.6): any move from the creature's own list at or below its level, free. */
   private async relearn() {
@@ -566,7 +597,7 @@ export class OverworldScene extends Phaser.Scene {
     const tr = C.trainers[trainerId ?? n.props.trainer]; if (!tr) return;
     await this.runScriptLines(tr.intro);
     const rivalPartner = G.s.rivalStarter && C.creatures[G.s.rivalStarter] ? G.s.rivalStarter : (C.creatureList.find(c => c.starter && c.id !== G.s.starter) ?? C.creatureList[0]).id;
-    const foe = tr.party === 'counterStarter' ? [spawn(rivalPartner, tr.level ?? 5)] : tr.party.map(p => spawn(p.species === '$rival' ? rivalPartner : p.species, Math.min(60, p.level + (tr.seal ? 1 : 0))));
+    const foe = tr.party === 'counterStarter' ? [spawn(rivalPartner, tr.level ?? 5)] : tr.party.map(p => spawn(p.species === '$rival' ? rivalPartner : p.species, Math.min(60, p.level + (tr.seal && tr.seal > 1 ? 1 : 0))));
     const canLose = tr.id === 'rival-1';
     const r = await this.startBattle({ wild: false, foe, trainerId: tr.id, seal: tr.seal, trainerName: `${tr.title} ${tr.name}`, bg: tr.bg ?? (this.mapProps.battleBg ? 'battle-' + this.mapProps.battleBg : 'battle-ferns'), canLose, music: tr.seal ? (tr.seal === TRIAL_COUNT ? 'final' : 'trial') : undefined });
     this.busy = true;

@@ -217,6 +217,8 @@ export function genTrail(sp: TrailSpec): Built {
   const pr = pocketRects.map(p => ({ r: rect(p.u0, p.v0, p.u1, p.v1), door: xy(p.u0 === 2 ? p.u1 + 1 : p.u0 - 1, p.door) }));
   const anyBand = (i: number) => bandRect(Math.max(1, Math.min(N - 1, 1 + ((i * 2) % Math.max(1, N - 1)))));
   [0, 1, 2, 3].forEach(i => { const P = pr[i]; const p = (P && findSpot(P.r, 1, 1, (x, y) => -dist(x, y, P.door))) ?? nearPath(anyBand(i), xy(Math.floor(U / 2), bandLo[1]), 'a supply cache', 4); post(`cache-${i}`, p, 'chest', { script: `cache-${sp.name}-${i}` }); });
+  // 1.7: the Alpha den, well off the path near the far end of the trail
+  post('den', nearPath(bandRect(Math.max(1, N - 2)), xy(4, lanes[Math.max(1, N - 2)]), 'the alpha den', 5), 'den', { script: `den-${sp.name}` });
   // 1.6: two quest givers by the path and one lost pack well off it
   { const mid = Math.max(1, Math.min(N - 1, Math.floor(N / 2)));
     person('quest-show', nearPath(bandRect(mid), xy(U - 5, lanes[mid]), 'a quest giver', 2), { sprite: 'student', dir: 'down', script: `quest-${sp.name}-show` });
@@ -307,7 +309,7 @@ export function genTrail(sp: TrailSpec): Built {
   for (let n = 0, tries = 0; n < (W * H) / 260 && tries < 900; tries++) { const x = ri(2, W - 3), y = ri(2, H - 3); if (!isolated(x, y, 1, 1)) continue; let near = false; for (let dy = -3; dy <= 3 && !near; dy++) for (let dx = -3; dx <= 3; dx++) if (inb(x + dx, y + dy) && (KR[I(x + dx, y + dy)] === PATH || KR[I(x + dx, y + dy)] === DOCK)) { near = true; break; } if (!near) continue; KR[I(x, y)] = ROCKS; m.set(x, y, clutter[n % clutter.length], 'decor'); n++; }
   // beach litter that can be walked over: shells and starfish on bare sand
   // 0.8.0: scarlet flowers on open ground of every warm island
-  if (!cold) for (let n = 0, tries = 0; n < (W * H) / 40 && tries < 3000; tries++) { const x = ri(2, W - 3), y = ri(2, H - 3), i = I(x, y); if (KR[i] !== OPEN || zone[i] || m.decor[i] || npcAt[i]) continue; m.set(x, y, 'redflower', 'decor'); n++; }
+  // 1.6.3: the scattered scarlet flowers are gone. The player read every small thing on the ground as a pick-up, so only searchable objects lie loose now.
   if (T.soil[0].startsWith('sand')) for (let n = 0, tries = 0; n < (W * H) / 70 && tries < 2000; tries++) { const x = ri(2, W - 3), y = ri(2, H - 3), i = I(x, y); if (KR[i] !== OPEN || zone[i] || m.decor[i] || npcAt[i]) continue; m.set(x, y, n % 3 ? 'shells' : 'starfish', 'decor'); n++; }
   for (const p of startWarps) keep(p.x, p.y);
   m.props.spawnX = entry.x; m.props.spawnY = entry.y; if (dock) { m.props.dockX = dock.x; m.props.dockY = dock.y; }

@@ -236,10 +236,22 @@ function wreck(g: Ctx) { // 48 x 32: the ribs of a beached hull, half sunk in th
   const rag = new Path2D(); rag.moveTo(40, 8.6); rag.quadraticCurveTo(36, 12, 37.4, 17); rag.lineTo(39.4, 14.4); rag.lineTo(40.4, 17.4); rag.lineTo(41.8, 13.4); rag.lineTo(43.8, 12.4); rag.closePath(); g.fillStyle = 'rgba(226,214,184,0.9)'; g.fill(rag);
   for (const [x, y] of [[5, 28.6], [44, 28.8], [26, 29.6]]) ellipse(g, x, y, 4, 1.2, 'rgba(240,226,180,0.8)'); ellipse(g, 12.4, 26.4, 1.3, 0.9, '#e8743a');
 }
+// 1.6.3: the player could not tell what the old round emblems meant. Buildings now carry a plain white board with a picture and a word.
+const GLYPH: Record<string, string[]> = { H: ['101', '101', '111', '101', '101'], E: ['111', '100', '110', '100', '111'], A: ['010', '101', '111', '101', '101'], L: ['100', '100', '100', '100', '111'], S: ['111', '100', '111', '001', '111'], O: ['111', '101', '101', '101', '111'], P: ['111', '101', '111', '100', '100'] };
+function word(g: Ctx, text: string, x: number, y: number, u: number, col: string) { [...text].forEach((ch, k) => GLYPH[ch].forEach((row, j) => [...row].forEach((b, i) => { if (b === '1') rect(g, x + k * 4 * u + i * u, y + j * u, u + 0.03, u + 0.03, col); }))); }
+/** A sign board centred on (cx, cy): a red cross and HEAL, or a gold $ coin and SHOP. u is the size of one letter block. */
+function board(g: Ctx, cx: number, cy: number, u: number, kind: 'heal' | 'shop') {
+  const tw = 15 * u, ic = 5.6 * u, w = ic + tw + 4 * u, h = 8 * u, x = cx - w / 2, y = cy - h / 2;
+  rrect(g, x - 0.5, y - 0.5, w + 1, h + 1, 1, '#1a0f06'); rrect(g, x, y, w, h, 0.8, kind === 'heal' ? '#fbf7ee' : '#fff4cf', kind === 'heal' ? '#c8352b' : '#8f5f18', 0.5);
+  const ix = x + 1.4 * u + ic / 2, iy = cy;
+  if (kind === 'heal') { rect(g, ix - 0.9 * u, iy - 2.5 * u, 1.8 * u, 5 * u, '#d2281e'); rect(g, ix - 2.5 * u, iy - 0.9 * u, 5 * u, 1.8 * u, '#d2281e'); }
+  else { ellipse(g, ix, iy, 2.8 * u, 2.8 * u, '#8f5f18'); ellipse(g, ix, iy, 2.4 * u, 2.4 * u, '#f2c23c'); const d = 0.62 * u, ox = ix - 1.5 * d, oy = iy - 2.5 * d; ['111', '100', '111', '001', '111'].forEach((row, j) => [...row].forEach((b, i) => { if (b === '1') rect(g, ox + i * d, oy + j * d, d + 0.03, d + 0.03, '#5a3408'); })); rect(g, ix - d / 2, iy - 3.3 * d, d, 6.6 * d, '#5a3408'); }
+  word(g, kind === 'heal' ? 'HEAL' : 'SHOP', x + ic + 2.4 * u, cy - 2.5 * u, u, kind === 'heal' ? '#c8352b' : '#7a2a12');
+}
 function heartSign(g: Ctx, x: number, y: number, R: number) { ellipse(g, x, y, R, R, '#1a0f06'); ellipse(g, x, y, R * 0.9, R * 0.9, lin(g, x - R, y - R, x + R, y + R, 0, '#ffe9a0', 0.5, '#e0aa3a', 1, '#8f5f18')); ellipse(g, x, y, R * 0.73, R * 0.73, '#f4efe2'); const k = R / 8.2;
   const h = new Path2D(); h.moveTo(x, y + 4.4 * k); h.bezierCurveTo(x - 7 * k, y - 0.8 * k, x - 3 * k, y - 5.4 * k, x, y - 1.9 * k); h.bezierCurveTo(x + 3 * k, y - 5.4 * k, x + 7 * k, y - 0.8 * k, x, y + 4.4 * k); h.closePath(); g.fillStyle = lin(g, x - 4 * k, y - 4 * k, x + 4 * k, y + 4 * k, 0, '#ff8a7a', 1, '#c8352b'); g.fill(h);
   const l = new Path2D(); l.moveTo(x - 0.2 * k, y + 2.2 * k); l.quadraticCurveTo(x - 2.2 * k, y - 0.6 * k, x + 0.3 * k, y - 1.6 * k); l.quadraticCurveTo(x + 2.2 * k, y + 0.3 * k, x - 0.2 * k, y + 2.2 * k); g.fillStyle = '#8fe07a'; g.fill(l); }
-function healhouse(g: Ctx) { house(g, true); heartSign(g, 32, 11.4, 6.6); }
+function healhouse(g: Ctx) { house(g, true); board(g, 32, 11.4, 1.2, 'heal'); }
 /** A market stall, 48 x 32: striped awning with a round sign, two posts, goods on either side; the keeper stands in the gap. */
 function stall(g: Ctx, a: string, b: string, sign: (g: Ctx, x: number, y: number) => void, goods: (g: Ctx) => void) {
   shadow(g, 24, 30.6, 22, 2, 0.3);
@@ -250,7 +262,7 @@ function stall(g: Ctx, a: string, b: string, sign: (g: Ctx, x: number, y: number
   for (let y = 4.4; y < 13; y += 1.7) rect(g, 0, y, 48, 0.18, 'rgba(255,255,255,0.14)'); g.restore(); g.strokeStyle = dk(a, 0.6); g.lineWidth = 0.35; g.stroke(aw);
   for (let i = 0; i < 8; i++) { const x0 = 0.6 + i * 5.85; const sc = new Path2D(); sc.moveTo(x0, 13); sc.quadraticCurveTo(x0 + 2.9, 17.2, x0 + 5.85, 13); sc.closePath(); g.fillStyle = dk(i % 2 ? a : b, 0.12); g.fill(sc); g.strokeStyle = dk(a, 0.6); g.lineWidth = 0.25; g.stroke(sc); }
   rect(g, 2.4, 2.2, 43.2, 1.3, lin(g, 0, 2.2, 0, 3.5, 0, '#ffe48a', 1, '#a8731f'));
-  ellipse(g, 24, 7.2, 6.3, 6.3, '#1a0f06'); ellipse(g, 24, 7.2, 5.7, 5.7, lin(g, 18, 1.5, 30, 13, 0, '#ffe9a0', 0.5, '#e0aa3a', 1, '#8f5f18')); ellipse(g, 24, 7.2, 4.6, 4.6, '#1d1610'); sign(g, 24, 7.2);
+  board(g, 24, 7.6, 1.18, a === '#1f8f86' ? 'heal' : 'shop'); void sign;
 }
 function healpost(g: Ctx) { stall(g, '#1f8f86', '#f4efe2', (g, x, y) => { // a gold heart with a green leaf: the healing symbol
     const h = new Path2D(); h.moveTo(x, y + 3.2); h.bezierCurveTo(x - 5.2, y - 0.6, x - 2.2, y - 4, x, y - 1.4); h.bezierCurveTo(x + 2.2, y - 4, x + 5.2, y - 0.6, x, y + 3.2); h.closePath(); g.fillStyle = lin(g, x - 3, y - 3, x + 3, y + 3, 0, '#ff8a7a', 1, '#c8352b'); g.fill(h); g.strokeStyle = '#ffe48a'; g.lineWidth = 0.4; g.stroke(h);

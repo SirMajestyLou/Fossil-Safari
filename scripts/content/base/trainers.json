@@ -7,7 +7,7 @@
    "sprite": "rival",
    "reward": 300,
    "party": "counterStarter",
-   "level": 5,
+   "level": 4,
    "intro": "rival-battle-intro",
    "defeat": "rival-battle-lose",
    "victory": "rival-battle-win"

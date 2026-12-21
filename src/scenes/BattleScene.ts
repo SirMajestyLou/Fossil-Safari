@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { Audio } from '../audio/tracker';
 import { C } from '../core/content';
+import { sealCount } from '../world/story';
 import { G, addCreature, markCaught } from '../state';
 import { Battle, resolveLearn, type BattleEvent, type Side } from '../core/battle';
 import { maxHp, nameOf, sciName, stageIndex, xpForLevel } from '../core/creature';
@@ -29,8 +30,9 @@ export class BattleScene extends Phaser.Scene {
     // One difficulty (1.6.1, the player asked for a single tough but fair setting): Wardens and the rival think ahead (switch, heal, set up, finish),
     // other trainers usually pick their best move, wild organisms act loosely.
     const boss = !!req.seal || !!req.trainerId?.startsWith('rival');
-    const ai = req.wild ? 'random' : boss ? 'smart' : 'keen';
-    const foeHeals = !boss ? 0 : req.seal ? (req.seal >= 7 ? 2 : 1) : req.trainerId === 'rival-1' ? 0 : 1;
+    const early = sealCount(G.s) === 0; // before the first Seal everyone goes easier: the opening hours teach, they do not punish
+    const ai = req.alpha ? 'keen' : req.wild ? 'random' : early ? (req.seal ? 'keen' : 'random') : boss ? 'smart' : 'keen';
+    const foeHeals = !boss || early ? 0 : req.seal ? (req.seal >= 7 ? 2 : 1) : req.trainerId === 'rival-1' ? 0 : 1;
     this.b = new Battle(C, { player: G.s.party, foe: req.foe, wild: req.wild, trainerName: req.trainerName, rng: G.rng, bag: G.s.bag, ai, foeHeals });
     Audio.play(req.music ?? (req.wild ? 'battle' : 'trainer'));
     this.add.rectangle(0, 0, W, 160, 0x1c1710).setOrigin(0);
@@ -39,7 +41,7 @@ export class BattleScene extends Phaser.Scene {
     let look = req.trainerId ? looks[hashId(req.trainerId) % looks.length] : looks[Math.floor(Math.random() * looks.length)]; if (!req.trainerId && looks.length > 1 && base + look === BattleScene.lastBg) look = looks[(looks.indexOf(look) + 1) % looks.length]; BattleScene.lastBg = base + look;
     this.bg = this.add.image(W / 2, 80, base + look).setDisplaySize(W, 160); this.bg.setData('sx', this.bg.scaleX).setData('sy', this.bg.scaleY); // backdrops are painted at 4x
     this.add.ellipse(176, 64, 74, 14, 0x000000, 0.22).setDepth(4); this.add.ellipse(62, 110, 86, 15, 0x000000, 0.22).setDepth(4);
-    this.foeSpr = this.add.image(176, 66, ...crTex(this.b.f.species, stageIndex(C.creatures[this.b.f.species], this.b.f.level))).setOrigin(0.5, 1).setDepth(5).setFlipX(true).setScale(CR_BASE.front);
+    this.foeSpr = this.add.image(176, 66, ...crTex(this.b.f.species, stageIndex(C.creatures[this.b.f.species], this.b.f.level))).setOrigin(0.5, 1).setDepth(5).setFlipX(true).setScale(CR_BASE.front * (this.b.f.alpha ? 1.22 : 1));
     this.plSpr = this.add.image(62, 112, '__DEFAULT').setOrigin(0.5, 1).setDepth(6).setVisible(false);
     this.foeSpr.x = 262; this.tweens.add({ targets: this.foeSpr, x: 176, duration: 420, delay: 380, ease: 'Cubic.easeOut', onComplete: () => this.breathe(this.foeSpr) }); // the foe strides in as the strata part
     this.dlg = new DialogBox(this, 300); pump(this, this.dlg); this.events.on(Phaser.Scenes.Events.POST_UPDATE, this.snap, this); this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => { this.events.off(Phaser.Scenes.Events.POST_UPDATE, this.snap, this); this.bobs.clear(); });
@@ -77,7 +79,7 @@ export class BattleScene extends Phaser.Scene {
     c.add(label(this, x + 6, y + 3.5, nameOf(C, cr), { size: 8.5, min: 6, weight: 900, w: w - 13.5 - lv.width }));
     // scientific name small underneath; the genus alone when the full name would not fit
     const sw = side === 'foe' ? w - 24 : 72, sci = sciName(def); c.add(label(this, x + 7, y + (side === 'foe' ? 23.2 : 22.2), fit(sci, { size: 6.5, min: 6, w: sw }).lines[0].endsWith('...') ? def.genus : sci, { size: 6.5, min: 6, w: sw }).setAlpha(0.7));
-    const st = def.stages[stageIndex(def, cr.level)].name;
+    const st = cr.alpha ? 'Den Alpha' : def.stages[stageIndex(def, cr.level)].name;
     if (side === 'foe' && G.s.journal.caught.includes(cr.species)) { const g = this.add.graphics(); g.fillStyle(INK).fillCircle(x + w - 10, y + 27.6, 2.6).fillStyle(0xd98e2b).fillCircle(x + w - 10, y + 27.6, 2); c.add(g); }
     if (cr.status) { const [tag, col] = STATUS_TAG[cr.status] ?? ['???', 0]; const g = this.add.graphics().fillStyle(INK).fillRoundedRect(x + 7, y + 13.5, 22, 8.5, 2).fillStyle(col).fillRoundedRect(x + 7.6, y + 14.1, 20.8, 7.3, 1.6); c.add(g); c.add(label(this, x + 18, y + 13.6, tag, { light: true, size: 6.5, weight: 900, align: 'center' })); }
     else c.add(label(this, x + 7, y + 13.5, st, { size: 7, w: 35, min: 5 }).setAlpha(0.7));

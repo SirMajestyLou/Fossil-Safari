@@ -28,7 +28,8 @@ export function trailPool(creatures: Cr[], t: Trial): Cr[] {
   const half = Math.ceil(all.length / 2); return t.tier === 1 ? all.slice(0, half) : all.slice(half);
 }
 /** Wild level range on a trial's trail: a few below the Warden. */
-export const wildLevels = (t: Trial) => ({ lo: Math.max(2, t.level - 6), hi: t.level - 3 });
+/** 1.6.3: the first trail is a level gentler (2 to 5), after the player lost three fights in a row at the start. */
+export const wildLevels = (t: Trial) => (t.n === 1 ? { lo: 2, hi: 5 } : { lo: Math.max(2, t.level - 6), hi: t.level - 3 });
 
 const ZONE_NAMES: Record<string, [a: string, b: string, c: string, w: string]> = {
   'morrison-trail': ['Fern thicket', 'Conifer grove', 'Deep fern brake', 'Creek shallows'], 'isle-cambria': ['Sponge garden', 'Reef flats', 'Deep reef', 'Tide pools'],
@@ -82,7 +83,7 @@ export function buildWorld({ creatures, enc, trainers, dialogue, errors, facts, 
       const i = row.optional ? 1 : req.indexOf(row); const r = rngOf(row.id);
       const size = Math.min(pool.length, Math.max(1, Math.min(4, 2 + Math.floor(t.n / 4)) - (i === 0 ? 1 : 0)));
       const late = t.n >= 11 ? 4 : t.n >= 8 ? 3 : 0; // the late islands hold the strongest animals, so their trail trainers sit a little lower
-      const top = (row.optional ? t.level - 2 : t.level - 4 + Math.min(2, i)) - late;
+      const top = (row.optional ? t.level - 2 : t.level - 4 + Math.min(2, i)) - late - (t.n === 1 ? 1 : 0);
       // a window of the strength-ordered pool: early trainers use the weak end, later ones the middle; Wardens keep the very top
       const centre = Math.round((pool.length - 1) * (row.optional ? 0.55 : (i + 0.6) / (req.length + 1.2))), span = Math.max(size, Math.ceil(pool.length / 4));
       const from = Math.max(0, Math.min(pool.length - span, centre - Math.floor(span / 2))); const win = pool.slice(from, from + span);
@@ -137,6 +138,8 @@ export function buildWorld({ creatures, enc, trainers, dialogue, errors, facts, 
       { ...say('My pack! You found it. Take this, with my thanks.', G), ifFlag: got, ifNotFlag: done }, ...prize.map(p => ({ ...p, ifFlag: got, ifNotFlag: done })), { setFlag: done, ifFlag: got, ifNotFlag: done }];
       S[`quest-${q.id}-pack`] = [{ ...say('You already picked up the pack that lay here.'), ifFlag: got }, { ...say('A lost field pack! Its owner must be somewhere on this trail.'), ifNotFlag: got }, { setFlag: got }]; }
   }
+  // 1.7: one Alpha den a trail (the player chose this to replace the dig spots)
+  for (const t of TRIALS) { const f = `den:${t.trail}`; S[`den-${t.trail}`] = [{ ...say('The den is quiet. Its Alpha is gone.'), ifFlag: f }, { ...say('Deep claw marks ring this den. A low growl rolls out. An ALPHA lives here: bigger, stronger and smarter than the rest.'), ifNotFlag: f }, { alpha: t.trail, ifNotFlag: f }]; }
   S['assistant-lab'] = [say('I hand out the Field Journal prizes, and I can help a creature remember an old move.', 'Assistant Ravi'), { lab: true }];
   for (const i of ISLANDS) S[`ferry-${i.id}`] = [say('Rift ferry. Where to, ranger?', 'Captain Ode'), { ferry: true }];
 

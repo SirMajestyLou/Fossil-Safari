@@ -266,7 +266,7 @@ describe('story: 12 Strata Trials on 9 islands', () => {
   });
   it('puts every creature in a habitat on its own trail, with wild levels below the Warden', () => {
     const seen = new Set<string>();
-    for (const t of TRIALS) for (const k of ['a', 'b', 'c', 'w']) { const z = C.zones[`${t.trail}-${k}`]; expect(z, `${t.trail}-${k}`).toBeTruthy(); for (const e of z.entries) { seen.add(e.species); if (!C.creatures[e.species].legendary) expect(C.creatures[e.species].island).toBe(t.island); expect(e.maxLevel).toBeLessThan(t.level); expect(e.minLevel).toBeGreaterThanOrEqual(Math.max(2, t.level - 6)); } }
+    for (const t of TRIALS) for (const k of ['a', 'b', 'c', 'w']) { const z = C.zones[`${t.trail}-${k}`]; expect(z, `${t.trail}-${k}`).toBeTruthy(); for (const e of z.entries) { seen.add(e.species); if (!C.creatures[e.species].legendary) expect(C.creatures[e.species].island).toBe(t.island); expect(e.maxLevel).toBeLessThan(t.level); expect(e.minLevel).toBeGreaterThanOrEqual(t.n === 1 ? 2 : Math.max(2, t.level - 6)); } }
     for (const c of C.creatureList) expect(seen.has(c.id), c.id).toBe(true);
   });
   it('never uses the word gym, and every script line fits the story glossary', () => {
