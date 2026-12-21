@@ -1,7 +1,7 @@
 // Body plans, part H (0.5.0): plants, fungi and the small or soft-bodied animals that the older plans cannot draw.
 // Every painter draws three true life stages (st 0, 1, 2), for example caterpillar, chrysalis, butterfly. All face right; the ground is y = 60.
 import { type Ctx } from './lib';
-import { tube, poly, ell, tubeLoop, ramp, dark, part, eye, line, curve, dot, tri, type Pt } from './geom';
+import { tube, poly, ell, tubeLoop, ramp, dark, part, eye, line, curve, dot, tri, stroke, type Pt } from './geom';
 import { rng, shade, mix } from './lib';
 import { kit, type Spec } from './plans-a';
 import { PLANS as DP } from './plans-d';
@@ -107,6 +107,10 @@ function jelly(x: Ctx, st: number, s: Spec) {
   const K = kit(st, s);
   if (st === 0) { part(x, ell(50, 58, 12, 3), ramp('#7a7468')); part(x, tube([[50, 57, 2.4], [50, 49, 1.8], [50, 45, 2.6]], 0.5), K.B); for (let i = 0; i < 8; i++) { const a = -Math.PI / 2 + (i - 3.5) * 0.3; curve(x, K.B[4], 0.6, 50, 45, 50 + Math.cos(a) * 4, 42, 50 + Math.cos(a) * 7, 45 + Math.sin(a) * 9); } return; }
   if (st === 1) { for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; part(x, tubeLoop([[40, 40], [40 + Math.cos(a - 0.2) * 9, 40 + Math.sin(a - 0.2) * 9], [40 + Math.cos(a) * 12, 40 + Math.sin(a) * 12], [40 + Math.cos(a + 0.2) * 9, 40 + Math.sin(a + 0.2) * 9]]), K.B, { lw: 0.4 }); } part(x, ell(40, 40, 4.4, 4.4), K.BL); return; }
+  if (s.box) { // box jellyfish: a tall, square, see-through bell with a clump of long tentacles at each corner
+    for (const cx of [33, 44, 56, 67]) for (let i = 0; i < 5; i++) { const px = cx + (i - 2) * 0.9; curve(x, K.A[3], 0.4, px, 34, px + Math.sin(i + cx) * 3, 44, px + Math.cos(i * 1.7 + cx) * 4, 57 + (i % 3)); }
+    for (const cx of [33, 44, 56, 67]) part(x, tube([[cx, 31, 1.6], [cx, 35.5, 1.3]], 0.6), K.B, { lw: 0.35 });
+    x.globalAlpha = 0.86; part(x, tubeLoop([[30, 32.6], [29.4, 16], [34, 9.6], [50, 8], [66, 9.6], [70.6, 16], [70, 32.6], [60, 33.4], [50, 32.4], [40, 33.4]]), K.B, { fn: x => { x.globalAlpha = 0.5; for (const px of [40, 50, 60]) stroke(x, K.BL[4], 0.5, [[px, 9], [px + (px - 50) * 0.06, 20], [px, 32]], 0.3); x.strokeStyle = K.A[3]; x.lineWidth = 0.9; x.globalAlpha = 0.7; x.beginPath(); x.moveTo(40, 22); x.lineTo(44, 16); x.lineTo(56, 16); x.lineTo(60, 22); x.lineTo(56, 27); x.lineTo(44, 27); x.closePath(); x.stroke(); dot(x, K.A[2], 50, 21.6, 3, 2.2); } }); x.globalAlpha = 1; return; }
   for (let i = 0; i < 22; i++) { const px = 29 + i * 2; curve(x, K.B[4], 0.35, px, 36, px + Math.sin(i) * 2.4, 46, px + Math.cos(i * 1.7) * 3, 56 + (i % 3)); }
   for (let i = 0; i < 4; i++) part(x, tube([[44 + i * 4, 35, 1.8], [43 + i * 4.6, 43, 1.5], [45 + i * 3.6, 50, 0.7]], 0.8), K.BL, { lw: 0.35 });
   x.globalAlpha = 0.9; part(x, poly([...arc(50, 36, 22, 17, Math.PI, Math.PI * 2, 18), [70, 37.5], [64, 36.4], [57, 37.6], [50, 36.4], [43, 37.6], [36, 36.4], [30, 37.5]]), K.B, { fn: x => { for (const dx of [-5, 5]) for (const dy of [-9, -3]) { x.strokeStyle = K.A[3]; x.lineWidth = 1.2; x.beginPath(); x.ellipse(50 + dx, 36 + dy, 3.6, 2.4, 0, 0, 7); x.stroke(); } } }); x.globalAlpha = 1;
@@ -116,6 +120,12 @@ function squid(x: Ctx, st: number, s: Spec) {
   if (oct) { for (let i = 0; i < 8; i++) { const bx = 40 + i * 2.6, L = (20 + (i % 3) * 5) * g, dir = i < 4 ? -1 : 1, ex = bx + dir * L * (0.4 + (i % 4) * 0.22); part(x, tube([[bx, 46, 3.2 * g], [(bx + ex) / 2, 57, 2.4 * g], [ex, 58 - (i % 2) * 3, 1.5 * g], [ex + dir * 3, 53 - (i % 2) * 2, 0.7 * g]], 1), i % 2 ? K.B : K.D, { fn: x => { for (let k = 0; k < 6; k++) dot(x, K.BL[4], bx + (ex - bx) * k / 6, 49 + k * 1.6, 0.6); } }); }
     part(x, ell(48, 34 + (1 - g) * 10, 15 * g, 13 * g, -0.3), K.B, { fn: x => { const r = rng(4); for (let i = 0; i < 20; i++) dot(x, K.A[2], 36 + r() * 24, 24 + r() * 22, 0.8); } }); part(x, ell(56, 45, 6 * g, 4.4 * g), K.B); eye(x, 58, 43.6, 2 * K.er, K.B[0], '#e8c050'); return; }
   // squid, swimming to the right with its arms trailing
+  if (s.stout) { // colossal squid: a heavy barrel body, huge rounded fins, short thick arms with hooks and a great eye
+    const L = 40 * g, cy = 38; for (let i = 0; i < 8; i++) part(x, tube([[60, cy + (i - 3.5) * 1.3, 1.9], [69 + (i % 3), cy + (i - 3.5) * 2.5, 1.4], [75 + (i % 2) * 2.4, cy + (i - 3.5) * 3.3, 0.6]].map(p => [50 + (p[0] - 50) * g + (1 - g) * 6, p[1], p[2] * g] as [number, number, number]), 1), i % 2 ? K.B : K.D, { lw: 0.35, fn: x => { for (let k = 0; k < 4; k++) dot(x, '#f4ecd8', 63 + k * 3, cy + (i - 3.5) * (1.6 + k * 0.4), 0.4 * g); } });
+    for (const sg of [-1, 1]) part(x, tube([[60, cy + sg * 2.4, 1.1 * g], [74 * g + (1 - g) * 56, cy + sg * 9, 0.8 * g], [84 * g + (1 - g) * 60, cy + sg * 7.4, 2.6 * g]], 1), K.B, { lw: 0.35 });
+    part(x, tubeLoop([[62 - L, cy], [62 - L * 0.96, cy - 11 * g], [62 - L * 0.7, cy - 15 * g], [62 - L * 0.44, cy - 8 * g], [62 - L * 0.44, cy + 8 * g], [62 - L * 0.7, cy + 15 * g], [62 - L * 0.96, cy + 11 * g]]), K.A, { lw: 0.4 });
+    part(x, tube([[62 - L, cy, 1.6], [62 - L * 0.72, cy, 7.4 * g], [62 - L * 0.3, cy, 9.6 * g], [60, cy, 6.6 * g]], 0.5), K.B, { fn: x => { const r = rng(4); for (let i = 0; i < 30; i++) dot(x, K.A[2], 62 - r() * L, cy - 8 + r() * 16, 0.8); x.globalAlpha = 0.5; dot(x, K.BL[3], 62 - L * 0.4, cy + 6 * g, L * 0.36, 2.4 * g); x.globalAlpha = 1; } });
+    part(x, ell(61, cy, 4.6 * g, 5 * g), K.B); eye(x, 61.5, cy - 0.6, 3.6 * K.er * g, K.B[0], '#e8d880'); return; }
   const L = 44 * g, cy = 38; for (let i = 0; i < 8; i++) part(x, tube([[62, cy + (i - 3.5) * 0.9, 1.3], [72 + (i % 3), cy + (i - 3.5) * 2, 1], [80 + (i % 2) * 3, cy + (i - 3.5) * 2.6, 0.5]].map(p => [50 + (p[0] - 50) * g + (1 - g) * 6, p[1], p[2] * g] as [number, number, number]), 1), i % 2 ? K.B : K.D, { lw: 0.35 });
   for (const sg of [-1, 1]) part(x, tube([[60, cy + sg * 2, 0.9 * g], [78 * g + (1 - g) * 56, cy + sg * 7, 0.6 * g], [92 * g + (1 - g) * 60, cy + sg * 5, 1.9 * g]], 1), K.B, { lw: 0.35 });
   part(x, poly([[62 - L, cy], [62 - L * 0.8, cy - 9 * g], [62 - L * 0.55, cy - 4 * g], [62 - L * 0.8, cy + 9 * g]]), K.A, { lw: 0.4 });

@@ -3,6 +3,8 @@ import { pixelate } from './pixel';
 import { createCanvas, type Canvas } from '@napi-rs/canvas';
 import { type Ctx } from './lib';
 import { SPEC } from './species';
+import { LOOKS } from './looks';
+import { applyCoat } from './coat';
 import * as A from './plans-a';
 import * as B from './plans-b';
 import * as C from './plans-c';
@@ -17,13 +19,20 @@ const PLANS: Record<string, (x: Ctx, st: number, s: any) => void> = {
   arthropod: C.arthropod, plant: C.plant, ...D.PLANS, ...E.PLANS, ...F.PLANS, ...Gp.PLANS, ...Hp.PLANS,
 };
 export const hasSpec = (id: string) => !!SPEC[id] && !!PLANS[SPEC[id].p];
-export function drawSpecies(x: Ctx, id: string, st: number) { const s = SPEC[id]; if (!s || !PLANS[s.p]) throw new Error(`no creature art for "${id}"`); PLANS[s.p](x, st, s); }
+/** The spec for one life stage: the species' own spec, then its look for all stages, then that stage's own changes. */
+export function specFor(id: string, st: number) { const s = SPEC[id], L = LOOKS[id]; return L ? { ...s, ...(L.all ?? {}), ...(L.S?.[st] ?? {}) } : s; }
+export function drawSpecies(x: Ctx, id: string, st: number, plain = false) {
+  const s0 = SPEC[id]; if (!s0 || !PLANS[s0.p]) throw new Error(`no creature art for "${id}"`);
+  const s = specFor(id, st); PLANS[s.p](x, st, s);
+  const L = LOOKS[id], coat = L?.S?.[st]?.coat ?? L?.coat;
+  if (!plain && coat?.length) applyCoat(x, coat, measure(id, st), id + st);
+}
 const BOX = new Map<string, number[]>();
 /** Bounding box of a stage drawing in plan units, measured from a test render. */
 export function measure(id: string, st: number) {
   const key = id + st; if (BOX.has(key)) return BOX.get(key)!;
   const S = 2, W = 900, H = 640, OX = 340, OY = 420, c = createCanvas(W, H), x = c.getContext('2d') as unknown as Ctx;
-  x.translate(OX, OY); x.scale(S, S); drawSpecies(x, id, st);
+  x.translate(OX, OY); x.scale(S, S); drawSpecies(x, id, st, true);
   const d = c.getContext('2d').getImageData(0, 0, W, H).data; let a = W, b = H, e = -1, f = -1;
   for (let y = 0; y < H; y++) for (let X = 0; X < W; X++) if (d[(y * W + X) * 4 + 3] > 40) { if (X < a) a = X; if (X > e) e = X; if (y < b) b = y; if (y > f) f = y; }
   if (e < 0) throw new Error(`creature art for "${id}" stage ${st} drew nothing`);
