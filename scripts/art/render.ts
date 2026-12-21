@@ -3,6 +3,7 @@ import { pixelate } from './pixel';
 import { createCanvas, type Canvas } from '@napi-rs/canvas';
 import { type Ctx } from './lib';
 import { SPEC } from './species';
+import { skinOf, skinRelief, SKIN_LOOK, type Skin } from './skin';
 import { LOOKS } from './looks';
 import { applyCoat } from './coat';
 import * as A from './plans-a';
@@ -40,7 +41,7 @@ export function measure(id: string, st: number) {
 }
 /** Daylight on the finished drawing: light from above and in front, a shaded belly and far side, and a fine grain so skin and
  *  fur do not look like flat fills. Applied inside the silhouette only. This is what gives the bodies weight. */
-function light(c: Canvas) {
+function light(c: Canvas, skin: Skin = 'none', seed = 1, grain = 1) {
   const w = c.width, h = c.height, g = c.getContext('2d'), d = g.getImageData(0, 0, w, h), p = d.data;
   // per column: top and bottom of the body, to shade each part by its own height
   const top = new Int32Array(w).fill(-1), bot = new Int32Array(w).fill(-1); let x0 = w, x1 = 0;
@@ -62,10 +63,15 @@ function light(c: Canvas) {
     for (let x = 0; x < w; x++) { let acc = 0; for (let y = -R; y < h; y++) { if (y + R < h) acc += tmp[(y + R) * w + x]; if (y - R - 1 >= 0) acc -= tmp[(y - R - 1) * w + x]; if (y >= 0) Hh[y * w + x] = acc / (2 * R + 1); } }
   }
   const L = [-0.48, -0.66, 0.58], HV = [-0.3, -0.42, 0.86], gain = R * 2.2;
+  // skin relief: fine height detail (scales, fur, feathers, hide...) lit together with the body's roundness
+  const SK = SKIN_LOOK[skin], B = skinRelief(skin, w, h, seed, grain); let bm = 0, bn = 0;
+  for (let i = 0; i < w * h; i++) if (p[i * 4 + 3] > 128) { bm += B[i]; bn++; } bm = bn ? bm / bn : 0.5;
   for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) { const i = (y * w + x) * 4; if (p[i + 3] < 8) continue;
-    let nx = -(Hh[y * w + x + 1] - Hh[y * w + x - 1]) * gain, ny = -(Hh[(y + 1) * w + x] - Hh[(y - 1) * w + x]) * gain, nz = 1; const nl = Math.hypot(nx, ny, nz); nx /= nl; ny /= nl; nz /= nl;
-    const dif = nx * L[0] + ny * L[1] + nz * L[2], spec = Math.pow(Math.max(0, nx * HV[0] + ny * HV[1] + nz * HV[2]), 14) * 0.2, edge = 1 - Math.min(1, Math.max(0, (Hh[y * w + x] - 0.5) * 3.2));
-    const k = 0.74 + 0.5 * Math.max(-0.2, dif) + spec, rimW = edge * Math.max(0, -(nx * 0.6 + ny * 0.8)) * 46, rimC = edge * Math.max(0, nx * 0.75 + ny * 0.5) * 26;
+    const lum = 0.3 * p[i] + 0.59 * p[i + 1] + 0.11 * p[i + 2], wt = Math.min(1, Math.max(0, (238 - lum) / 26)) * Math.min(1, Math.max(0, (lum - 26) / 22)); // teeth, tusks, eye whites and outlines stay clean
+    const ba = SK.amp * wt * (w / 512) * 1.25;
+    let nx = -(Hh[y * w + x + 1] - Hh[y * w + x - 1]) * gain - (B[y * w + x + 1] - B[y * w + x - 1]) * ba, ny = -(Hh[(y + 1) * w + x] - Hh[(y - 1) * w + x]) * gain - (B[(y + 1) * w + x] - B[(y - 1) * w + x]) * ba, nz = 1; const nl = Math.hypot(nx, ny, nz); nx /= nl; ny /= nl; nz /= nl;
+    const dif = nx * L[0] + ny * L[1] + nz * L[2], spec = Math.pow(Math.max(0, nx * HV[0] + ny * HV[1] + nz * HV[2]), 14) * 0.2 * SK.spec, edge = 1 - Math.min(1, Math.max(0, (Hh[y * w + x] - 0.5) * 3.2));
+    const k = (0.74 + 0.5 * Math.max(-0.2, dif) + spec) * (1 + SK.ao * wt * (B[y * w + x] - bm) * 2), rimW = edge * Math.max(0, -(nx * 0.6 + ny * 0.8)) * 46, rimC = edge * Math.max(0, nx * 0.75 + ny * 0.5) * 26;
     let r = p[i] * k + rimW + rimC * 0.25, gg = p[i + 1] * k + rimW * 0.82 + rimC * 0.55, b = p[i + 2] * k + rimW * 0.45 + rimC;
     const m = (r + gg + b) / 3; r = m + (r - m) * 1.2; gg = m + (gg - m) * 1.2; b = m + (b - m) * 1.2; // richer colour
     const cv = (v: number) => { const t = Math.max(0, Math.min(1, v / 255)); return 255 * (t + 0.16 * (t - 0.5) * (1 - Math.abs(2 * t - 1))); }; // gentle S-curve
@@ -73,6 +79,8 @@ function light(c: Canvas) {
   g.putImageData(d, 0, 0);
 }
 const STAGE_SCALE = [0.72, 0.86, 1];
+/** Young animals have finer skin texture. */
+const GRAIN = [0.8, 0.9, 1];
 /** Transparent padding kept on every side of a frame (at 256px) so smooth sampling and scaling never bleed between frames. */
 export const PAD = 10;
 const SS = 2; // supersampling
@@ -92,10 +100,10 @@ export function speciesSprite(id: string, st: number, size: number) {
   const k = Math.min(inner / Math.max(aw, ah) * STAGE_SCALE[st], inner / Math.max(bw, bh));
   const big = createCanvas(size * SS, size * SS), x = big.getContext('2d') as unknown as Ctx;
   x.scale(SS, SS); x.translate((size - bw * k) / 2 - x0 * k, size - pad - bh * k - y0 * k); x.scale(k, k); x.lineJoin = 'round'; drawSpecies(x, id, st);
-  light(big);
+  light(big, (process.env.NOSKIN ? 'none' : skinOf(id)), 1 + (id.length * 31 + id.charCodeAt(0) * 7 + id.charCodeAt(id.length - 1)) % 997, GRAIN[st]);
   const lined = contour(big, size * SS / 256 * 1.0, '#140d08', 0.3);
   const out = createCanvas(size, size), o = out.getContext('2d'); o.imageSmoothingEnabled = true; o.imageSmoothingQuality = 'high'; o.drawImage(lined as never, 0, 0, size, size);
-  return pixelate(out, Number(process.env.CPIX ?? 1), { step: 6, dark: 50, colors: 64 }); // realistic drawing, then a crisp pixel finish (the player picked "Realistic but pixel art")
+  return pixelate(out, Number(process.env.CPIX ?? 1), { step: 6, dark: 50, colors: 96 }); // realistic drawing, then a crisp pixel finish (the player picked "Realistic but pixel art")
 }
 /** High-quality reduction of a frame (repeated halving), for the small-icon atlas. */
 export function shrink(c: Canvas, size: number) {
