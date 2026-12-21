@@ -247,7 +247,7 @@ if (ISLAND_FACTS) {
     ISLAND_FACTS[isl] = { sign: F.sign, facts: [...kept, ...fresh] };
   }
 }
-buildWorld({ creatures, enc, trainers, dialogue, errors, facts: ISLAND_FACTS });
+buildWorld({ creatures, enc, trainers, dialogue, errors, facts: ISLAND_FACTS, items });
 
 if (errors.length) { console.error('Content generation failed:\n  ' + errors.join('\n  ')); process.exit(1); }
 // 1.3: plain move names a ten-year-old reads at a glance (ids, and the facts in each note, stay as they were)

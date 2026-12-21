@@ -12,6 +12,8 @@ import { TRIAL_COUNT, trialOfMap, trialOf, sealCount, hasSeal, ferryOpen, ferryL
 import { SONGS } from '../audio/songs';
 import { fmtTime } from '../ui/ui';
 import type { Creature } from '../core/types';
+import { fossilSpecies, JOURNAL_PRIZES } from '../core/fossil';
+import { nameOf } from '../core/creature';
 
 type Props = Record<string, any>;
 /** assets/tiles.json: what the 4x tileset contains (written by scripts/art/tiles.ts). */
@@ -422,12 +424,40 @@ export class OverworldScene extends Phaser.Scene {
         if (ok) { G.s.money -= BIKE_PRICE; G.s.flags.bike = true; G.s.flags.riding = true; Audio.sfxPlay('caught'); await this.dlg.say(`${G.s.player.name} got the Trail Bike! Click BIKE or press B to hop on and off.`); await this.dlg.say('Fresh off the slip. She flies. Your friend Reza bought one an hour ago and tore off for the ferry.', 'Shipwright Sal'); }
         else await this.dlg.say(G.s.money < BIKE_PRICE ? `It is ${BIKE_PRICE}g. Win a few battles and come back.` : 'She will be here when you are ready.', 'Shipwright Sal'); }
       if (st.archive) { this.dlg.hide(); await this.openMenu('archive'); }
+      if (st.dig) { this.dlg.hide(); const r = (await this.openMenu('dig')) as { won: boolean; spare: number } | undefined;
+        if (r?.won) { G.s.flags[st.dig] = true; giveItem(st.fossil, 1); Audio.sfxPlay('confirm'); await this.dlg.say(`${G.s.player.name} dug up a ${C.items[st.fossil].name}! Assistant Ravi at the Field Station can wake it.`);
+          if (r.spare >= 4) { const n = sealCount(G.s), bonus = n >= 8 ? 'deep-amber-capsule' : n >= 5 ? 'copal-capsule' : n >= 2 ? 'resin-capsule' : 'amber-capsule'; giveItem(bonus, 2); await this.dlg.say(`Clean work! Under the slab you also find 2 ${C.items[bonus].name}s.`); } }
+        else await this.dlg.say('The spot is still here. Come back and try again any time.'); }
+      if (st.lab) await this.lab();
       if (st.ferry) { this.dlg.hide(); if (await this.ferry()) return; }
       if (st.battle) { this.dlg.hide(); const tr = C.trainers[st.battle]; const npcR = this.npcs.find(n => n.props.sprite === tr.sprite) ?? npc; await this.trainerBattle(npcR ?? { name: tr.id, x: 0, y: 0, dir: 'down', props: {}, kind: 'npc' }, true, tr.id); }
     }
     this.dlg.hide();
     if (id === 'calder-intro') { const r = this.npcs.find(n => n.name === 'rival'); if (r?.sprite) { r.sprite.anims.play('rival-walk-down', true); this.tweens.add({ targets: r.sprite, y: r.sprite.y + 80, duration: 900, onComplete: () => { r.sprite?.destroy(); this.npcs = this.npcs.filter(n => n !== r); } }); } }
     if (!npc) this.busy = false;
+  }
+  /** Assistant Ravi's bench (1.5): wake fossils into organisms and hand out Field Journal prizes. */
+  private async lab() {
+    const R = 'Assistant Ravi';
+    for (;;) {
+      const fossils = Object.keys(G.s.bag).filter(k => G.s.bag[k] > 0 && C.items[k]?.kind === 'fossil'), caught = G.s.journal.caught.length;
+      const due = JOURNAL_PRIZES.filter(p => caught >= p.at && !G.s.flags['prize:' + p.at]), next = JOURNAL_PRIZES.find(p => caught < p.at);
+      const v = await runMenu(this, [{ label: 'Wake a fossil', right: fossils.length ? `x${fossils.reduce((a, k) => a + G.s.bag[k], 0)}` : '', value: 'wake' }, { label: 'Journal prizes', right: due.length ? 'Ready!' : next ? `${caught}/${next.at}` : 'All won', value: 'prize' }, { label: 'Goodbye', value: 'bye' }], { x: 96, y: 60 + viewH(this) - 160, w: 140, depth: 370 });
+      if (v == null || v === 'bye') return;
+      if (v === 'prize') {
+        if (!due.length) { await this.dlg.say(next ? `You have caught ${caught}. Reach ${next.at} for the next prize: ${next.text}.` : 'Every prize is yours. The Journal is complete. Remarkable.', R); continue; }
+        for (const p of due) { G.s.flags['prize:' + p.at] = true; for (const [id, n] of p.items) giveItem(id, n); G.s.money += p.money; Audio.sfxPlay('caught'); await this.dlg.say(`${p.at} caught! Your prize: ${p.text}.`, R); }
+        continue;
+      }
+      if (!fossils.length) { await this.dlg.say('No fossils yet. Look for the little red flags on the trails. Every trail has two dig spots.', R); continue; }
+      const f = fossils.length === 1 ? fossils[0] : await runMenu(this, fossils.map(k => ({ label: C.items[k].name, right: `x${G.s.bag[k]}`, value: k })), { x: 60, y: 30 + viewH(this) - 160, w: 176, maxRows: 7, depth: 380 });
+      if (f == null) continue;
+      const pick = fossilSpecies(C, f, G.s.journal.caught, G.rng); if (!pick) { await this.dlg.say('Odd. This one is only rock.', R); continue; }
+      G.s.bag[f]--; this.dlg.hide(); Audio.duck(1500); Audio.sfxPlay('heal'); this.cameras.main.flash(G.options.reducedFlashing ? 0 : 500, 255, 240, 200); await this.wait(1200);
+      const c = spawn(pick.species, pick.level, 'field-station'), fresh = !G.s.journal.caught.includes(pick.species), where = addCreature(c); Audio.sfxPlay('caught');
+      await this.dlg.say(`The fossil stirs... It is ${/^[AEIOU]/i.test(nameOf(C, c)) ? 'an' : 'a'} ${nameOf(C, c)}, level ${c.level}!${fresh ? ' A new Journal entry!' : ''}`, R);
+      await this.dlg.say(where === 'party' ? `${nameOf(C, c)} joined your party.` : `Your party is full, so ${nameOf(C, c)} went to the Archive terminal.`);
+    }
   }
   /** The rift ferry: pick an island to sail to. It only sails to islands whose Seal requirement is met. Returns true if we travelled. */
   private async ferry(): Promise<boolean> {
@@ -576,7 +606,7 @@ export class OverworldScene extends Phaser.Scene {
     await this.dlg.say('Everyone is rested and ready again.'); this.dlg.hide(); this.busy = false;
   }
   // ---------------- menus ----------------
-  openMenu(page = 'start', extra: Record<string, any> = {}): Promise<void> {
-    return new Promise(res => { this.busy = true; this.player.anims.stop(); this.setFacing(this.dir); this.scene.launch('Menu', { page, ...extra, from: 'Overworld', onClose: () => res() }); this.scene.pause(); this.events.once(Phaser.Scenes.Events.RESUME, () => { if (page === 'start') this.busy = false; res(); }); });
+  openMenu(page = 'start', extra: Record<string, any> = {}): Promise<any> {
+    let out: any; return new Promise(res => { this.busy = true; this.player.anims.stop(); this.setFacing(this.dir); this.scene.launch('Menu', { page, ...extra, from: 'Overworld', onClose: (r: any) => { out = r; res(r); } }); this.scene.pause(); this.events.once(Phaser.Scenes.Events.RESUME, () => { if (page === 'start') this.busy = false; res(out); }); });
   }
 }

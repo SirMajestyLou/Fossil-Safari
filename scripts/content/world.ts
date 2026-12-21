@@ -6,7 +6,7 @@ import { CAST, WARDENS } from './people';
 
 type Cr = { id: string; genus: string; island: string; tier?: number; habitat?: string; types: string[]; baseStats: Record<string, number>; catchRate: number; starter?: boolean };
 type Step = Record<string, unknown>;
-export interface WorldIn { creatures: Cr[]; enc: { zones: Record<string, any> }; trainers: { trainers: any[] }; dialogue: { scripts: Record<string, Step[]> }; errors: string[]; facts?: Record<string, { sign: string; facts: string[] }> }
+export interface WorldIn { items?: { items: any[] }; creatures: Cr[]; enc: { zones: Record<string, any> }; trainers: { trainers: any[] }; dialogue: { scripts: Record<string, Step[]> }; errors: string[]; facts?: Record<string, { sign: string; facts: string[] }> }
 
 /** How strong a creature is, for ordering: base stats, nudged up when it is hard to catch. */
 /** Battle balance (see scripts/sim-balance.ts): how many levels each Warden's team sits below the trial level. The late Wardens lead the
@@ -53,7 +53,7 @@ const RUMOURS = [
   'Even Professor Calder has never seen the Chameleon. Maybe you will be the first.'];
 export const ZONE_KINDS = ['a', 'b', 'c', 'w'] as const;
 
-export function buildWorld({ creatures, enc, trainers, dialogue, errors, facts }: WorldIn) {
+export function buildWorld({ creatures, enc, trainers, dialogue, errors, facts, items }: WorldIn) {
   const S = dialogue.scripts;
   const say = (line: string, speaker = ''): Step => (speaker ? { say: line, speaker } : { say: line });
   const isle = (id: string) => ISLANDS.find(i => i.id === id)!;
@@ -125,6 +125,13 @@ export function buildWorld({ creatures, enc, trainers, dialogue, errors, facts }
     const loot: [string, number][] = [[['amber-capsule', 'resin-capsule', 'copal-capsule', 'deep-amber-capsule'][tier], tier < 2 ? 3 : 2], [['fern-poultice', 'cycad-salve', 'horsetail-tonic', 'ginkgo-draught'][tier], tier < 2 ? 3 : 2], ['spring-flask', 2], ['reviving-root', tier < 2 ? 1 : 2]]; // four caches a trail since 0.4.0 (the player asked for more to find)
     loot.forEach(([item, count], i) => { const f = `cache:${t.trail}:${i}`; S[`cache-${t.trail}-${i}`] = [{ ...say('The chest is empty.'), ifFlag: f }, { ...say('A buried treasure chest!'), ifNotFlag: f }, { give: item, count, ifNotFlag: f }, { setFlag: f }]; });
   }
+  // 1.5: two dig spots a trail. Each gives that trail's fossil, which the Field Station wakes into a prehistoric organism of the trail.
+  for (const t of TRIALS) {
+    const item = `fossil-${t.trail}`;
+    items?.items.push({ id: item, name: `${t.place} Fossil`, kind: 'fossil', trail: t.trail, price: 0, storyOnly: true, description: `A fossil dug from the rock of ${t.place}. Assistant Ravi at the Marrow Creek Field Station can wake what sleeps inside.` });
+    for (const i of [0, 1]) { const f = `dug:${t.trail}:${i}`; S[`dig-${t.trail}-${i}`] = [{ ...say('Only loose rubble is left here.'), ifFlag: f }, { ...say('A dig spot! Something old is buried in this rock.'), ifNotFlag: f }, { dig: f, fossil: item, ifNotFlag: f }]; }
+  }
+  S['assistant-lab'] = [say('Bring me fossils from the dig spots and I will wake what sleeps inside. I also hand out the Field Journal prizes.', 'Assistant Ravi'), { lab: true }];
   for (const i of ISLANDS) S[`ferry-${i.id}`] = [say('Rift ferry. Where to, ranger?', 'Captain Ode'), { ferry: true }];
 
   // ----- Reza, the rival: his partner (the one that beats your starter) plus the pick of the trail -----

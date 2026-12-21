@@ -10,6 +10,7 @@ import { effectiveness } from '../core/typeChart';
 import { useItemOn } from '../core/items';
 import { exportSave, importSave } from '../core/save';
 import { downloadText, pickTextFile } from '../platform/storage';
+import { makeDig, strike, clue, bonesLeft, digState, DIG } from '../core/dig';
 import { fit, tablet, label, setLabel, runMenu, DialogBox, pump, typeBadge, hpBar, W, H, INK, AMBER, fmtTime, applyCamera, chip, popIn, DEEP, backButton, primary, ActiveMenus } from '../ui/ui';
 import { crTex } from '../world/sprites';
 import { ISLANDS, islandOf } from '../world/islands';
@@ -62,6 +63,7 @@ export class MenuScene extends Phaser.Scene {
       case 'shop': return this.shop(this.data0.stock);
       case 'archive': return this.archive();
       case 'pause': return this.battlePause();
+      case 'dig': return this.dig();
     }
   }
   // ---------------- pause menu ----------------
@@ -260,6 +262,7 @@ export class MenuScene extends Phaser.Scene {
       if (v == null) return null;
       const it = C.items[v];
       if (it.kind === 'capsule') { if (mode === 'battle') { if (!this.data0.wild) { await this.say("You can't use nets on a trainer's creature."); continue; } return { itemId: v }; } await this.say('Throw nets during a wild encounter: choose Bag in battle.'); continue; }
+      if (it.kind === 'fossil' || it.kind === 'trophy') { await this.say(it.kind === 'fossil' ? 'Take it to Assistant Ravi at the Marrow Creek Field Station. He can wake what sleeps inside.' : it.description); continue; }
       if (it.kind === 'rod') { await this.say('Stand at the edge of any water, face it and press A (or click the water) to cast your best rod.'); continue; }
       const t = await this.party('pick');
       if (t == null) continue;
@@ -301,6 +304,30 @@ export class MenuScene extends Phaser.Scene {
       if (i == null) continue;
       if (a === 'w') G.s.party.push(...G.s.archive.splice(i, 1)); else G.s.archive.push(...G.s.party.splice(i, 1));
       Audio.sfxPlay('confirm');
+    }
+  }
+  // ---------------- fossil dig (1.5) ----------------
+  /** The dig puzzle: open squares with a limited number of pick strikes. A number counts the fossil pieces touching that square. */
+  async dig(): Promise<{ won: boolean; spare: number }> {
+    const d = makeDig(G.rng); this.data0.dig = d; let cur = 0; const X = 32, Y = 36, CW = 28, RH = 19, D0 = 200;
+    for (;;) {
+      const st = digState(d);
+      this.backdrop('Fossil Dig', `Picks ${d.picks}   Pieces ${DIG.bones - bonesLeft(d)}/${DIG.bones}`);
+      this.keep(label(this, W / 2, 22, 'A number counts the fossil pieces touching that square.', { light: true, size: 7.5, align: 'center', w: 232, shadow: true, plain: true }));
+      const g = this.keep(this.add.graphics().setDepth(D0 + 0.5));
+      for (let i = 0; i < d.open.length; i++) { const x = X + 4 + (i % d.cols) * CW + 0.8, y = Y + 4 + Math.floor(i / d.cols) * RH + 0.8, w = CW - 1.6, h = RH - 1.6; const show = d.open[i] || (st !== 'play' && d.bone[i]);
+        if (!show) { g.fillStyle(0x6f6a62, 1).fillRoundedRect(x, y, w, h, 2); g.fillStyle(0x8d877c, 1).fillRoundedRect(x, y, w, h - 2.2, 2); g.fillStyle(0x5a554e, 0.8).fillRect(x + 5 + (i * 7) % 11, y + 4 + (i * 5) % 7, 4.5, 0.8).fillRect(x + 12 - (i * 3) % 8, y + 10 - (i % 3), 0.8, 3.4); }
+        else if (d.bone[i]) { g.fillStyle(d.open[i] ? 0xd9b77c : 0x9a8468, 1).fillRoundedRect(x, y, w, h, 2); const cx = x + w / 2, cy = y + h / 2; g.fillStyle(0x7a6444, 1).fillRoundedRect(cx - 8, cy - 2.2, 16, 4.4, 2); g.fillStyle(0xfbf3dc, 1).fillRoundedRect(cx - 7.4, cy - 1.6, 14.8, 3.2, 1.5).fillCircle(cx - 7.4, cy - 1.9, 2).fillCircle(cx - 7.4, cy + 1.9, 2).fillCircle(cx + 7.4, cy - 1.9, 2).fillCircle(cx + 7.4, cy + 1.9, 2); }
+        else { g.fillStyle(0x3a2d20, 1).fillRoundedRect(x, y, w, h, 2); g.fillStyle(0x4d3c2b, 1).fillRoundedRect(x + 0.8, y + 0.8, w - 1.6, h - 1.6, 1.5); } }
+      if (st !== 'play') {
+        this.keep(tablet(this, X, Y, CW * d.cols + 8, RH * d.rows + 9, undefined, D0));
+        if (st === 'won') { Audio.sfxPlay('caught'); await this.say(d.picks >= 4 ? `The whole fossil, with ${d.picks} picks to spare. Clean work!` : 'The whole fossil is free!'); return { won: true, spare: d.picks }; }
+        Audio.sfxPlay('bump'); await this.say('Your picks are worn out. The fossil is still in the rock.');
+        return { won: false, spare: 0 };
+      }
+      const v = await runMenu(this, d.open.map((o, i) => ({ label: o && !d.bone[i] ? (clue(d, i) ? String(clue(d, i)) : '') : '', value: i })), { x: X, y: Y, w: CW * d.cols + 8, cols: d.cols, rowH: RH, grid: true, start: cur, depth: D0, plain: true, size: 10, anim: false, light: false });
+      if (v == null) { if (await this.ask('Stop digging? You can come back to this spot.', 'Stop', 'Keep digging')) return { won: false, spare: 0 }; continue; }
+      cur = v; const r = strike(d, v); if (!r) { Audio.sfxPlay('bump'); continue; } Audio.sfxPlay(r === 'bone' ? 'confirm' : 'hit');
     }
   }
   // ---------------- map ----------------

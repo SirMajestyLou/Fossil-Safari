@@ -160,6 +160,14 @@
    "minSeals": 9,
    "rodTier": 3,
    "description": "The legendary rod. Something always bites, and the rarest giants of the deep take the bait."
+  },
+  {
+   "id": "golden-trowel",
+   "name": "Golden Trowel",
+   "kind": "trophy",
+   "price": 0,
+   "storyOnly": true,
+   "description": "The prize for a complete Field Journal: all 151 organisms caught. There is only one."
   }
  ]
 }

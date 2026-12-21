@@ -416,3 +416,21 @@ describe('opponent brain (1.3)', () => {
   });
   it('move blurbs read plainly', async () => { const { moveBlurb, catWord } = await import('../src/core/moveText'); expect(moveBlurb(C.moves['lacrimal-display'])).toBe("Lowers foe's Attack"); expect(catWord('Display')).toBe('Status'); expect(catWord('Natural')).toBe('Special'); expect(C.moves['lacrimal-display'].name).toBe('Fierce Glare'); });
 });
+
+import { makeDig, strike, digState, solveStep, DIG } from '../src/core/dig';
+import { fossilSpecies, JOURNAL_PRIZES } from '../src/core/fossil';
+describe('fossil digs (1.5)', () => {
+  it('a dig always has one connected fossil and a careful player usually frees it', () => {
+    let wins = 0; const N = 2000;
+    for (let s = 0; s < N; s++) { const r = makeRng(s + 1), d = makeDig(r); expect(d.bone.filter(Boolean).length).toBe(DIG.bones);
+      while (digState(d) === 'play') expect(strike(d, solveStep(d))).not.toBeNull();
+      if (digState(d) === 'won') wins++; }
+    console.log('dig solver wins', wins / N); expect(wins / N).toBeGreaterThan(0.9);
+  });
+  it('every trail has a fossil, two dig spots, and every fossil wakes a prehistoric organism', () => {
+    const fossils = Object.values(C.items).filter(i => i.kind === 'fossil'); expect(fossils.length).toBe(12);
+    for (const f of fossils) { expect(C.scripts[`dig-${f.trail}-0`]).toBeTruthy(); expect(C.scripts[`dig-${f.trail}-1`]).toBeTruthy();
+      for (let s = 0; s < 40; s++) { const p = fossilSpecies(C, f.id, [], makeRng(s))!; expect(p).toBeTruthy(); expect(C.creatures[p.species].period).not.toBe('Today'); expect(p.level).toBeGreaterThan(1); expect(p.level).toBeLessThanOrEqual(60); } }
+    for (const p of JOURNAL_PRIZES) for (const [id] of p.items) expect(C.items[id]).toBeTruthy();
+  });
+});
