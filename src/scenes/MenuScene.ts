@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { moveBlurb, catWord } from '../core/moveText';
 import { Input } from '../input';
 import { Audio } from '../audio/tracker';
 import { C } from '../core/content';
@@ -157,8 +158,8 @@ export class MenuScene extends Phaser.Scene {
         this.keep(tablet(this, 2, 21, 236, 138));
         c.moves.forEach((m, i) => { const d = C.moves[m.id]; const y = 25 + i * 33.4;
           this.keep(label(this, 8, y, d.name, { size: 8.5, weight: 900, w: 72 })); this.keep(typeBadge(this, 82, y + 0.5, d.type, 110, 41));
-          this.keep(label(this, 232, y + 0.8, `${d.category}${d.category !== 'Display' ? `  Pow ${d.power}` : ''}  Acc ${d.accuracy}  SP ${m.sp}/${d.stamina}`, { size: 7, min: 6, w: 100, align: 'right' })).setAlpha(0.85);
-          this.keep(label(this, 8, y + 11, d.note, { size: 7, min: 6, w: 224, lines: 2, h: 19 })).setAlpha(0.75); });
+          this.keep(label(this, 232, y + 0.8, `${catWord(d.category)}${d.category !== 'Display' ? `  Pow ${d.power}` : ''}  Acc ${d.accuracy}  SP ${m.sp}/${d.stamina}`, { size: 7, min: 6, w: 100, align: 'right' })).setAlpha(0.85);
+          this.keep(label(this, 8, y + 11, (moveBlurb(d) ? moveBlurb(d) + '. ' : '') + d.note, { size: 7, min: 6, w: 224, lines: 2, h: 19 })).setAlpha(0.75); });
       }
       const v = await runMenu(this, [{ label: 'Stats', value: 0 }, { label: 'Moves', value: 1 }], { x: 140, y: 1, w: 98, cols: 2, rowH: 17, start: tab, depth: 210, frame: false, grid: true, light: true, size: 8 });
       if (v == null) return; tab = v;
@@ -358,6 +359,7 @@ export class MenuScene extends Phaser.Scene {
       const items = [
         { label: 'Text speed', value: 'text' }, { label: 'Music volume', value: 'music' }, { label: 'Sound volume', value: 'sfx' },
         { label: 'Text size', value: 'tsize' },
+        { label: 'Difficulty', right: ({ story: 'Story', normal: 'Normal', hard: 'Hard' } as any)[o.difficulty], value: 'diff' },
         { label: 'Touch controls', right: o.showTouch, value: 'touch' }, { label: 'Left-handed layout', right: o.leftHanded ? 'on' : 'off', value: 'lefty' }, { label: 'Portrait layout', right: o.portrait ? 'on' : 'off', value: 'portrait' },
         { label: 'Colour-blind type marks', right: o.colorBlindIcons ? 'on' : 'off', value: 'cb' }, { label: 'Reduced flashing', right: o.reducedFlashing ? 'on' : 'off', value: 'flash' }, { label: 'Type chart', value: 'chart' }, { label: 'Done', value: 'done' },
       ];
@@ -371,7 +373,7 @@ export class MenuScene extends Phaser.Scene {
       ];
       const TX = 112, TW = 82;
       for (const sl of sliders) {
-        const cy = 21 + 4 + sl.row * 12.2 + 6.1, g = this.keep(this.add.graphics().setDepth(206)), val = this.keep(label(this, 233, cy - 4.6, sl.text(), { size: 8, align: 'right', w: 34, depth: 206 }));
+        const cy = 21 + 4 + sl.row * 11.2 + 5.6, g = this.keep(this.add.graphics().setDepth(206)), val = this.keep(label(this, 233, cy - 4.6, sl.text(), { size: 8, align: 'right', w: 34, depth: 206 }));
         const draw = (hot = false) => { const f = Phaser.Math.Clamp(sl.get(), 0, 1), kx = TX + f * TW; g.clear();
           g.fillStyle(INK, 1).fillRoundedRect(TX - 2, cy - 2.2, TW + 4, 4.4, 2.2).fillStyle(0xd9c7a0, 1).fillRoundedRect(TX - 1.2, cy - 1.4, TW + 2.4, 2.8, 1.4).fillStyle(AMBER, 1).fillRoundedRect(TX - 1.2, cy - 1.4, Math.max(2.8, kx - TX + 1.2), 2.8, 1.4);
           if (sl.steps <= 3) for (let k = 0; k <= sl.steps; k++) g.fillStyle(INK, 0.55).fillCircle(TX + (k / sl.steps) * TW, cy, 0.7);
@@ -386,13 +388,15 @@ export class MenuScene extends Phaser.Scene {
         const mv = (p: Phaser.Input.Pointer) => { if (down) at(p); }; this.input.on(Phaser.Input.Events.POINTER_MOVE, mv); this.input.on(Phaser.Input.Events.POINTER_UP, up);
         z.once(Phaser.GameObjects.Events.DESTROY, () => { this.input.off(Phaser.Input.Events.POINTER_MOVE, mv); this.input.off(Phaser.Input.Events.POINTER_UP, up); });
       }
-      const v = await runMenu<string>(this, items, { x: 2, y: 21, w: 236, start: cur, depth: 200, onMove: i => (cur = i), rowH: 12.2 });
+      const v = await runMenu<string>(this, items, { x: 2, y: 21, w: 236, start: cur, depth: 200, onMove: i => (cur = i), rowH: 11.2 });
       if (v === 'redraw') continue;
       if (v == null || v === 'done') return;
       const cyc = <T>(arr: T[], x: T) => arr[(arr.indexOf(x) + 1) % arr.length];
       if (v === 'text') o.textSpeed = cyc(['slow', 'normal', 'fast'] as const as any, o.textSpeed);
       if (v === 'music') o.music = cyc([0, 0.25, 0.5, 0.75, 1], [0, 0.25, 0.5, 0.75, 1].reduce((x, y) => (Math.abs(y - o.music) < Math.abs(x - o.music) ? y : x))); if (v === 'sfx') o.sfx = cyc([0, 0.25, 0.5, 0.75, 1], [0, 0.25, 0.5, 0.75, 1].reduce((x, y) => (Math.abs(y - o.sfx) < Math.abs(x - o.sfx) ? y : x)));
       if (v === 'tsize') o.textScale = cyc(SIZES, SIZES.reduce((x, y) => (Math.abs(y - o.textScale) < Math.abs(x - o.textScale) ? y : x)));
+      if (v === 'diff') { o.difficulty = cyc(['story', 'normal', 'hard'] as any, o.difficulty); saveOptions();
+        await this.say(o.difficulty === 'story' ? 'Story: opponents choose moves loosely. Best for enjoying the journey.' : o.difficulty === 'normal' ? 'Normal: Trial Wardens and your rival think ahead. They switch, heal and finish you off. Wardens are one level higher.' : 'Hard: every trainer thinks ahead, Wardens are two levels higher, and your Bag stays shut in Trial battles.'); }
       if (v === 'touch') o.showTouch = cyc(['auto', 'on', 'off'] as any, o.showTouch);
       if (v === 'lefty') o.leftHanded = !o.leftHanded; if (v === 'portrait') o.portrait = !o.portrait; if (v === 'cb') o.colorBlindIcons = !o.colorBlindIcons; if (v === 'flash') o.reducedFlashing = !o.reducedFlashing;
       if (v === 'chart') await this.typeChart();

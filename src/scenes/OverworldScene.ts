@@ -19,7 +19,7 @@ interface TileInfo { px: number; margin: number; spacing: number; cols: number; 
 interface Npc { name: string; x: number; y: number; dir: Dir; sprite?: Phaser.GameObjects.Sprite; props: Props; kind: string; home?: { x: number; y: number }; nextWander?: number; walking?: boolean }
 const propsOf = (o: { properties?: { name: string; value: any }[] }): Props => Object.fromEntries((o.properties ?? []).map(p => [p.name, p.value]));
 const STARTER_COUNTER: Record<string, string> = { allosaurus: 'mammuthus', stegosaurus: 'allosaurus', mammuthus: 'stegosaurus' };
-export interface BattleRequest { wild: boolean; foe: Creature[]; trainerId?: string; trainerName?: string; bg: string; canLose?: boolean; /** Battle song id; BattleScene picks the usual one when omitted. */ music?: string }
+export interface BattleRequest { wild: boolean; foe: Creature[]; trainerId?: string; trainerName?: string; /** Trial number when the opponent is a Warden */ seal?: number; /** opposing species the player had already met before this battle (they get strong/weak hints) */ knownFoes?: string[]; bg: string; canLose?: boolean; /** Battle song id; BattleScene picks the usual one when omitted. */ music?: string }
 /** A song id if the music set has it, otherwise a fallback that always exists. */
 const song = (id: string, fallback: string) => (SONGS[id] ? id : fallback);
 const WALK_MS = 150, RUN_MS = 96, BIKE_MS = 62;
@@ -471,6 +471,7 @@ export class OverworldScene extends Phaser.Scene {
   startBattle(req: BattleRequest): Promise<'win' | 'lose' | 'run' | 'caught'> {
     return new Promise(res => {
       this.busy = true; this.player.anims.stop(); Audio.sfxPlay('encounter'); this.dlg.hide(); this.menuBtn.setVisible(false);
+      req.knownFoes = req.foe.map(f => f.species).filter(sp => G.s.journal.seen.includes(sp));
       for (const f of req.foe) markSeen(f.species);
       this.scene.launch('Battle', { ...req, onEnd: (r: 'win' | 'lose' | 'run' | 'caught') => { this.scene.stop('Battle'); this.scene.resume(); this.menuBtn.setVisible(true); this.cameras.main.fadeIn(250); res(r); } });
       this.scene.pause();
@@ -515,9 +516,9 @@ export class OverworldScene extends Phaser.Scene {
     const tr = C.trainers[trainerId ?? n.props.trainer]; if (!tr) return;
     await this.runScriptLines(tr.intro);
     const rivalPartner = G.s.rivalStarter && C.creatures[G.s.rivalStarter] ? G.s.rivalStarter : (C.creatureList.find(c => c.starter && c.id !== G.s.starter) ?? C.creatureList[0]).id;
-    const foe = tr.party === 'counterStarter' ? [spawn(rivalPartner, tr.level ?? 5)] : tr.party.map(p => spawn(p.species === '$rival' ? rivalPartner : p.species, p.level));
+    const foe = tr.party === 'counterStarter' ? [spawn(rivalPartner, tr.level ?? 5)] : tr.party.map(p => spawn(p.species === '$rival' ? rivalPartner : p.species, Math.min(60, p.level + (tr.seal ? ({ story: 0, normal: 1, hard: 2 } as Record<string, number>)[G.options.difficulty ?? 'normal'] ?? 1 : 0))));
     const canLose = tr.id === 'rival-1';
-    const r = await this.startBattle({ wild: false, foe, trainerId: tr.id, trainerName: `${tr.title} ${tr.name}`, bg: tr.bg ?? (this.mapProps.battleBg ? 'battle-' + this.mapProps.battleBg : 'battle-ferns'), canLose, music: tr.seal ? (tr.seal === TRIAL_COUNT ? 'final' : 'trial') : undefined });
+    const r = await this.startBattle({ wild: false, foe, trainerId: tr.id, seal: tr.seal, trainerName: `${tr.title} ${tr.name}`, bg: tr.bg ?? (this.mapProps.battleBg ? 'battle-' + this.mapProps.battleBg : 'battle-ferns'), canLose, music: tr.seal ? (tr.seal === TRIAL_COUNT ? 'final' : 'trial') : undefined });
     this.busy = true;
     if (r === 'win') {
       G.s.flags['beat:' + tr.id] = true; await this.runScriptLines(tr.defeat); G.s.money += tr.reward;

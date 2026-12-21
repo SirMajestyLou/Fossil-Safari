@@ -12,8 +12,13 @@ const RUNS = Number(process.argv[2] ?? 60), WILD = Number(process.env.WILD ?? 9)
 const score = (c: Creature, foe: Creature, id: string) => { const m = C.moves[id]; if (m.category === 'Display' || !m.power) return 0; return m.power * (m.accuracy ?? 100) / 100 * (C.creatures[c.species].types.includes(m.type) ? 1.5 : 1) * typeDamage(effectiveness(C.types, m.type, C.creatures[foe.species].types), C.rules.typeScale); };
 const bestMove = (c: Creature, foe: Creature, r: Rng) => { let bi = 0, bs = -1; c.moves.forEach((m, i) => { const s = m.sp > 0 ? (SKILL === 'ok' ? score(c, foe, m.id) : C.moves[m.id].power * (0.6 + r())) : -1; if (s > bs) { bs = s; bi = i; } }); return bi; };
 const match = (c: Creature, foe: Creature) => Math.max(...c.moves.map(m => score(c, foe, m.id))) * c.level;
-function fight(party: Creature[], foes: Creature[], wild: boolean, r: Rng) {
-  const b = new Battle(C, { player: party, foe: foes, wild, trainerName: 'T', rng: r, bag: {} }); b.firstMessages(); let turns = 0, faints = 0;
+const DIFF = process.env.DIFF ?? 'normal';
+function fight(party: Creature[], foes: Creature[], wild: boolean, r: Rng, id = '') {
+  const tr: any = C.trainers[id], seal = tr?.seal as number | undefined, boss = !!seal || id.startsWith('rival');
+  const ai = wild || DIFF === 'story' ? 'random' : boss || DIFF === 'hard' ? 'smart' : 'keen';
+  const foeHeals = ai !== 'smart' || !boss ? 0 : (seal ? (seal >= 7 ? 2 : 1) : id === 'rival-1' ? 0 : 1) + (DIFF === 'hard' ? 1 : 0);
+  const up = seal ? (DIFF === 'hard' ? 2 : DIFF === 'normal' ? 1 : 0) : 0; if (up) for (const f of foes) { f.level = Math.min(60, f.level + up); healFull(C, f); }
+  const b = new Battle(C, { player: party, foe: foes, wild, trainerName: 'T', rng: r, bag: {}, ai, foeHeals }); b.firstMessages(); let turns = 0, faints = 0;
   while (!b.over && turns++ < 400) {
     const ev = b.act({ kind: 'move', index: bestMove(b.p, b.f, r) });
     for (const pl of b.pendingLearn.splice(0)) { const c = pl.creature, np = C.moves[pl.move].power ?? 0; let wi = -1, wp = 1e9; c.moves.forEach((m, i) => { const p = C.moves[m.id].power ?? 0; if (p < wp) { wp = p; wi = i; } }); if (np > wp) resolveLearn(C, c, pl.move, wi); }
@@ -32,7 +37,7 @@ for (let run = 0; run < RUNS; run++) {
   const r = makeRng(1000 + run * 7919); const party: Creature[] = [createCreature(C, starters[run % starters.length], 5, r)];
   const top = () => Math.max(...party.map(c => c.level)), avg = () => party.reduce((s, c) => s + c.level, 0) / party.length;
   const rp = ({ allosaurus: 'mammuthus', stegosaurus: 'allosaurus', mammuthus: 'stegosaurus' } as Record<string, string>)[party[0].species]; const mk = (id: string) => { const tr: any = C.trainers[id]; return tr.party === 'counterStarter' ? [createCreature(C, rp, tr.level ?? 5, r)] : tr.party.map((p: any) => createCreature(C, p.species === '$rival' ? rp : p.species, p.level, r)); };
-  const battle = (key: string, id: string) => { for (let tries = 0; tries < 6; tries++) { heal(party); const foes = mk(id); const res = fight(party, foes, false, r); if (tries === 0) rec(key, res.win, res.turns, res.faints, top(), foes.length); if (res.win) return; } };
+  const battle = (key: string, id: string) => { for (let tries = 0; tries < 6; tries++) { heal(party); const foes = mk(id); const res = fight(party, foes, false, r, id); if (tries === 0) rec(key, res.win, res.turns, res.faints, top(), foes.length); if (res.win) return; } };
   battle('rival-1', 'rival-1');
   for (const t of TRIALS) {
     const zones = ['a', 'b', 'c'].map(z => C.zones[`${t.trail}-${z}`]).filter(Boolean);

@@ -10,6 +10,8 @@ import { crTex, CR_BASE } from '../world/sprites';
 import type { BattleRequest } from './OverworldScene';
 import { ensureFx, castFx, impactFx } from './battleFx';
 import { lookOf, moveFx, chargeFx } from './moveFx';
+import { moveBlurb } from '../core/moveText';
+import { effectiveness } from '../core/typeChart';
 import { BG_VARIANTS } from './BootScene';
 
 const STATUS_TAG: Record<string, [string, number]> = { envenomed: ['VEN', 0x7a3a9a], 'spore-sick': ['SPR', 0xa0607a], chilled: ['CHL', 0x7ac0d8], drowsy: ['DRW', 0x8a8a6a], asleep: ['SLP', 0x6a6a8a] };
@@ -24,7 +26,11 @@ export class BattleScene extends Phaser.Scene {
 
   create(req: BattleRequest & { onEnd: (r: any) => void }) {
     applyCamera(this); this.req = req;
-    this.b = new Battle(C, { player: G.s.party, foe: req.foe, wild: req.wild, trainerName: req.trainerName, rng: G.rng, bag: G.s.bag });
+    // How sharp the opponent is. Story: loose, as before. Normal: Wardens and the rival think ahead. Hard: everyone does, and Trials shut the Bag.
+    const d = G.options.difficulty ?? 'normal', boss = !!req.seal || !!req.trainerId?.startsWith('rival');
+    const ai = req.wild || d === 'story' ? 'random' : boss || d === 'hard' ? 'smart' : 'keen';
+    const foeHeals = ai !== 'smart' || !boss ? 0 : (req.seal ? (req.seal >= 7 ? 2 : 1) : req.trainerId === 'rival-1' ? 0 : 1) + (d === 'hard' ? 1 : 0);
+    this.b = new Battle(C, { player: G.s.party, foe: req.foe, wild: req.wild, trainerName: req.trainerName, rng: G.rng, bag: G.s.bag, ai, foeHeals, noItems: d === 'hard' && !!req.seal });
     Audio.play(req.music ?? (req.wild ? 'battle' : 'trainer'));
     this.add.rectangle(0, 0, W, 160, 0x1c1710).setOrigin(0);
     ensureFx(this); const base = this.textures.exists(req.bg) ? req.bg : 'battle-ferns', looks = BG_VARIANTS.filter(v => this.textures.exists(base + v)), hashId = (t: string) => { let h = 7; for (const ch of t) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h; };
@@ -249,9 +255,15 @@ export class BattleScene extends Phaser.Scene {
     const cr = this.b.p;
     if (cr.moves.every(m => m.sp <= 0)) { await this.say(`${nameOf(C, cr)} is out of Stamina for every move!`); return { kind: 'move', index: 0 }; } const objs: Phaser.GameObjects.GameObject[] = [tablet(this, 164, 111, 75, 48, 0xf6ecd4, 320)];
     objs.push(...backButton(this, 210, 113.5, 322));
-    const spT = label(this, 170, 115, '', { size: 8, w: 38, depth: 321 }), catT = label(this, 170, 125, '', { size: 7.5, w: 64, depth: 321 }); objs.push(spT, catT);
+    const spT = label(this, 170, 114.5, '', { size: 7.5, w: 38, depth: 321 }), catT = label(this, 170, 122, '', { size: 7, min: 6, w: 66, depth: 321 }), fxT = label(this, 170, 129.5, '', { size: 6.5, min: 5.6, w: 66, lines: 2, h: 18, depth: 321 }), hintT = label(this, 236, 149, '', { size: 7.5, weight: 900, w: 26, align: 'right', depth: 322 }); objs.push(spT, catT, fxT, hintT);
     const typeObjs: Phaser.GameObjects.GameObject[] = [];
-    const show = (i: number) => { const m = cr.moves[i]; if (!m) return; const d = C.moves[m.id]; setLabel(spT, `SP ${m.sp}/${d.stamina}`); setLabel(catT, d.category === 'Display' ? 'Display' : `${d.category} ${d.power}`); typeObjs.forEach(o => o.destroy()); typeObjs.length = 0; typeObjs.push(...typeBadge(this, 170, 140, d.type, 322, 40)); };
+    // Each move shows its power, accuracy and effect, and (against a species you have met before) how well its type does.
+    const known = (this.req.knownFoes ?? []).includes(this.b.f.species) || G.s.journal.caught.includes(this.b.f.species);
+    const show = (i: number) => { const m = cr.moves[i]; if (!m) return; const d = C.moves[m.id]; setLabel(spT, `SP ${m.sp}/${d.stamina}`);
+      setLabel(catT, d.category === 'Display' ? `Status  Acc ${d.accuracy}` : `Pow ${d.power}  Acc ${d.accuracy}`); setLabel(fxT, moveBlurb(d) || (d.category === 'Natural' ? 'Special attack' : 'Physical attack'));
+      const eff = d.category === 'Display' ? 1 : effectiveness(C.types, d.type, C.creatures[this.b.f.species].types);
+      setLabel(hintT, !known || eff === 1 ? '' : eff === 0 ? 'None' : eff > 1 ? 'Strong' : 'Weak'); hintT.setTint(eff > 1 ? 0x2e7d32 : 0xa33a2a);
+      typeObjs.forEach(o => o.destroy()); typeObjs.length = 0; typeObjs.push(...typeBadge(this, 170, 148, d.type, 322, 40)); };
     show(0);
     const v = await runMenu(this, cr.moves.map((m, i) => ({ label: C.moves[m.id].name, value: i, disabled: m.sp <= 0 })), { x: 1, y: 111, w: 163, cols: 2, rowH: 19, depth: 320, onMove: show, size: 8.5 });
     objs.forEach(o => o.destroy()); typeObjs.forEach(o => o.destroy());

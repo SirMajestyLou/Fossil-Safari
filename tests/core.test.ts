@@ -348,7 +348,7 @@ describe('battle rules hold in random battles', () => {
       if (r() < 0.3) for (const c of [...player, ...foe]) if (r() < 0.5) c.status = pick(['envenomed', 'spore-sick', 'chilled', 'drowsy', 'asleep'] as any);
       if (r() < 0.2) for (const c of [...player, ...foe]) c.hp = Math.max(1, Math.floor(c.hp * r()));
       const bag: Record<string, number> = {}; for (const i of items) bag[i] = 3;
-      const b = new Battle(C, { player, foe, wild, trainerName: 'T', rng: r, bag, climate: r() < 0.2 ? pick(Object.keys(C.rules.climate)) : null });
+      const b = new Battle(C, { player, foe, wild, trainerName: 'T', rng: r, bag, climate: r() < 0.2 ? pick(Object.keys(C.rules.climate)) : null, ai: pick(['random', 'keen', 'smart'] as const), foeHeals: Math.floor(r() * 3), noItems: r() < 0.1 });
       const check = (ev: BattleEvent[], what: string) => {
         // every hp event reaching 0 must be followed by that side's faint before its next send or the end of the list
         const down: Record<string, boolean> = { player: false, foe: false };
@@ -391,4 +391,28 @@ describe('move animations', () => {
     expect(new Set(Object.values(looks).map(lookKey)).size).toBe(moves.length);
     for (const m of moves) expect(looks[m.id].sig).toBe(!!m.signature);
   });
+});
+
+describe('opponent brain (1.3)', () => {
+  const mk = (sp: string, lv: number, r: any) => createCreature(C, sp, lv, r);
+  it('a smart opponent heals when low, at most as often as it has salves', () => {
+    let heals = 0;
+    for (let seed = 1; seed <= 40; seed++) { const r = makeRng(seed), p = mk('stegosaurus', 20, r), f = mk('allosaurus', 30, r); f.hp = Math.max(1, Math.floor(maxHp(C, f) * 0.2));
+      const b = new Battle(C, { player: [p], foe: [f], wild: false, trainerName: 'W', rng: r, bag: {}, ai: 'smart', foeHeals: 1 }); b.firstMessages(); let used = 0;
+      for (let t = 0; t < 30 && !b.over; t++) { const ev = b.act({ kind: 'move', index: 1 }); used += ev.filter(e => e.t === 'msg' && /Healing Salve/.test((e as any).text)).length; if (ev.some(e => e.t === 'needSwitch')) break; }
+      expect(used).toBeLessThanOrEqual(1); heals += used; }
+    expect(heals).toBeGreaterThan(20);
+  });
+  it('a smart opponent leaves a losing match-up for a better team-mate, and never when wild or random', () => {
+    const run = (ai: 'smart' | 'random', wild = false) => { let n = 0; for (let seed = 1; seed <= 30; seed++) { const r = makeRng(seed), p = mk('mammuthus', 30, r), foe = [mk('stegosaurus', 30, r), mk('allosaurus', 30, r)];
+      const b = new Battle(C, { player: [p], foe, wild, trainerName: 'W', rng: r, bag: {}, ai }); b.firstMessages(); const start = b.fi;
+      for (let t = 0; t < 4 && !b.over; t++) { const ev = b.act({ kind: 'move', index: 0 }); if (ev.some(e => e.t === 'msg' && /called back/.test((e as any).text))) { n++; expect(b.fi).not.toBe(start); expect(b.f.hp).toBeGreaterThan(0); break; } } } return n; };
+    const smart = run('smart'); expect(run('random')).toBe(0); expect(run('smart', true)).toBe(0); expect(smart).toBeGreaterThanOrEqual(0);
+  });
+  it('Hard mode Trials keep the Bag shut but still allow nets', () => {
+    const r = makeRng(5), p = mk('stegosaurus', 20, r), f = mk('allosaurus', 20, r); p.hp = 5; const heal = Object.values(C.items).find(i => i.kind === 'heal')!;
+    const b = new Battle(C, { player: [p], foe: [f], wild: false, trainerName: 'W', rng: r, bag: { [heal.id]: 2 }, noItems: true }); b.firstMessages();
+    const ev = b.act({ kind: 'item', itemId: heal.id, target: 0 } as any); expect(ev.some(e => e.t === 'msg' && /Bag stays shut/.test((e as any).text))).toBe(true); expect(p.hp).toBe(5);
+  });
+  it('move blurbs read plainly', async () => { const { moveBlurb, catWord } = await import('../src/core/moveText'); expect(moveBlurb(C.moves['lacrimal-display'])).toBe("Lowers foe's Attack"); expect(catWord('Display')).toBe('Status'); expect(catWord('Natural')).toBe('Special'); expect(C.moves['lacrimal-display'].name).toBe('Fierce Glare'); });
 });

@@ -250,6 +250,15 @@ if (ISLAND_FACTS) {
 buildWorld({ creatures, enc, trainers, dialogue, errors, facts: ISLAND_FACTS });
 
 if (errors.length) { console.error('Content generation failed:\n  ' + errors.join('\n  ')); process.exit(1); }
+// 1.3: plain move names a ten-year-old reads at a glance (ids, and the facts in each note, stay as they were)
+const PLAIN: Record<string, string> = { 'lacrimal-display': 'Fierce Glare', 'juvenile-nip': 'Nip', thagomizer: 'Tail Spikes', enroll: 'Roll Up', 'chelicera-crush': 'Fang Crush', 'raptorial-grasp': 'Claw Snatch', amatoxin: 'Deadly Toxin',
+  'compound-gaze': 'Wide Gaze', 'plate-flush': 'Plate Flare', 'low-browse': 'Leaf Snack', 'low-graze': 'Graze', 'cambrian-burst': 'Ancient Burst', 'lobe-fin-drift': 'Fin Drift', 'bootlace-spread': 'Root Spread', 'mycelium-mend': 'Fungus Mend',
+  'guillotine-jaw': 'Blade Jaw', 'dome-tuck': 'Shell Tuck', 'tail-prop': 'Tail Stand', 'fin-push-up': 'Fin Shove', 'suction-draw': 'Suck In', 'filter-sweep': 'Filter Gulp', 'grasp-spines': 'Spine Grab', 'primal-grasp': 'Ancient Grab', 'ancient-pulse': 'Ancient Pulse',
+  'sun-warmed-rush': 'Sun Rush', 'canopy-crane': 'Treetop Reach', 'whip-crack-tail': 'Whip Tail', 'many-leg-roll': 'Leg Roll', 'upside-down-roots': 'Root Burst', 'thumb-spike-jab': 'Spike Jab', 'den-guard-swipe': 'Guard Swipe', 'high-voltage-shock': 'Shock' };
+for (const m of finalMoves as any[]) if (PLAIN[m.id]) m.name = PLAIN[m.id];
+for (const id of Object.keys(PLAIN)) if (!(finalMoves as any[]).some(m => m.id === id)) throw new Error('PLAIN: no move ' + id);
+// 1.3: every starter has a third choice by level 6 (Stegosaurus learned its healing snack at 7)
+{ const st = (creatures as any[]).find(c => c.id === 'stegosaurus'), l = st?.learnset.find((x: any) => x.move === 'low-browse'); if (l) l.level = 5; st?.learnset.sort((a: any, b: any) => a.level - b.level); }
 out('creatures.json', { creatures }); out('moves.json', { _comment: baseMoves._comment, moves: finalMoves }); out('traits.json', { traits: finalTraits });
 out('sources.json', sources); out('items.json', items); out('encounters.json', enc); out('trainers.json', trainers); out('dialogue.json', dialogue);
 console.log(`content built: ${creatures.length} creatures, ${finalMoves.length} moves, ${finalTraits.length} abilities, ${Object.keys(enc.zones).length} zones, ${trainers.trainers.length} trainers`);

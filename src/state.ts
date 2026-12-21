@@ -7,9 +7,9 @@ import type { Creature } from './core/types';
 import { getStorage } from './platform/storage';
 import { ALL_MAPS, TRIAL_COUNT } from './world/story';
 
-export interface Options { textSpeed: 'slow' | 'normal' | 'fast'; music: number; sfx: number; leftHanded: boolean; portrait: boolean; reducedFlashing: boolean; colorBlindIcons: boolean; showTouch: 'auto' | 'on' | 'off'; textScale: number }
+export interface Options { textSpeed: 'slow' | 'normal' | 'fast'; music: number; sfx: number; leftHanded: boolean; portrait: boolean; reducedFlashing: boolean; colorBlindIcons: boolean; showTouch: 'auto' | 'on' | 'off'; textScale: number; /** how sharp opponents are: see BattleScene */ difficulty: 'story' | 'normal' | 'hard' }
 const OPT_KEY = 'fossil-safari/options';
-export const defaultOptions = (): Options => ({ textSpeed: 'normal', music: 0.6, sfx: 0.8, leftHanded: false, portrait: false, reducedFlashing: false, colorBlindIcons: false, showTouch: 'auto', textScale: 1 });
+export const defaultOptions = (): Options => ({ textSpeed: 'normal', music: 0.6, sfx: 0.8, leftHanded: false, portrait: false, reducedFlashing: false, colorBlindIcons: false, showTouch: 'auto', textScale: 1, difficulty: 'normal' });
 function loadOptions(): Options { try { return { ...defaultOptions(), ...JSON.parse(localStorage.getItem(OPT_KEY) || '{}') }; } catch { return defaultOptions(); } }
 
 export const G = {

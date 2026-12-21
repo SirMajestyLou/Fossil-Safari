@@ -30,7 +30,9 @@ const freshVol = (): Volatile => ({ stages: { atk: 0, def: 0, ins: 0, res: 0, sp
 const STAT_NAMES: Record<StageKey, string> = { atk: 'Attack', def: 'Defense', ins: 'Instinct', res: 'Resilience', spd: 'Speed', acc: 'accuracy', eva: 'evasion' };
 const STATUS_NAMES: Record<StatusId, string> = { envenomed: 'envenomed', 'spore-sick': 'spore-sick', chilled: 'chilled', drowsy: 'drowsy', asleep: 'asleep', mired: 'mired', stunned: 'stunned' };
 
-export interface BattleOptions { player: Creature[]; foe: Creature[]; wild: boolean; trainerName?: string; rng: Rng; bag?: Record<string, number>; climate?: string | null }
+export interface BattleOptions { player: Creature[]; foe: Creature[]; wild: boolean; trainerName?: string; rng: Rng; bag?: Record<string, number>; climate?: string | null;
+  /** How the opponent thinks. 'random': weighted chance (wild creatures, Story mode). 'keen': usually its best move. 'smart': also switches out of bad match-ups, heals, sets up and finishes. */
+  ai?: 'random' | 'keen' | 'smart'; /** healing salves a smart opponent may use */ foeHeals?: number; /** Hard mode Trials: the player's Bag stays shut */ noItems?: boolean }
 export class Battle {
   pi = 0; fi = 0; pv = freshVol(); fv = freshVol(); over = false; result: 'win' | 'lose' | 'run' | 'caught' | null = null;
   climate: string | null; climateTurns = 0; participants = new Set<number>(); pendingLearn: { creature: Creature; move: string }[] = []; caught: Creature | null = null; turn = 0;
@@ -83,6 +85,7 @@ export class Battle {
       ev.push({ t: 'send', side: 'player', index: a.index }, { t: 'msg', text: `Go, ${nameOf(this.C, this.p)}!` });
       this.entry('player', ev); this.foeTurn(ev); this.endTurn(ev); return ev;
     }
+    if (a.kind === 'item' && this.o.noItems && this.C.items[a.itemId]?.kind !== 'capsule') { ev.push({ t: 'msg', text: 'Hard mode: the Bag stays shut in a Trial battle.' }); return ev; }
     if (a.kind === 'item') {
       const it = this.C.items[a.itemId]; const bag = this.o.bag ?? {};
       if (!it || !bag[a.itemId]) { ev.push({ t: 'msg', text: 'You have none left.' }); return ev; }
@@ -103,7 +106,12 @@ export class Battle {
     }
     // move
     const pm = this.p.moves[a.index];
-    const fmIdx = this.chooseFoeMove();
+    const plan = this.foePlan();
+    if (this.foeSpecial(plan, ev)) { // the opponent healed or switched first; only the player's move is left
+      const pMove0 = pm && pm.sp > 0 ? this.C.moves[pm.id] : null; if (pm) pm.sp = Math.max(0, pm.sp - (pMove0 ? 1 : 0));
+      this.useMove('player', pMove0, ev); this.checkFaints(ev); if (!this.over) this.endTurn(ev); return ev;
+    }
+    const fmIdx = plan.kind === 'move' ? plan.i : -1;
     const pMove = pm && pm.sp > 0 ? this.C.moves[pm.id] : null;
     const fMove = fmIdx >= 0 ? this.C.moves[this.f.moves[fmIdx].id] : null;
     const pPri = pMove?.priority ?? 0, fPri = fMove?.priority ?? 0;
@@ -138,7 +146,42 @@ export class Battle {
     const total = scored.reduce((s, x) => s + x.w * x.w, 0); let r = this.o.rng() * total;
     for (const x of scored) { r -= x.w * x.w; if (r < 0) return x.i; } return scored[0].i;
   }
-  private foeTurn(ev: BattleEvent[]) { if (this.over || this.f.hp <= 0) return; const i = this.chooseFoeMove(); if (i >= 0) this.f.moves[i].sp--; this.useMove('foe', i >= 0 ? this.C.moves[this.f.moves[i].id] : null, ev); this.checkFaints(ev); }
+  /** Rough worth of one of `c`'s moves against `t`: power, accuracy, own-type bonus and type match-up. */
+  private worth(c: Creature, t: Creature, m: MoveDef) { if (m.category === 'Display' || !m.power) return 0; const eff = typeDamage(effectiveness(this.C.types, m.type, this.C.creatures[t.species].types), this.C.rules.typeScale); return m.power * (m.accuracy ?? 100) / 100 * (this.C.creatures[c.species].types.includes(m.type) ? 1.5 : 1) * eff; }
+  private bestWorth(c: Creature, t: Creature) { return Math.max(0, ...c.moves.filter(m => m.sp > 0).map(m => this.worth(c, t, this.C.moves[m.id]))); }
+  private foeHealsLeft = -1; private foeSwitchedAt = -9; private foeSetUp = new Set<Creature>();
+  /** A smart opponent's plan for this turn: heal, switch, or a move (see BattleOptions.ai). */
+  private foePlan(): { kind: 'move'; i: number } | { kind: 'heal' } | { kind: 'switch'; to: number } {
+    const ai = this.o.wild ? 'random' : this.o.ai ?? 'random', rng = this.o.rng;
+    if (ai === 'random') return { kind: 'move', i: this.chooseFoeMove() };
+    const f = this.f, p = this.p, opts = f.moves.map((m, i) => ({ m: this.C.moves[m.id], i, sp: m.sp })).filter(x => x.sp > 0);
+    if (!opts.length) return { kind: 'move', i: -1 };
+    const best = opts.map(x => ({ ...x, w: this.worth(f, p, x.m) })).sort((a, b) => b.w - a.w)[0];
+    if (ai === 'keen') return { kind: 'move', i: rng() < 0.85 && best.w > 0 ? best.i : this.chooseFoeMove() };
+    if (this.foeHealsLeft < 0) this.foeHealsLeft = this.o.foeHeals ?? 0;
+    const hpFrac = f.hp / maxHp(this.C, f), pFrac = p.hp / maxHp(this.C, p);
+    // finish a weakened target rather than do anything fancy
+    if (pFrac <= 0.3 && best.w > 0) return { kind: 'move', i: best.i };
+    if (hpFrac <= 0.33 && this.foeHealsLeft > 0 && f.status !== 'asleep') return { kind: 'heal' };
+    // leave a losing match-up: its own attacks are resisted while the player's hit hard, and a team-mate does better
+    const mine = this.bestWorth(f, p), theirs = this.bestWorth(p, f);
+    if (this.turn - this.foeSwitchedAt > 2 && hpFrac > 0.25 && !this.fv.mired && theirs > mine * 1.6) {
+      let to = -1, bs = mine / Math.max(1, theirs) * 1.5;
+      this.o.foe.forEach((c, i) => { if (i === this.fi || c.hp <= 0) return; const sc = this.bestWorth(c, p) / Math.max(1, this.bestWorth(p, c)); if (sc > bs) { bs = sc; to = i; } });
+      if (to >= 0) return { kind: 'switch', to };
+    }
+    // open with a strengthening move once, while healthy
+    if (hpFrac > 0.7 && pFrac > 0.5 && !this.foeSetUp.has(f)) { const up = opts.find(x => x.m.category === 'Display' && (x.m.effects ?? []).some(e => e.kind === 'statStage' && e.target === 'self' && Object.values(e.stats).some(d => (d ?? 0) > 0))); this.foeSetUp.add(f); if (up && rng() < 0.6) return { kind: 'move', i: up.i }; }
+    return { kind: 'move', i: best.w > 0 && rng() < 0.9 ? best.i : this.chooseFoeMove() };
+  }
+  /** Carry out a heal or a switch. Returns true when the opponent's turn is used up. */
+  private foeSpecial(plan: ReturnType<Battle['foePlan']>, ev: BattleEvent[]): boolean {
+    if (this.over || this.f.hp <= 0 || plan.kind === 'move') return false;
+    if (plan.kind === 'heal') { this.foeHealsLeft--; const mx = maxHp(this.C, this.f); this.f.hp = Math.min(mx, this.f.hp + Math.floor(mx * 0.5)); ev.push({ t: 'msg', text: `${this.o.trainerName} used a Healing Salve!` }, { t: 'anim', side: 'foe', kind: 'heal' }, { t: 'hp', side: 'foe', hp: this.f.hp, max: mx }); return true; }
+    ev.push({ t: 'msg', text: `${this.o.trainerName} called back ${nameOf(this.C, this.f)}!` }); this.fi = plan.to; this.fv = freshVol(); this.foeSwitchedAt = this.turn;
+    ev.push({ t: 'send', side: 'foe', index: this.fi }, { t: 'msg', text: `${this.o.trainerName} sent out ${nameOf(this.C, this.f)}!` }); this.entry('foe', ev); return true;
+  }
+  private foeTurn(ev: BattleEvent[]) { if (this.over || this.f.hp <= 0) return; const plan = this.foePlan(); if (this.foeSpecial(plan, ev)) return; const i = plan.kind === 'move' ? plan.i : -1; if (i >= 0) this.f.moves[i].sp--; this.useMove('foe', i >= 0 ? this.C.moves[this.f.moves[i].id] : null, ev); this.checkFaints(ev); }
   private useMove(s: Side, m: MoveDef | null, ev: BattleEvent[]) {
     const c = this.cr(s), v = this.vol(s), t = this.other(s), tc = this.cr(t), tv = this.vol(t), R = this.C.rules, rng = this.o.rng;
     // can it act?
