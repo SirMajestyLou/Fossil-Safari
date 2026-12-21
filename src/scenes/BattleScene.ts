@@ -98,7 +98,7 @@ export class BattleScene extends Phaser.Scene {
   }
   private say(s: string) { return this.dlg.say(s, undefined, false, ({ slow: 1050, normal: 620, fast: 330 } as const)[G.options.textSpeed]); }
   /** Hold B (or the right mouse button) to fast-forward the fight (1.6). Menus keep their normal speed. */
-  override update() { const fast = Input.isHeld('back') && ActiveMenus.size === 0 ? 3 : 1; if (this.tweens.timeScale !== fast) { this.tweens.timeScale = fast; this.time.timeScale = fast; } }
+  override update() { const fast = (Input.isHeld('back') && ActiveMenus.size === 0 ? 3 : 1) * ((window as any).__fossilSlow ?? 1); if (this.tweens.timeScale !== fast) { this.tweens.timeScale = fast; this.time.timeScale = fast; } }
   private wait(ms: number) { return new Promise<void>(r => this.time.delayedCall(ms, () => r())); }
   /** Send-out: a bundled net is tossed onto the field, bursts open in a flash with flying rope ends and dust, and the organism springs out of it and lands. */
   private async release(spr: Phaser.GameObjects.Image, x: number, y: number, fromX: number, scale: number) {
@@ -137,10 +137,6 @@ export class BattleScene extends Phaser.Scene {
   }
   /** Middle of a creature's body, where effects start and land. */
   private mid(side: Side) { const s = side === 'foe' ? this.foeSpr : this.plSpr; return { x: s.x, y: (s.getData('baseY') ?? s.y) - s.displayHeight * 0.42 }; }
-  /** The backdrop jolts and swells for a moment, so a hit is felt across the whole field. */
-  private jolt(power: number) { const b = this.bg, sx = b.getData('sx'), sy = b.getData('sy'); this.tweens.killTweensOf(b); b.setPosition(W / 2, 80).setScale(sx, sy);
-    this.tweens.add({ targets: b, scaleX: sx * (1 + 0.018 * power), scaleY: sy * (1 + 0.018 * power), duration: 70, yoyo: true, ease: 'Quad.easeOut' });
-    this.tweens.add({ targets: b, x: W / 2 + 1.5 * power, duration: 40, yoyo: true, repeat: 2, onComplete: () => b.setPosition(W / 2, 80).setScale(sx, sy) }); }
   /** the running move animation, so nothing is left on screen when the battle closes */
   private fxDone: Promise<void> = Promise.resolve();
   private async anim(side: Side, kind: string, e: { type?: string; cat?: string; dmg?: number; eff?: number; crit?: boolean; move?: string } = {}) {
@@ -179,7 +175,7 @@ export class BattleScene extends Phaser.Scene {
     }
     if (kind === 'hit') { // knocked back with a short shake; the blink is skipped when reduced flashing is on
       const big = (e.eff ?? 1) > 1 || !!e.crit;
-      Audio.sfxPlay((e.eff ?? 1) > 1 ? 'super' : (e.eff ?? 1) < 1 ? 'weak' : 'hit'); impactFx(this, this.mid(side), -dir, e); this.jolt(big ? 2 : (e.eff ?? 1) < 1 ? 0.5 : 1);
+      Audio.sfxPlay((e.eff ?? 1) > 1 ? 'super' : (e.eff ?? 1) < 1 ? 'weak' : 'hit'); impactFx(this, this.mid(side), -dir, e);
       if (!G.options.reducedFlashing) { spr.setTint(0xffffff).setTintMode(Phaser.TintModes.FILL); this.time.delayedCall(70, () => spr.clearTint().setTintMode(Phaser.TintModes.MULTIPLY)); }
       await this.wait(big ? 70 : 35); // a held beat on impact
       if (!G.options.reducedFlashing) this.tweens.add({ targets: spr, alpha: 0.25, duration: 60, yoyo: true, repeat: 2, onComplete: () => spr.setAlpha(1) });

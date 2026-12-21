@@ -256,6 +256,73 @@ const MOTIFS: Record<Motif, (c: Ctx) => Anim> = {
   } }),
 };
 
+/** The move's type drawn as its own weather around the action: embers, droplets, crystals, leaves, spores, cracks ...
+ *  Every move also varies it by its own count and seed, so two moves of one type still do not look alike. */
+function aura(g: Gfx, t: number, c: Ctx, hit: number) {
+  const { A, R, L, r, d } = c, a = Math.min(seg(t, 0, 0.14), out(t, 0.78)), n = 7 + L.n * 2 + Math.round(L.pow * 7), gy = A.y + R * 0.9, after = seg(t, hit, Math.min(1, hit + 0.3));
+  if (a <= 0.02) return;
+  switch (L.type) {
+    case 'Fire': {
+      for (let i = 0; i < 5 + L.n; i++) { const x = A.x + (i - (4 + L.n) / 2) * R * 0.42, h = R * (0.5 + r(i + 60) * 0.7) * (0.7 + 0.3 * Math.sin(t * 40 + i * 2)) * (0.4 + 0.6 * after); tooth(g, x, gy - h, 5, h, -1, 0xff7a2e, a * 0.8); tooth(g, x, gy - h * 0.6, 3, h * 0.6, -1, 0xffe27a, a * 0.9); }
+      for (let i = 0; i < n; i++) { const p = frac(t * 1.6 + r(i)), x = A.x + (r(i + 9) - 0.5) * R * 2.8 + Math.sin(p * 7 + i) * 3; sq(g, x, gy - p * R * 3, p < 0.5 ? 2 : 1, i % 3 === 0 ? 0xffe27a : i % 3 === 1 ? L.col : 0xff5a26, a * (1 - p)); } break; }
+    case 'Water': {
+      for (let i = 0; i < 3; i++) { const p = frac(t * 1.4 + i / 3); ell(g, A.x, gy, R * (0.4 + p * 1.7), R * (0.12 + p * 0.42), 1, i % 2 ? L.light : L.col, a * (1 - p)); }
+      for (let i = 0; i < n; i++) { const p = frac(after * 1.2 + r(i) * 0.5), x = A.x + (r(i + 9) - 0.5) * R * 3.2 * p, y = gy - Math.sin(p * Math.PI) * R * (0.8 + r(i + 5) * 1.6); if (after > 0) { sq(g, x, y, 2, i % 3 ? L.col : L.light, a); sq(g, x, y - 2, 1, W, a * 0.8); } } break; }
+    case 'Ice': {
+      for (let i = 0; i < n; i++) { const tw = Math.sin(t * 22 + i * 1.9), x = A.x + (r(i) - 0.5) * R * 3.2, y = A.y + (r(i + 9) - 0.5) * R * 2.4; if (tw > 0.2) plus(g, x, y, i % 3 ? 1 : 2, i % 2 ? W : L.light, a * tw); }
+      for (let i = 0; i < n; i++) { const p = frac(t * 0.9 + r(i + 30)); sq(g, A.x + (r(i + 40) - 0.5) * R * 3.4 + Math.sin(p * 5 + i) * 2, A.y - R * 1.6 + p * R * 2.6, 1, W, a * 0.8 * (1 - p)); }
+      for (let i = 0; i < 4 + L.n; i++) { const x = A.x + (i - (3 + L.n) / 2) * R * 0.5, h = R * (0.3 + r(i + 70) * 0.6) * after; tooth(g, x, gy - h, 3, h, -1, i % 2 ? W : L.light, a * 0.85); } break; }
+    case 'Wind': {
+      for (let i = 0; i < 4 + (L.n >> 1); i++) { const th = t * (7 + i) * d + i * 1.7; ell(g, A.x, A.y - R * 0.2 + i * 2, R * (1.1 + i * 0.36), R * (0.42 + i * 0.15), 1, i % 2 ? W : L.light, a * 0.75, th, th + 1.3); }
+      for (let i = 0; i < n; i++) { const p = frac(t * 2.2 + r(i)), x = A.x - d * R * 2 + d * p * R * 4, y = A.y + (r(i + 9) - 0.5) * R * 2.4 + Math.sin(p * 6 + i) * 3; sq(g, x, y, 1, W, a * (1 - p) * 0.8); } break; }
+    case 'Ground': {
+      for (let i = 0; i < n; i++) { const p = frac(after * 1.1 + r(i) * 0.4), x = A.x + (r(i + 9) - 0.5) * R * 3.4 * (0.3 + p), y = gy - Math.abs(Math.sin(p * Math.PI)) * R * (0.5 + r(i + 5) * 1.3); if (after > 0) sq(g, x, y, i % 3 ? 2 : 3, i % 2 ? L.dark : L.col, a); }
+      for (let i = 0; i < 6; i++) { const p = frac(t * 1.2 + i / 6); blob(g, A.x + (i - 2.5) * R * 0.5, gy - p * 5, 2 + p * 3, L.light, a * 0.35 * (1 - p)); } break; }
+    case 'Plant': {
+      for (let i = 0; i < n; i++) { const p = frac(t * 0.9 + r(i)), x = A.x - d * R * 1.6 + d * p * R * 3.2 + Math.sin(p * 9 + i) * 4, y = A.y - R * 1.2 + p * R * 2 + Math.cos(p * 7 + i) * 3, flip = Math.sin(p * 14 + i) > 0; if (flip) diamond(g, x, y, 2, i % 2 ? 0x9be36a : L.col, a * (1 - p * 0.6)); else line(g, x - 2, y, x + 2, y, 1, i % 2 ? 0x5fae3c : L.dark, a * (1 - p * 0.6)); }
+      for (let i = 0; i < 3 + (L.n >> 1); i++) { const x = A.x + (i - 1 - (L.n >> 2)) * R * 0.7, h = R * (0.6 + r(i + 70) * 0.7) * after; line(g, x, gy, x + Math.sin(i + t * 5) * 3, gy - h, 2, 0x4f9a34, a, 1); if (after > 0.6) diamond(g, x + Math.sin(i + t * 5) * 3, gy - h, 2, 0x9be36a, a); } break; }
+    case 'Fungus': {
+      for (let i = 0; i < n + 4; i++) { const p = frac(t * 0.7 + r(i)), x = A.x + (r(i + 9) - 0.5) * R * 3.2 + Math.sin(p * 6 + i * 2) * 4, y = gy - p * R * 2.6, glow = Math.sin(t * 16 + i) > 0.3; sq(g, x, y, i % 4 ? 1 : 2, glow ? L.light : L.col, a * (1 - p * 0.7)); if (i % 5 === 0) ell(g, x, y, 3, 3, 1, L.light, a * 0.35 * (1 - p)); }
+      for (let i = 0; i < 3; i++) { const x = A.x + (i - 1) * R * 0.8, h = R * 0.5 * after; line(g, x, gy, x, gy - h, 1, L.light, a); if (after > 0.5) ell(g, x, gy - h, 3, 1.6, 1, L.col, a, Math.PI, TAU); } break; }
+    case 'Poison': {
+      for (let i = 0; i < n; i++) { const p = frac(t * 1.1 + r(i)), x = A.x + (r(i + 9) - 0.5) * R * 2.8 + Math.sin(p * 5 + i) * 2, y = gy - p * R * 2.4, rad = 1.5 + r(i + 5) * 2.5; if (p < 0.82) { ell(g, x, y, rad, rad, 1, i % 2 ? L.col : L.light, a); sq(g, x - rad * 0.4, y - rad * 0.4, 1, W, a * 0.8); } else plus(g, x, y, 1, L.light, a * (1 - seg(p, 0.82, 1))); }
+      for (let i = 0; i < 5; i++) { const x = A.x + (i - 2) * R * 0.5; line(g, x, A.y - R * 0.2, x, A.y - R * 0.2 + R * 0.9 * after * (0.5 + r(i + 80) * 0.5), 2, L.dark, a * 0.7, 1); } break; }
+    case 'Bug': {
+      for (let i = 0; i < n + 4; i++) { const on = frac(t * 9 + r(i)) < 0.34, x = A.x + (r(i + 9) - 0.5) * R * 3.2 + Math.sin(t * 30 + i) * 2, y = A.y + (r(i + 5) - 0.5) * R * 2.2 + Math.cos(t * 26 + i) * 2; if (on) { line(g, x - 2, y - 1, x, y, 1, L.light, a); line(g, x, y, x + 2, y - 1, 1, L.light, a); } else sq(g, x, y, 1, L.dark, a * 0.7); }
+      for (let i = 0; i < 2; i++) { const th = t * 14 + i * Math.PI; ell(g, A.x, A.y, R * 1.5, R * 0.7, 1, L.col, a * 0.5, th, th + 0.9); } break; }
+    case 'Fang': {
+      for (let i = 0; i < n; i++) { const th = r(i) * TAU, r0 = R * (0.5 + after * (0.8 + r(i + 5))), len = 3 + r(i + 9) * 4; if (after > 0 && after < 1) line(g, A.x + Math.cos(th) * r0, A.y + Math.sin(th) * r0 * 0.8, A.x + Math.cos(th) * (r0 + len), A.y + Math.sin(th) * (r0 + len) * 0.8, 1, i % 3 ? W : 0xd8433a, a * (1 - after)); }
+      for (let i = 0; i < 3; i++) { const p = seg(t, hit - 0.12 + i * 0.05, hit + 0.1 + i * 0.05); if (p > 0 && p < 1) line(g, A.x - R * 1.2 * d + i * 3, A.y - R + i * 4, A.x - R * 1.2 * d + i * 3 + d * R * 2.2 * p, A.y - R + i * 4 + R * 1.6 * p, 1, 0xd8433a, a * 0.7); } break; }
+    case 'Armor': {
+      for (let i = 0; i < n; i++) { const th = i / n * TAU + t * 2, tw = Math.sin(t * 26 + i * 2.3); if (tw > 0.1) plus(g, A.x + Math.cos(th) * R * 1.5, A.y + Math.sin(th) * R * 0.9, 1, i % 2 ? W : L.light, a * tw); }
+      for (let i = 0; i < n; i++) { const p = after, th = r(i) * TAU, sp = R * (1 + r(i + 5) * 1.4); if (p > 0 && p < 1) { const x = A.x + Math.cos(th) * sp * p, y = A.y + Math.sin(th) * sp * p * 0.7 + p * p * R * 1.2; line(g, x, y, x - Math.cos(th) * 3, y - Math.sin(th) * 3, 1, i % 2 ? 0xffe9a8 : W, a * (1 - p)); } }
+      break; }
+    case 'Titan': {
+      for (let i = 0; i < 5 + L.n; i++) { const th = Math.PI + (i + 0.5) / (5 + L.n) * Math.PI + (r(i) - 0.5) * 0.3, len = R * (1.2 + r(i + 5) * 1.2) * after; let px = A.x, py = gy; for (let k = 1; k <= 4; k++) { const qx = A.x + Math.cos(th) * len * k / 4 + (r(i * 7 + k) - 0.5) * 4, qy = gy - Math.abs(Math.sin(th)) * len * 0.22 * k / 4 + (k % 2 ? 1 : -1); if (after > 0) line(g, px, py, qx, qy, k < 3 ? 2 : 1, L.dark, a); px = qx; py = qy; } }
+      for (let i = 0; i < n; i++) { const p = after, x = A.x + (r(i + 9) - 0.5) * R * 3.6, y = gy - Math.sin(p * Math.PI) * R * (0.6 + r(i + 5) * 1.5); if (p > 0 && p < 1) { sq(g, x, y, i % 2 ? 3 : 2, i % 3 ? L.col : L.dark, a); } }
+      for (let i = 0; i < 7; i++) { const p = frac(after * 0.9 + i / 7); if (after > 0) blob(g, A.x + (i - 3) * R * 0.55, gy - p * 7, 3 + p * 3, L.light, a * 0.3 * (1 - p)); } break; }
+    case 'Swift': {
+      for (let i = 0; i < n + 3; i++) { const p = frac(t * 3 + r(i)), y = A.y + (r(i + 9) - 0.5) * R * 2.6, x = A.x - d * R * 2.6 + d * p * R * 5.2, len = 6 + r(i + 5) * 10; line(g, x, y, x - d * len, y, 1, i % 3 ? W : L.light, a * (1 - Math.abs(p - 0.5) * 1.6)); }
+      for (let i = 0; i < 3; i++) { const p = seg(t, hit - 0.2 + i * 0.06, hit + i * 0.06); if (p > 0 && p < 1) ell(g, A.x - d * R * (1.4 - p * 1.4), A.y, 3, R * 0.9, 1, L.col, a * (1 - p) * 0.7, -1.2, 1.2); } break; }
+    default: { // Primordial and anything new: slow motes circling on two tilted rings, with a faint halo
+      for (let i = 0; i < n; i++) { const th = i / n * TAU + t * 5 * (i % 2 ? 1 : -1), rx = R * (1.3 + (i % 2) * 0.5), ry = R * (0.5 + (i % 2) * 0.5); sq(g, A.x + Math.cos(th) * rx, A.y + Math.sin(th) * ry, 2, i % 3 ? L.light : W, a); sq(g, A.x + Math.cos(th - 0.25) * rx, A.y + Math.sin(th - 0.25) * ry, 1, L.col, a * 0.6); }
+      ell(g, A.x, A.y, R * (1 + 0.2 * Math.sin(t * 12)), R * (1 + 0.2 * Math.sin(t * 12)), 1, L.col, a * 0.4); }
+  }
+}
+
+/** The blow itself: a white flash, two shock rings, sparks thrown outward, a ripple along the ground and chunks that fall in the move's colours. Bigger for harder moves. */
+function impact(scene: Phaser.Scene, L: MoveLook, A: Pt, R: number, r: (i: number) => number) {
+  const n = 8 + Math.round(L.pow * 10) + (L.sig ? 6 : 0), gy = A.y + R * 0.9, k = 0.8 + L.pow * 0.5 + (L.sig ? 0.25 : 0), calm = G.options.reducedFlashing;
+  return run(scene, 420, (g, t) => { const a = 1 - t;
+    if (t < 0.2 && !calm) { diamond(g, A.x, A.y, R * k * (0.4 + t * 3.2), W, 0.85 * (1 - t / 0.2)); }
+    ell(g, A.x, A.y, R * k * (0.4 + ez(t) * 1.9), R * k * (0.3 + ez(t) * 1.3), 2, L.col, a); ell(g, A.x, A.y, R * k * (0.2 + ez(t) * 1.3), R * k * (0.15 + ez(t) * 0.9), 1, L.light, a);
+    ell(g, A.x, gy, R * k * (0.6 + t * 1.8), R * k * (0.14 + t * 0.34), 1, L.dark, a * 0.7);
+    for (let i = 0; i < n; i++) { const th = i / n * TAU + r(i + 90) * 0.5, r0 = R * k * (0.3 + ez(t) * (1.2 + r(i + 91) * 0.9)), len = (3 + L.pow * 5) * a; line(g, A.x + Math.cos(th) * r0, A.y + Math.sin(th) * r0 * 0.8, A.x + Math.cos(th) * (r0 + len), A.y + Math.sin(th) * (r0 + len) * 0.8, 1, i % 2 ? W : L.light, a); }
+    for (let i = 0; i < n; i++) { const th = r(i + 100) * TAU, sp = R * k * (0.9 + r(i + 101) * 1.5), x = A.x + Math.cos(th) * sp * t, y = A.y + Math.sin(th) * sp * t * 0.7 - R * 0.5 * t + R * 1.6 * t * t; if (y < gy + 2) sq(g, x, y, i % 3 ? 2 : 3, i % 3 === 0 ? L.light : i % 3 === 1 ? L.col : L.dark, a * 1.2); }
+    if (L.sig) for (let j = -2; j <= 2; j++) { const h = R * 3.4 * (1 - t * 0.3), w = j === 0 ? 3 : 2; line(g, A.x + j * 4, gy, A.x + j * 4, gy - h * (1 - Math.abs(j) * 0.18), w, j === 0 ? W : L.light, a * (calm ? 0.4 : 0.75) * (1 - Math.abs(j) * 0.28), 1); }
+  }, FX_DEPTH + 2);
+}
+
 function run(scene: Phaser.Scene, ms: number, draw: (g: Gfx, t: number) => void, depth = FX_DEPTH + 1) {
   const g = scene.add.graphics().setDepth(depth), o = { t: 0 };
   return new Promise<void>(res => scene.tweens.add({ targets: o, t: 1, duration: ms, onUpdate: () => { g.clear(); draw(g, o.t); }, onComplete: () => { g.destroy(); res(); } }));
@@ -290,9 +357,12 @@ export async function chargeFx(scene: Phaser.Scene, L: MoveLook, at: Pt) {
 export function moveFx(scene: Phaser.Scene, L: MoveLook, from: Pt, to: Pt): { contact: Promise<void>; done: Promise<void> } {
   const self = L.cat === 'Display', A = self ? from : to, R = 15 * L.size, d = to.x >= from.x ? 1 : -1;
   const c: Ctx = { f: from, o: to, A, d, L, R, r: seeded(L) }, M = MOTIFS[L.motif](c), ms = M.ms * L.pace * (L.sig ? 1.22 : 1);
-  const main = run(scene, ms, M.draw);
+  // the field dims a little behind every move so its colours stand out (all inside the battle picture)
+  if (!dim || !dim.scene) { dim = scene.add.rectangle(120, 80, 240, 160, 0x06040a, 1).setDepth(3).setAlpha(0); scene.tweens.add({ targets: dim, alpha: self ? 0.14 : 0.2 + L.pow * 0.12, duration: 140 }); }
+  const main = run(scene, ms, (g, t) => { aura(g, t, c, M.hit); M.draw(g, t); });
   const contact = (async () => {
     await wait(scene, ms * M.hit);
+    if (!self) impact(scene, L, A, R, c.r);
     finish(scene, L, A, R);
     if (self && L.onFoe) await run(scene, 240, (g, t) => { for (let i = 0; i < 3; i++) { const p = clamp(t * 1.3 - i * 0.15); if (p > 0 && p < 1) ell(g, lerp(from.x, to.x, p), lerp(from.y, to.y, p), 3 + p * 4, 5 + p * 6, 2, i % 2 ? L.light : L.col, 1 - p * 0.5); } });
     if (L.sig) { // the big finish: rays, a second ring and a shower in the move's type

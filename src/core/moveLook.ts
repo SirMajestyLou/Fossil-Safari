@@ -12,7 +12,7 @@ export interface MoveLook {
   motif: Motif; /** 0..2: a different drawing of the same action */ v: number; /** count of teeth, claws, rings ... 0..4 */ n: number;
   /** tilt, -1..1 */ ang: number; size: number; /** time scale, lower is quicker */ pace: number; /** finishing touch, 0..5 */ fin: number;
   col: number; light: number; dark: number; /** the organism's own special move: gets the long showpiece */ sig: boolean; /** Display move aimed at the foe */ onFoe: boolean;
-  cat: string; type: string;
+  cat: string; type: string; /** how hard the move hits, 0..1 */ pow: number;
 }
 
 const PHYS: [Motif, RegExp][] = [
@@ -78,7 +78,7 @@ export function buildLooks(moves: MoveDef[], typeColors: Record<string, string>)
       const L: MoveLook = {
         motif, v: pick(7, 3), n: pick(9, 5), ang: (pick(12, 9) - 4) / 4, size: (m.signature ? 1.12 : 0.9) + pick(16, 4) * 0.07 + Math.min(0.14, (m.power || 50) / 800),
         pace: 0.92 + pick(18, 4) * 0.06, fin: pick(20, 6), col: rgb(hue, sat, lit), light: rgb(hue + 14, sat * 0.7, 0.88), dark: rgb(hue - 16, sat, lit * 0.55),
-        sig: !!m.signature, onFoe: m.category === 'Display' && (m.effects ?? []).some(e => (e as any).target === 'foe'), cat: m.category, type: m.type,
+        sig: !!m.signature, onFoe: m.category === 'Display' && (m.effects ?? []).some(e => (e as any).target === 'foe'), cat: m.category, type: m.type, pow: Math.min(1, (m.power || 0) / 120),
       };
       const key = lookKey(L); if (used.has(key)) continue;
       used.add(key); out[m.id] = L; break;
