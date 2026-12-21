@@ -4,10 +4,13 @@ import { C } from '../core/content';
 import { sealCount } from '../world/story';
 import { G, addCreature, markCaught } from '../state';
 import { Battle, resolveLearn, type BattleEvent, type Side } from '../core/battle';
-import { maxHp, nameOf, sciName, stageIndex, xpForLevel } from '../core/creature';
+import { maxHp, nameOf, starName, sciName, stageIndex, xpForLevel, healFull } from '../core/creature';
 import { DialogBox, pump, runMenu, tablet, fit, label, setLabel, hpBar, typeBadge, W, INK, applyCamera, Menu, backButton, View, ActiveMenus } from '../ui/ui';
 import { Input } from '../input';
-import { crTex, CR_BASE } from '../world/sprites';
+import { PHASE_LOOKS } from '../core/daytime';
+import { newHunt, huntCatch, huntTurn, afterMiss, RANGE_WORDS } from '../core/safari';
+import { rollCatch } from '../core/catch';
+import { crTex, crTexOf, rareSparkle, CR_BASE } from '../world/sprites';
 import type { BattleRequest } from './OverworldScene';
 import { ensureFx, castFx, impactFx } from './battleFx';
 import { lookOf, moveFx, chargeFx } from './moveFx';
@@ -38,12 +41,13 @@ export class BattleScene extends Phaser.Scene {
     this.add.rectangle(0, 0, W, 160, 0x1c1710).setOrigin(0);
     ensureFx(this); const base = this.textures.exists(req.bg) ? req.bg : 'battle-ferns', looks = BG_VARIANTS.filter(v => this.textures.exists(base + v)), hashId = (t: string) => { let h = 7; for (const ch of t) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h; };
     // a trainer always fights in the same light; wild meetings get a fresh view each time, never the one just seen
-    let look = req.trainerId ? looks[hashId(req.trainerId) % looks.length] : looks[Math.floor(Math.random() * looks.length)]; if (!req.trainerId && looks.length > 1 && base + look === BattleScene.lastBg) look = looks[(looks.indexOf(look) + 1) % looks.length]; BattleScene.lastBg = base + look;
+    const timed = req.phase ? looks.filter(v => PHASE_LOOKS[req.phase!].includes(v)) : [], pool = timed.length ? timed : looks; // outdoors the light matches the time of day
+    let look = req.trainerId ? looks[hashId(req.trainerId) % looks.length] : pool[Math.floor(Math.random() * pool.length)]; if (!req.trainerId && pool.length > 1 && base + look === BattleScene.lastBg) look = pool[(pool.indexOf(look) + 1) % pool.length]; BattleScene.lastBg = base + look;
     this.bg = this.add.image(W / 2, 80, base + look).setDisplaySize(W, 160); this.bg.setData('sx', this.bg.scaleX).setData('sy', this.bg.scaleY); // backdrops are painted at 4x
     this.add.ellipse(176, 64, 74, 14, 0x000000, 0.22).setDepth(4); this.add.ellipse(62, 110, 86, 15, 0x000000, 0.22).setDepth(4);
-    this.foeSpr = this.add.image(176, 66, ...crTex(this.b.f.species, stageIndex(C.creatures[this.b.f.species], this.b.f.level))).setOrigin(0.5, 1).setDepth(5).setFlipX(true).setScale(CR_BASE.front * (this.b.f.alpha ? 1.22 : 1));
+    this.foeSpr = this.add.image(176, 66, ...crTexOf(this, this.b.f)).setOrigin(0.5, 1).setDepth(5).setFlipX(true).setScale(CR_BASE.front * (this.b.f.alpha ? 1.22 : 1));
     this.plSpr = this.add.image(62, 112, '__DEFAULT').setOrigin(0.5, 1).setDepth(6).setVisible(false);
-    this.foeSpr.x = 262; this.tweens.add({ targets: this.foeSpr, x: 176, duration: 420, delay: 380, ease: 'Cubic.easeOut', onComplete: () => this.breathe(this.foeSpr) }); // the foe strides in as the strata part
+    this.foeSpr.x = 262; this.tweens.add({ targets: this.foeSpr, x: 176, duration: 420, delay: 380, ease: 'Cubic.easeOut', onComplete: () => { this.breathe(this.foeSpr); if (this.b.f.rare) { rareSparkle(this, 176, 40); Audio.sfxPlay('confirm'); } } }); // the foe strides in as the strata part
     this.dlg = new DialogBox(this, 300); pump(this, this.dlg); this.events.on(Phaser.Scenes.Events.POST_UPDATE, this.snap, this); this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => { this.events.off(Phaser.Scenes.Events.POST_UPDATE, this.snap, this); this.bobs.clear(); });
     this.foePanel = this.add.container(0, 0).setDepth(100); this.plPanel = this.add.container(0, 0).setDepth(100).setVisible(false);
     this.drawPanel('foe'); this.strataWipe().then(() => this.run());
@@ -76,7 +80,7 @@ export class BattleScene extends Phaser.Scene {
     const [x, y, w, h] = this.panelRect(side);
     c.add(tablet(this, x, y, w, h));
     const lv = label(this, x + w - 6, y + 4.4, `Lv ${cr.level}`, { size: 7.5, weight: 900, align: 'right' }); c.add(lv);
-    c.add(label(this, x + 6, y + 3.5, nameOf(C, cr), { size: 8.5, min: 6, weight: 900, w: w - 13.5 - lv.width }));
+    c.add(label(this, x + 6, y + 3.5, starName(C, cr), { size: 8.5, min: 6, weight: 900, w: w - 13.5 - lv.width }));
     // scientific name small underneath; the genus alone when the full name would not fit
     const sw = side === 'foe' ? w - 24 : 72, sci = sciName(def); c.add(label(this, x + 7, y + (side === 'foe' ? 23.2 : 22.2), fit(sci, { size: 6.5, min: 6, w: sw }).lines[0].endsWith('...') ? def.genus : sci, { size: 6.5, min: 6, w: sw }).setAlpha(0.7));
     const st = cr.alpha ? 'Den Alpha' : def.stages[stageIndex(def, cr.level)].name;
@@ -115,20 +119,20 @@ export class BattleScene extends Phaser.Scene {
     spr.setScale(scale).setPosition(x, y); this.breathe(spr);
   }
   private async sendPlayer() {
-    const cr = this.b.p; this.plSpr.setTexture(...crTex(cr.species, stageIndex(C.creatures[cr.species], cr.level))); this.plPanel.setVisible(true); this.drawPanel('player');
+    const cr = this.b.p; this.plSpr.setTexture(...crTexOf(this, cr)); this.plPanel.setVisible(true); this.drawPanel('player');
     await this.release(this.plSpr, 62, 112, -10, CR_BASE.back);
   }
   private async play(events: BattleEvent[]) {
     for (const e of events) {
       switch (e.t) {
         case 'msg': if (e.text) await this.say(e.text); break;
-        case 'send': if (e.side === 'player') await this.sendPlayer(); else { this.foeSpr.setTexture(...crTex(this.b.f.species, stageIndex(C.creatures[this.b.f.species], this.b.f.level))); this.drawPanel('foe'); await this.release(this.foeSpr, 176, 66, 250, CR_BASE.front); } break;
+        case 'send': if (e.side === 'player') await this.sendPlayer(); else { this.foeSpr.setTexture(...crTexOf(this, this.b.f)); this.drawPanel('foe'); await this.release(this.foeSpr, 176, 66, 250, CR_BASE.front); } break;
         case 'hp': await this.tweenHp(e.side, e.hp, e.max); break;
         case 'status': this.drawPanel(e.side); break;
         case 'anim': await this.anim(e.side, e.kind, e); break;
         case 'capsule': await this.capsuleAnim(e.wobbles, e.caught); break;
         case 'level': Audio.sfxPlay('levelup'); this.drawPanel('player'); break;
-        case 'growth': { const cr = this.b.p; this.still(this.plSpr); this.plSpr.setTexture(...crTex(cr.species, stageIndex(C.creatures[cr.species], cr.level))).setScale(CR_BASE.back * 0.6); this.drawPanel('player'); this.tweens.add({ targets: this.plSpr, scaleX: CR_BASE.back, scaleY: CR_BASE.back, duration: 420, ease: 'Back.easeOut', onComplete: () => this.breathe(this.plSpr) }); } this.cameras.main.flash(G.options.reducedFlashing ? 0 : 300, 255, 230, 160); break;
+        case 'growth': { const cr = this.b.p; this.still(this.plSpr); this.plSpr.setTexture(...crTexOf(this, cr)).setScale(CR_BASE.back * 0.6); this.drawPanel('player'); this.tweens.add({ targets: this.plSpr, scaleX: CR_BASE.back, scaleY: CR_BASE.back, duration: 420, ease: 'Back.easeOut', onComplete: () => this.breathe(this.plSpr) }); } this.cameras.main.flash(G.options.reducedFlashing ? 0 : 300, 255, 230, 160); break;
         case 'xp': this.drawHp('player', this.b.p.hp, maxHp(C, this.b.p)); break;
         case 'needSwitch': { await this.say('Choose your next creature.'); const i = await this.choosePartner(false); this.plSpr.setVisible(false); await this.play(this.b.sendNext(i!)); break; }
         case 'end': break;
@@ -227,7 +231,29 @@ export class BattleScene extends Phaser.Scene {
       await this.tw({ targets: foe, y: fy - 9, duration: 130, yoyo: true, ease: 'Quad.easeOut' }); foe.setPosition(fx, fy); this.breathe(foe); }
   }
 
+  /** 2.0 Safari Hunt: no fighting. Bait calms the organism, creeping closer makes the throw easier, and it may leave at any moment. */
+  private async safari() {
+    const foe = this.b.f, def = C.creatures[foe.species], name = def.commonName, s = G.s.safari!, h = newHunt();
+    await this.say(`A wild ${name} is grazing ahead. It has not noticed you.`); if (foe.rare) await this.say('Its colours are different. This is a rare variant!');
+    let result: 'caught' | 'run' = 'run';
+    for (;;) {
+      this.dlg.show(); this.dlg.body.setText('');
+      const prompt = label(this, 8, 114, `Trust ${'\u25cf'.repeat(h.trust)}${'\u25cb'.repeat(3 - h.trust)}\nRange: ${RANGE_WORDS[h.close]}\nNet holds: ${Math.round(huntCatch(def.catchRate, h) * 100)}%`, { size: 8, w: 108, lines: 3, h: 40, depth: 305 });
+      const v = await runMenu(this, [{ label: `Net x${s.nets}`, value: 'net', disabled: s.nets <= 0 }, { label: 'Bait', value: 'bait' }, { label: 'Creep', value: 'creep', disabled: h.close >= 3 }, { label: 'Leave', value: 'leave' }], { x: 118, y: 111, w: 121, cols: 2, rowH: 19, cancel: false, depth: 320, size: 8.5, grid: false });
+      prompt.destroy();
+      if (v === 'leave' || v == null) { await this.say('You back away quietly.'); break; }
+      let t;
+      if (v === 'net') { s.nets--; const roll = rollCatch(G.rng, huntCatch(def.catchRate, h)); await this.say('You throw a Reserve Net!'); await this.capsuleAnim(roll.wobbles, roll.caught);
+        if (roll.caught) { healFull(C, foe); markCaught(foe.species); const where = addCreature(foe); s.caught++; await this.say(`Gotcha! The ${name} was netted.`); await this.dlg.say(`${name} was added to your Field Journal.`); if (where === 'archive') await this.dlg.say('Your party is full, so it was sent to the Field Station Archive.'); result = 'caught'; break; }
+        t = afterMiss(h, name, G.rng); if (s.nets <= 0 && !t.fled) { for (const line of t.text) await this.say(line); await this.say('You are out of Reserve Nets.'); break; } }
+      else { t = huntTurn(h, v as 'bait' | 'creep', name, G.rng); if (v === 'creep' && !t.fled) { const k = CR_BASE.front * (1 + 0.07 * h.close); this.still(this.foeSpr); await this.tw({ targets: this.foeSpr, scaleX: k, scaleY: k, duration: 260 }); this.breathe(this.foeSpr); } }
+      for (const line of t.text) await this.say(line);
+      if (t.fled) { this.still(this.foeSpr); await this.tw({ targets: this.foeSpr, x: 270, alpha: 0, duration: 380, ease: 'Quad.easeIn' }); break; }
+    }
+    this.dlg.hide(); this.cameras.main.fadeOut(300); await this.wait(320); Audio.stop(); this.req.onEnd(result);
+  }
   private async run() {
+    if (this.req.safari) return this.safari();
     await this.play(this.b.firstMessages());
     while (!this.b.over) {
       const action = await this.chooseAction(); if (!action) continue;

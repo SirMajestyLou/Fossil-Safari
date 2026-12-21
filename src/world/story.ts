@@ -36,7 +36,7 @@ export const trialOf = (n: number) => TRIALS[n - 1];
 export const wardenId = (n: number) => 'warden-' + n;
 /** Trail maps in story order, and every map the game loads. */
 export const TRAIL_MAPS = TRIALS.map(t => t.trail);
-export const HOME_MAPS = ['marrow-creek', 'field-station', 'ranger-camp'];
+export const HOME_MAPS = ['marrow-creek', 'field-station', 'ranger-camp', 'wild-reserve'];
 export const ALL_MAPS = [...HOME_MAPS, ...TRAIL_MAPS, ...TRIALS.map(t => t.hall)];
 /** Which trial a map belongs to (trail or hall), if any. */
 export const trialOfMap = (map: string) => TRIALS.find(t => t.trail === map || t.hall === map);

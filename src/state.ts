@@ -61,4 +61,8 @@ export function markCaught(sp: string) { markSeen(sp); if (!G.s.journal.caught.i
 export function giveItem(id: string, n = 1) { G.s.bag[id] = (G.s.bag[id] ?? 0) + n; }
 export function healParty() { for (const c of G.s.party) healFull(C, c); }
 export function spawn(species: string, level: number, map = G.save?.map ?? 'unknown') { return createCreature(C, species, level, G.rng, map); }
+/** Odds that a wild organism is a rare colour variant. */
+export const RARE_ODDS = 1 / 200;
+/** A wild organism: now and then a rare colour variant. */
+export function spawnWild(species: string, level: number) { const c = spawn(species, level); if (G.rng() < ((globalThis as { __fossilRare?: number }).__fossilRare ?? RARE_ODDS)) c.rare = true; return c; }
 export const textDelay = () => ({ slow: 45, normal: 22, fast: 6 })[G.options.textSpeed];

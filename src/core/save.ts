@@ -11,6 +11,8 @@ export interface SaveData {
   flags: Record<string, boolean>; journal: { seen: string[]; caught: string[] };
   lastCamp: { map: string; x: number; y: number }; /** steps of Smoke Bundle left (1.6) */ repel?: number;
   starter?: string; rivalStarter?: string;
+  /** A Safari Hunt in progress (2.0): steps and Reserve Nets left, and how many organisms were netted. */
+  safari?: { steps: number; nets: number; caught: number };
   /** Strata Seals held: trial numbers 1 to 12, in the order they were earned. */
   seals: number[];
 }

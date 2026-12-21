@@ -22,7 +22,7 @@ export const ISLANDS: Island[] = [
     blurb: 'Dry red plains where sail-backed and tusked ancestors of mammals roam.' },
   { id: 'dunewater', span: [252, 201], name: 'Dunewater', era: 'Triassic', levels: '23-29', map: 'isle-dunewater', dock: { map: 'isle-dunewater' }, maps: ['isle-dunewater', 'trial-6'], mx: 214, my: 86, color: 0xcf9a55,
     blurb: 'Hot dunes and river oases where the first dinosaurs, pterosaurs and sea reptiles appear.' },
-  { id: 'marrow', span: [201, 145], name: 'Marrow Creek', era: 'Jurassic', levels: '3-33', map: 'marrow-creek', dock: { map: 'morrison-trail' }, maps: ['marrow-creek', 'field-station', 'ranger-camp', 'morrison-trail', 'trial-1', 'marrow-coast', 'trial-7'], mx: 120, my: 84, color: 0x5a9644,
+  { id: 'marrow', span: [201, 145], name: 'Marrow Creek', era: 'Jurassic', levels: '3-33', map: 'marrow-creek', dock: { map: 'morrison-trail' }, maps: ['marrow-creek', 'field-station', 'ranger-camp', 'wild-reserve', 'morrison-trail', 'trial-1', 'marrow-coast', 'trial-7'], mx: 120, my: 84, color: 0x5a9644,
     blurb: 'Home: the fern plains and warm seas of the Jurassic, ruled by giant sauropods.' },
   { id: 'lancebank', span: [145, 66], name: 'Lancebank', era: 'Cretaceous', levels: '31-41', map: 'isle-lancebank', dock: { map: 'isle-lancebank' }, maps: ['isle-lancebank', 'trial-8', 'isle-lancebank-2', 'trial-9'], mx: 188, my: 121, color: 0x6c9a3a,
     blurb: 'The Cretaceous, the last and greatest age of the dinosaurs. Flowering plants bloom here for the first time.' },

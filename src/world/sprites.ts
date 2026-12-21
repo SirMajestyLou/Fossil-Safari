@@ -37,3 +37,35 @@ export function smoothCreatureArt(scene: Phaser.Scene, count: number) {
   const keys = [CR_SMALL_KEY]; for (let sh = 0; sh * CR_PER_SHEET < count; sh++) keys.push(`crs-${sh}`);
   for (const k of keys) if (scene.textures.exists(k)) scene.textures.get(k).setFilter(Phaser.Textures.FilterMode.LINEAR);
 }
+
+/** 2.0 rare colour variants. The art is recoloured on the device the first time a variant is shown: every hue turns by an amount
+ *  fixed per species, and grey or white animals turn gold, so no extra pictures need downloading. */
+const hueOf = (species: string) => { let h = 7; for (const ch of species) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return 0.3 + (h % 41) / 100; };
+export function rareTex(scene: Phaser.Scene, species: string, stage: number): [string, number | undefined] {
+  const st = Math.min(2, Math.max(0, stage)), key = `rare-${species}-${st}`;
+  if (scene.textures.exists(key)) return [key, undefined];
+  const f = creatureFrame(C.creatures[species].number, st), fr = scene.textures.getFrame(f.key, f.frame), tex = scene.textures.createCanvas(key, CR_FRAME, CR_FRAME);
+  if (!fr || !tex) return [f.key, f.frame];
+  const x = tex.getContext(); x.drawImage(fr.source.image as CanvasImageSource, fr.cutX, fr.cutY, CR_FRAME, CR_FRAME, 0, 0, CR_FRAME, CR_FRAME);
+  const d = x.getImageData(0, 0, CR_FRAME, CR_FRAME), p = d.data, turn = hueOf(species);
+  const h2 = (a: number, b: number, t: number) => { t = (t % 1 + 1) % 1; return t < 1 / 6 ? a + (b - a) * 6 * t : t < 0.5 ? b : t < 2 / 3 ? a + (b - a) * (2 / 3 - t) * 6 : a; };
+  for (let i = 0; i < p.length; i += 4) { if (p[i + 3] < 8) continue;
+    const r = p[i] / 255, g = p[i + 1] / 255, b = p[i + 2] / 255, mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, dl = mx - mn; let h = 0, s = 0;
+    if (dl > 0.001) { s = l > 0.5 ? dl / (2 - mx - mn) : dl / (mx + mn); h = mx === r ? ((g - b) / dl + (g < b ? 6 : 0)) / 6 : mx === g ? ((b - r) / dl + 2) / 6 : ((r - g) / dl + 4) / 6; }
+    if (s < 0.16) { if (l < 0.16 || l > 0.93) continue; h = 0.115; s = 0.62 * Math.min(1, (0.16 - s) / 0.08 + 0.5); } else { h = (h + turn) % 1; s = Math.min(1, s * 1.12); } // greys and whites turn gold
+    const q = l < 0.5 ? l * (1 + s) : l + s - l * s, pp = 2 * l - q;
+    p[i] = Math.round(h2(pp, q, h + 1 / 3) * 255); p[i + 1] = Math.round(h2(pp, q, h) * 255); p[i + 2] = Math.round(h2(pp, q, h - 1 / 3) * 255); }
+  x.putImageData(d, 0, 0); tex.refresh(); tex.setFilter(Phaser.Textures.FilterMode.LINEAR); return [key, undefined];
+}
+/** [texture, frame] for one creature of the player's or a foe's, in its rare colours if it has them. */
+export function crTexOf(scene: Phaser.Scene, c: { species: string; level: number; rare?: boolean }, small = false): [string, number | undefined] {
+  const def = C.creatures[c.species]; let st = 0; def.stages.forEach((s, i) => { if (c.level >= s.minLevel) st = i; });
+  return c.rare ? rareTex(scene, c.species, st) : crTex(c.species, st, small);
+}
+/** A short burst of four-point stars over a rare variant. */
+export function rareSparkle(scene: Phaser.Scene, x: number, y: number, depth = 20) {
+  for (let i = 0; i < 9; i++) { const g = scene.add.graphics().setDepth(depth), a = i / 9 * Math.PI * 2, r = 12 + (i % 3) * 7, s = 2 + (i % 3);
+    g.fillStyle(i % 2 ? 0xfff2b0 : 0xffffff, 1).fillPoints([{ x: 0, y: -s }, { x: s * 0.28, y: -s * 0.28 }, { x: s, y: 0 }, { x: s * 0.28, y: s * 0.28 }, { x: 0, y: s }, { x: -s * 0.28, y: s * 0.28 }, { x: -s, y: 0 }, { x: -s * 0.28, y: -s * 0.28 }].map(q => new Phaser.Math.Vector2(q.x, q.y)), true);
+    g.setPosition(x + Math.cos(a) * r, y + Math.sin(a) * r * 0.7).setScale(0).setAlpha(0);
+    scene.tweens.add({ targets: g, scale: 1, alpha: 1, duration: 200, delay: 60 * i, yoyo: true, hold: 160, onComplete: () => g.destroy() }); }
+}

@@ -1,6 +1,6 @@
 {
   "name": "fossil-safari",
-  "version": "1.9.2",
+  "version": "2.0.0",
   "description": "Fossil Safari: an original creature-collecting RPG set in the Strata Isles",
   "scripts": {
     "dev": "vite",

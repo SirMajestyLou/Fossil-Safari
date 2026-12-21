@@ -57,6 +57,7 @@ export class Battle {
   firstMessages(): BattleEvent[] {
     const ev: BattleEvent[] = [];
     if (this.o.wild) ev.push({ t: 'msg', text: `A wild ${nameOf(this.C, this.f)} appeared!` });
+    if (this.o.wild && this.f.rare) ev.push({ t: 'msg', text: 'Its colours are different. This is a rare variant, about one in two hundred!' });
     else ev.push({ t: 'msg', text: `${this.o.trainerName} wants to battle!` }, { t: 'msg', text: `${this.o.trainerName} sent out ${nameOf(this.C, this.f)}!` });
     ev.push({ t: 'send', side: 'player', index: this.pi }, { t: 'msg', text: `Go, ${nameOf(this.C, this.p)}!` });
     if (this.climate) ev.push({ t: 'msg', text: `${this.C.rules.climate[this.climate].name} grips the field.` });

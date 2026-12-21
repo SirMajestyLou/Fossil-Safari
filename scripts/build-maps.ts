@@ -33,10 +33,26 @@ function town(trail: Built) {
   m.npc('hunter', 16, 16, { sprite: 'elder', dir: 'left', script: 'elder-town' });
   m.set(12, 15, 'crate', 'decor'); m.set(13, 16, 'barrel', 'decor'); m.npc('shipwright', 12, 16, { sprite: 'shipwright', dir: 'up', script: 'shipwright' });
   m.stamp('palm', 25, 17); m.stamp('palm', 17, 15); m.set(17, 5, 'cannon', 'decor'); m.set(11, 4, 'jolly', 'decor'); m.set(9, 14, 'anchor', 'decor'); m.set(11, 15, 'jolly', 'decor'); m.set(24, 12, 'shells', 'decor'); m.set(5, 14, 'chest', 'decor'); m.npc('town-chest', 5, 14, { script: 'town-chest' });
+  m.npc('reserve-keeper', 23, 11, { sprite: 'hunter', dir: 'down', script: 'reserve-keeper' });
   m.npc('gate-ranger', 13, 4, { sprite: 'ranger', dir: 'right', script: 'need-starter', hideIfFlag: 'gotStarter' });
   m.trigger('need-starter', 14, 3, 2, 1, { script: 'need-starter', ifNotFlag: 'gotStarter', pushBack: true });
   m.warp(7, 9, 'field-station', 5, 8, 'up'); m.warp(21, 9, 'ranger-camp', 5, 8, 'up');
   m.warp(14, 0, 'morrison-trail', trail.entry.x, trail.entry.y, trail.entryDir, 2);
+  return m;
+}
+// ---------------- the Strata Reserve (2.0 Safari Hunt): open grass, a marsh and a deep thicket, no trainers ----------------
+function reserve() {
+  const m = new MapB('wild-reserve', 30, 24, { title: 'Strata Reserve', music: 'route', battleBg: 'ferns', safari: true, spawnX: 14, spawnY: 3 });
+  m.trees(0, 0, 13, 2); m.trees(16, 0, 29, 2); m.trees(0, 21, 29, 23);
+  for (let x = 0; x < 30; x++) for (const y of [0, 1, 2, 21, 22, 23]) if (!(x >= 14 && x <= 15 && y < 3)) { m.set(x, y, (x + y) % 2 ? 'thick1' : 'thick2'); if (!m.decor[m.i(x, y)]) m.set(x, y, ['bush', 'bush2', 'sapling'][(x * 7 + y * 3) % 3], 'decor'); }
+  for (let y = 2; y <= 18; y += 2) { m.stamp('araucaria', 0, y); m.stamp('araucaria', 28, y); }
+  for (let y = 3; y <= 20; y++) for (const x of [0, 1, 28, 29]) { m.coll[m.i(x, y)] = 1; m.set(x, y, (x + y) % 2 ? 'thick1' : 'thick2'); if (!m.decor[m.i(x, y)]) m.set(x, y, ['bush', 'bush2', 'sapling'][(x * 5 + y * 3) % 3], 'decor'); }
+  m.rect(14, 0, 2, 12, ['path', 'path2']); m.rect(3, 10, 24, 2, ['path', 'path2']); m.rect(8, 12, 2, 2, ['path', 'path2']); m.rect(21, 12, 2, 2, ['path', 'path2']);
+  m.zoneRect(3, 4, 10, 5, 'reserve-a', ['fern', 'fern2']); m.zoneRect(17, 4, 10, 5, 'reserve-a', ['flowers', 'flowers2', 'fern']);
+  m.zoneRect(3, 14, 11, 6, 'reserve-b', ['marsh', 'marsh2']); m.zoneRect(16, 14, 11, 6, 'reserve-c', ['fern2', 'tuft2', 'fern2', 'tuft']);
+  for (const [x, y, t] of [[13, 5, 'cycad'], [16, 8, 'rock'], [2, 9, 'rock'], [27, 12, 'cycad'], [14, 13, 'rock'], [15, 16, 'cycad'], [2, 13, 'cycad'], [12, 12, 'rock'], [18, 12, 'cycad']] as const) m.set(x, y, t, 'decor');
+  m.set(16, 3, 'sign', 'decor'); m.npc('reserve-sign', 16, 3, { script: 'reserve-sign' });
+  m.warp(14, 0, 'marrow-creek', 23, 12, 'down', 2);
   return m;
 }
 // ---------------- Field Station interior ----------------
@@ -113,7 +129,7 @@ const halls = TRIALS.map(t => trialHall(t.n));
 const outDir = path.resolve(import.meta.dirname, '../public/maps');
 fs.mkdirSync(outDir, { recursive: true });
 for (const f of fs.readdirSync(outDir)) if (f.endsWith('.tmj')) fs.unlinkSync(path.join(outDir, f));
-const maps = [town(trails['morrison-trail']), station(), rangerCamp(), ...SPECS.map(s => trails[s.name].m), ...halls];
+const maps = [town(trails['morrison-trail']), station(), rangerCamp(), reserve(), ...SPECS.map(s => trails[s.name].m), ...halls];
 for (const n of ALL_MAPS) if (!maps.some(m => m.name === n)) throw new Error(`map ${n} was not built`);
 const preview = process.argv.includes('--preview') ? (process.env.MAP_PREVIEW_DIR ?? 'map-previews') : null;
 const tiles = preview ? await loadImage(path.resolve(import.meta.dirname, '../public/assets/tiles.png')) : null;

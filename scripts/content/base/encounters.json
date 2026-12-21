@@ -1,3 +1,79 @@
 {
- "zones": {}
+ "zones": {
+  "reserve-a": {
+   "name": "Reserve grassland",
+   "rate": 0.15,
+   "bg": "battle-ferns",
+   "entries": [
+    {
+     "species": "hercules-beetle",
+     "minLevel": 5,
+     "maxLevel": 7,
+     "weight": 4
+    },
+    {
+     "species": "giant-hornet",
+     "minLevel": 5,
+     "maxLevel": 7,
+     "weight": 4
+    },
+    {
+     "species": "archaeopteryx",
+     "minLevel": 5,
+     "maxLevel": 7,
+     "weight": 4
+    }
+   ]
+  },
+  "reserve-b": {
+   "name": "Reserve marsh",
+   "rate": 0.15,
+   "bg": "battle-marsh",
+   "entries": [
+    {
+     "species": "hercules-beetle",
+     "minLevel": 5,
+     "maxLevel": 7,
+     "weight": 4
+    },
+    {
+     "species": "giant-hornet",
+     "minLevel": 5,
+     "maxLevel": 7,
+     "weight": 4
+    },
+    {
+     "species": "archaeopteryx",
+     "minLevel": 5,
+     "maxLevel": 7,
+     "weight": 4
+    }
+   ]
+  },
+  "reserve-c": {
+   "name": "Reserve thicket",
+   "rate": 0.15,
+   "bg": "battle-ferns",
+   "entries": [
+    {
+     "species": "hercules-beetle",
+     "minLevel": 5,
+     "maxLevel": 7,
+     "weight": 4
+    },
+    {
+     "species": "giant-hornet",
+     "minLevel": 5,
+     "maxLevel": 7,
+     "weight": 4
+    },
+    {
+     "species": "archaeopteryx",
+     "minLevel": 5,
+     "maxLevel": 7,
+     "weight": 4
+    }
+   ]
+  }
+ }
 }

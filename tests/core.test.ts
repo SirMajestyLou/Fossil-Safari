@@ -445,3 +445,62 @@ describe('side quests and held items (1.6)', () => {
     for (const id of ['flint-fang', 'amber-lens', 'shell-plate', 'moss-wrap', 'keen-claw', 'smoke-bundle']) expect(C.items[id]).toBeTruthy();
   });
 });
+
+import { huntCatch, huntFlee, creepSpook, huntTurn, afterMiss, newHunt, reservePool, reserveLevel, reserveOpen, SAFARI_NETS } from '../src/core/safari';
+import { dayPhase, dayLight, dayFraction, DAY_SECONDS, PHASE_LOOKS } from '../src/core/daytime';
+import { TRIALS as TR2 } from '../src/world/story';
+describe('2.0: Safari Hunt and day and night', () => {
+  it('bait and creeping change the odds the right way, and odds stay sane', () => {
+    for (const rate of [8, 30, 45, 90, 190]) for (let trust = 0; trust <= 3; trust++) for (let close = 0; close <= 3; close++) {
+      const h = { trust, close, turns: 2 }, p = huntCatch(rate, h); expect(p).toBeGreaterThanOrEqual(0.04); expect(p).toBeLessThanOrEqual(0.95);
+      if (close < 3 && p < 0.95) expect(huntCatch(rate, { ...h, close: close + 1 })).toBeGreaterThan(p);
+      if (trust < 3) { expect(huntCatch(rate, { ...h, trust: trust + 1 })).toBeGreaterThanOrEqual(p); expect(huntFlee({ ...h, trust: trust + 1 })).toBeLessThanOrEqual(huntFlee(h)); expect(creepSpook({ ...h, trust: trust + 1 })).toBeLessThan(creepSpook(h)); }
+      expect(huntFlee(h)).toBeGreaterThan(0); expect(huntFlee(h)).toBeLessThanOrEqual(0.5);
+    }
+  });
+  it('a hunt always ends, and a patient hunter nets a fair share', () => {
+    const rng = makeRng(77); let caught = 0, nets = 0; const N = 4000;
+    for (let n = 0; n < N; n++) { const h = newHunt(); let done = false;
+      for (let t = 0; t < 60 && !done; t++) {
+        const act = h.trust < 2 ? 'bait' : h.close < 2 ? 'creep' : 'net';
+        if (act === 'net') { nets++; if (rollCatch(rng, huntCatch(45, h)).caught) { caught++; done = true; } else if (afterMiss(h, 'x', rng).fled) done = true; }
+        else if (huntTurn(h, act, 'x', rng).fled) done = true;
+      }
+      expect(done).toBe(true); expect(h.trust).toBeLessThanOrEqual(3); expect(h.close).toBeLessThanOrEqual(3); }
+    const perMeeting = caught / N; expect(perMeeting).toBeGreaterThan(0.2); expect(perMeeting).toBeLessThan(0.7); expect(SAFARI_NETS).toBeGreaterThan(5); expect(nets).toBeGreaterThan(0);
+  });
+  it('every part of the Reserve has organisms at every point of the story, never the legendary one', () => {
+    for (let seals = 0; seals <= 12; seals++) { const open = reserveOpen(TR2, seals);
+      for (const part of ['a', 'b', 'c'] as const) { const pool = reservePool(C.creatureList, part, open); expect(pool.length, `${part} ${seals}`).toBeGreaterThanOrEqual(3);
+        for (const e of pool) { expect(C.creatures[e.species]).toBeTruthy(); expect(C.creatures[e.species].legendary).toBeFalsy(); expect(open.has(`${C.creatures[e.species].island}:${C.creatures[e.species].tier}`)).toBe(true); expect(e.weight).toBeGreaterThan(0); } }
+      const lv = reserveLevel(seals, makeRng(seals)); expect(lv).toBeGreaterThanOrEqual(3); expect(lv).toBeLessThanOrEqual(55); }
+  });
+  it('the day has four parts, the light is white by day and blue at night', () => {
+    expect(dayPhase(0.1)).toBe('day'); expect(dayPhase(0.6)).toBe('dusk'); expect(dayPhase(0.8)).toBe('night'); expect(dayPhase(0.95)).toBe('dawn');
+    expect(dayLight(0.2)).toBe(0xffffff); const n = dayLight(0.8); expect(n & 255).toBeGreaterThan((n >> 16) & 255);
+    for (let f = 0; f < 1; f += 0.01) { const c = dayLight(f); for (const sh of [16, 8, 0]) { expect((c >> sh) & 255).toBeGreaterThanOrEqual(90); } }
+    expect(dayPhase(dayFraction(0))).toBe('day'); expect(dayFraction(DAY_SECONDS)).toBeCloseTo(dayFraction(0)); expect(Object.keys(PHASE_LOOKS).length).toBe(4);
+  });
+});
+
+import { rematchTeam, REMATCH_HELD } from '../src/core/rematch';
+import { sightingTrail } from '../src/core/daytime';
+describe('2.0: Warden rematches, the chameleon hunt and the type rebalance', () => {
+  it('every Warden fields six different organisms near the level cap in a rematch, ace last', () => {
+    for (const t of TR2) { const tr = C.trainers['warden-' + t.n]; expect(Array.isArray(tr.party)).toBe(true); const team = rematchTeam(C, tr.party as { species: string; level: number }[], t.island);
+      expect(team.length).toBe(6); expect(new Set(team.map(p => p.species)).size).toBe(6);
+      for (const p of team) { expect(C.creatures[p.species]).toBeTruthy(); expect(C.creatures[p.species].legendary).toBeFalsy(); expect(p.level).toBeGreaterThanOrEqual(55); expect(p.level).toBeLessThanOrEqual(60); }
+      const ace = [...(tr.party as { species: string; level: number }[])].sort((a, b) => b.level - a.level)[0].species; expect(team[5].species).toBe(ace); expect(team[5].level).toBe(58); }
+    for (const h of REMATCH_HELD) expect(C.items[h]?.kind).toBe('held'); expect(C.items['fossil-grade-capsule']?.neverFails).toBe(true);
+  });
+  it('the chameleon sighting is always on a trail the player can reach, and moves on each day', () => {
+    for (let seals = 0; seals <= 12; seals++) { const seen = new Set<string>();
+      for (let day = 0; day < 40; day++) { const t = sightingTrail(TR2, seals, day * DAY_SECONDS + 5); expect(t.n).toBeLessThanOrEqual(seals + 1); seen.add(t.trail); expect(C.zones[t.trail + '-c'].entries.some(e => e.species === 'chameleon')).toBe(true); }
+      expect(seen.size).toBe(Math.min(12, seals + 1)); }
+  });
+  it('every type has at least ten organisms', () => {
+    const n: Record<string, number> = {}; for (const c of C.creatureList) for (const t of c.types) n[t] = (n[t] ?? 0) + 1;
+    for (const t of Object.keys(C.types.types ?? C.types)) if (n[t] !== undefined) expect(n[t], t).toBeGreaterThanOrEqual(10);
+    expect(Object.keys(n).length).toBe(14); for (const t of Object.keys(n)) expect(n[t], t).toBeGreaterThanOrEqual(10);
+  });
+});

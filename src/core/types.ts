@@ -73,5 +73,5 @@ export interface TypeChart { types: string[]; colors: Record<string, string>; ab
 /** A creature as stored in a save file. */
 export interface Creature {
   uid: string; species: string; nickname?: string; level: number; xp: number; hp: number;
-  moves: { id: string; sp: number }[]; status: MajorStatus | null; sleepTurns?: number; metLevel: number; metMap: string; /** id of the item it holds (1.6) */ held?: string; /** an Alpha from a den (1.7): drawn larger */ alpha?: boolean;
+  moves: { id: string; sp: number }[]; status: MajorStatus | null; sleepTurns?: number; metLevel: number; metMap: string; /** id of the item it holds (1.6) */ held?: string; /** an Alpha from a den (1.7): drawn larger */ alpha?: boolean; /** 2.0: a rare colour variant, about 1 wild organism in 200 */ rare?: boolean;
 }

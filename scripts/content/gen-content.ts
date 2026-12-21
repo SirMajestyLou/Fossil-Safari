@@ -47,6 +47,15 @@ const base = (f: string) => JSON.parse(fs.readFileSync(path.join(import.meta.dir
 const out = (f: string, o: unknown) => fs.writeFileSync(path.join(root, 'content', f), JSON.stringify(o, null, 1) + '\n');
 const slug = (s: string) => s.toLowerCase().replace(/'/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 const ROSTER: Sp[] = [...ROSTER_1, ...ROSTER_2, ...ROSTER_3, ...ROSTER_4A, ...ROSTER_4B, ...ROSTER_4C, ...ROSTER_5].filter(s => !CUT.has(s.id));
+// 2.0 type rebalance: Fire, Fungus and Primordial had too few members to build a team around (6, 6 and 4). Each now has ten:
+// sun-baked desert and savanna animals carry Fire, living fossils carry Primordial, and trees and litter feeders that live joined
+// with fungi carry Fungus. Most swaps take a second type from the overfull Titan, Armor and Water groups.
+const TYPE_2_0: Record<string, [string, string]> = {
+  lion: ['Fang', 'Fire'], 'red-kangaroo': ['Swift', 'Fire'], 'spotted-hyena': ['Fang', 'Fire'], ostrich: ['Swift', 'Fire'],
+  'tree-fern': ['Plant', 'Primordial'], plesiosaurus: ['Water', 'Primordial'], 'horseshoe-crab': ['Armor', 'Primordial'], nautilus: ['Water', 'Primordial'], 'monkey-puzzle': ['Plant', 'Primordial'], 'scale-tree': ['Plant', 'Primordial'],
+  'english-oak': ['Plant', 'Fungus'], 'strangler-fig': ['Plant', 'Fungus'], 'coast-redwood': ['Plant', 'Fungus'], arthropleura: ['Bug', 'Fungus'],
+};
+for (const [id, ty] of Object.entries(TYPE_2_0)) { const sp = ROSTER.find(x => x.id === id); if (!sp) throw new Error(`type rebalance: no organism ${id}`); (sp as { ty: string[] }).ty = ty; }
 const PERIOD: Record<string, string> = Object.fromEntries(ISLANDS.map(i => [i.id, i.era]));
 const SPAN: Record<string, [number, number]> = Object.fromEntries(ISLANDS.map(i => [i.id, i.span]));
 /** Islands with two Strata Trials: their creatures are split into an early (1) and a late (2) tier. */

@@ -5,7 +5,7 @@ import { Audio } from '../audio/tracker';
 import { C } from '../core/content';
 import { G, saveGame, saveOptions, giveItem, listSlots, loadSlot, repair } from '../state';
 import { TRIALS, TRIAL_COUNT, sealCount, hasSeal, objective, ferryOpen, ferryLockText } from '../world/story';
-import { maxHp, nameOf, sciName, livedText, stageIndex, calcStat, xpForLevel } from '../core/creature';
+import { maxHp, nameOf, starName, sciName, livedText, stageIndex, calcStat, xpForLevel } from '../core/creature';
 import { effectiveness } from '../core/typeChart';
 import { useItemOn } from '../core/items';
 import { exportSave, importSave } from '../core/save';
@@ -13,7 +13,7 @@ import { downloadText, pickTextFile } from '../platform/storage';
 import { buildQuests, qFlag } from '../world/quests';
 import { makeDig, strike, clue, bonesLeft, digState, DIG } from '../core/dig';
 import { fit, tablet, label, setLabel, runMenu, DialogBox, pump, typeBadge, hpBar, W, H, INK, AMBER, fmtTime, applyCamera, chip, popIn, DEEP, backButton, primary, ActiveMenus } from '../ui/ui';
-import { crTex } from '../world/sprites';
+import { crTex, crTexOf } from '../world/sprites';
 import { ISLANDS, islandOf } from '../world/islands';
 import type { Creature } from '../core/types';
 /** True when a scientific name fits a small one-line box without being cut; otherwise callers show the genus alone. */
@@ -119,8 +119,8 @@ export class MenuScene extends Phaser.Scene {
         const y = 21 + i * 22.5, def = C.creatures[c.species], mx = maxHp(C, c);
         this.keep(tablet(this, 2, y, 236, 22, c.hp <= 0 ? 0xd8c8b0 : 0xf6ecd4, 100));
         this.keep(chip(this, 22, y + 3, 26, 16, 0xcfe3e8, 1, 101));
-        const im = this.keep(this.add.image(35, y + 19, ...crTex(c.species, stageIndex(def, c.level), true)).setOrigin(0.5, 1).setDepth(102)); im.setScale(Math.min(16 / im.height, 26 / im.width));
-        this.keep(label(this, 52, y + 1.6, nameOf(C, c), { size: 8.5, min: 6, weight: 900, w: 80 }));
+        const im = this.keep(this.add.image(35, y + 19, ...crTexOf(this, c, true)).setOrigin(0.5, 1).setDepth(102)); im.setScale(Math.min(16 / im.height, 26 / im.width));
+        this.keep(label(this, 52, y + 1.6, starName(C, c), { size: 8.5, min: 6, weight: 900, w: 80 }));
         this.keep(label(this, 52, y + 11.2, `Lv ${c.level}  ${def.stages[stageIndex(def, c.level)].name}`, { size: 7, w: 80 })).setAlpha(0.75);
         const g = this.keep(this.add.graphics().setDepth(102)); hpBar(g, 150, y + 5.2, 62, c.hp / mx);
         this.keep(label(this, 136, y + 2.8, 'HP', { size: 6.5, weight: 900, color: 0xc2392b }));
@@ -148,7 +148,7 @@ export class MenuScene extends Phaser.Scene {
       const def = C.creatures[c.species], st = stageIndex(def, c.level), stage = def.stages[st];
       this.backdrop(`${nameOf(C, c)}`, '', 138);
       if (tab === 0) {
-        this.keep(tablet(this, 2, 21, 92, 88, 0xdfe9c9)); const im = this.keep(this.add.image(48, 96, ...crTex(c.species, st)).setOrigin(0.5, 1).setDepth(105)); im.setScale(Math.min(1, 80 / im.width, 58 / im.height));
+        this.keep(tablet(this, 2, 21, 92, 88, 0xdfe9c9)); const im = this.keep(this.add.image(48, 96, ...crTexOf(this, c)).setOrigin(0.5, 1).setDepth(105)); im.setScale(Math.min(1, 80 / im.width, 58 / im.height));
         this.keep(label(this, 48, 96.5, c.nickname ? def.commonName : fits(sciName(def), 86) ? sciName(def) : def.genus, { size: 6.5, min: 6, align: 'center', w: 86, depth: 106 })).setAlpha(0.8);
         def.types.forEach((t, i) => this.keep(typeBadge(this, 5 + i * 43, 25, t, 110, 41)));
         this.keep(tablet(this, 96, 21, 142, 88));
