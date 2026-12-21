@@ -9,12 +9,14 @@ import { weighted, randInt } from '../core/rng';
 import { DialogBox, pump, runMenu, label, setLabel, tablet, W, applyCamera, View, INK, AMBER, primary, viewH } from '../ui/ui';
 import { DV, OPP, DIR_ROW, crTex, CR_STARTER, type Dir } from '../world/sprites';
 import { ISLANDS, islandOf } from '../world/islands';
-import { TRIALS, TRIAL_COUNT, trialOfMap, trialOf, sealCount, hasSeal, ferryOpen, ferryLockText } from '../world/story';
+import { TRIALS, TRIAL_COUNT, TRAIL_MAPS, trialOfMap, trialOf, sealCount, hasSeal, ferryOpen, ferryLockText } from '../world/story';
 import { SONGS } from '../audio/songs';
 import { fmtTime } from '../ui/ui';
 import type { Creature } from '../core/types';
 import { fossilSpecies, JOURNAL_PRIZES } from '../core/fossil';
-import { nameOf } from '../core/creature';
+import { nameOf, maxHp } from '../core/creature';
+import { crTexOf } from '../world/sprites';
+import { GIANT_BARS, giantLevel, GIANT_SCALE, giantSpecies, giantPrize, LEGENDS, LEGEND_TURNS, LEGEND_BOLTS, huntTrails, legendsOpen, type Legend } from '../core/giants';
 import { rematchTeam, REMATCH_REWARD, REMATCH_HELD } from '../core/rematch';
 import { SAFARI_FEE, SAFARI_NETS, SAFARI_STEPS, SAFARI_RATE, SAFARI_RARE_ODDS, reservePool, reserveLevel, reserveOpen } from '../core/safari';
 import { dayFraction, dayPhase, dayLight, NIGHT_LEGEND_BOOST, SIGHTING_BOOST, sightingTrail, type DayPhase } from '../core/daytime';
@@ -22,10 +24,12 @@ import { dayFraction, dayPhase, dayLight, NIGHT_LEGEND_BOOST, SIGHTING_BOOST, si
 type Props = Record<string, any>;
 /** assets/tiles.json: what the 4x tileset contains (written by scripts/art/tiles.ts). */
 interface TileInfo { px: number; margin: number; spacing: number; cols: number; names: Record<number, string>; family: Record<string, string>; order: string[]; edge: Record<string, number>; pool?: Record<string, number>; cover: Record<string, number>; sway: Record<string, number>; fringe: Record<string, [number, number]>; glint: number; fleck: Record<string, number>; alpha: string[]; base: string[] }
+/** 2.4: something placed on a trail while the game runs: a roaming giant, a hunted legend, or the signs a legend left behind. */
+interface Roamer { kind: 'giant' | 'legend' | 'tracks'; id: string; species: string; x: number; y: number; img: Phaser.GameObjects.Image | Phaser.GameObjects.Container; extra: Phaser.GameObjects.GameObject[]; next: number; walking: boolean; wet: boolean; bolts: number }
 interface Npc { name: string; x: number; y: number; dir: Dir; sprite?: Phaser.GameObjects.Sprite; props: Props; kind: string; home?: { x: number; y: number }; nextWander?: number; walking?: boolean }
 const propsOf = (o: { properties?: { name: string; value: any }[] }): Props => Object.fromEntries((o.properties ?? []).map(p => [p.name, p.value]));
 const STARTER_COUNTER: Record<string, string> = { dolphin: 'venus-flytrap', 'venus-flytrap': 'ghost-fungus', 'ghost-fungus': 'dolphin', allosaurus: 'mammuthus', stegosaurus: 'allosaurus', mammuthus: 'stegosaurus' };
-export interface BattleRequest { /** two organisms a side (2.1); trainer battles only */ double?: boolean; /** a Safari Hunt meeting (2.0): no battle, only bait, creeping and Reserve Nets */ safari?: boolean; /** part of the day outdoors (2.0): picks the backdrop light for a wild meeting */ phase?: DayPhase; /** an Alpha den fight (1.7): the wild foe picks its moves well */ alpha?: boolean; wild: boolean; foe: Creature[]; trainerId?: string; trainerName?: string; /** Trial number when the opponent is a Warden */ seal?: number; /** opposing species the player had already met before this battle (they get strong/weak hints) */ knownFoes?: string[]; bg: string; canLose?: boolean; /** Battle song id; BattleScene picks the usual one when omitted. */ music?: string }
+export interface BattleRequest { /** two organisms a side (2.1); trainer battles only */ double?: boolean; /** a Safari Hunt meeting (2.0): no battle, only bait, creeping and Reserve Nets */ safari?: boolean; /** part of the day outdoors (2.0): picks the backdrop light for a wild meeting */ phase?: DayPhase; /** an Alpha den fight (1.7): the wild foe picks its moves well */ alpha?: boolean; /** a roaming giant (2.4) */ giant?: boolean; /** a hunted legend (2.4): it slips away after this many turns */ fleeAfter?: number; wild: boolean; foe: Creature[]; trainerId?: string; trainerName?: string; /** Trial number when the opponent is a Warden */ seal?: number; /** opposing species the player had already met before this battle (they get strong/weak hints) */ knownFoes?: string[]; bg: string; canLose?: boolean; /** Battle song id; BattleScene picks the usual one when omitted. */ music?: string }
 /** A song id if the music set has it, otherwise a fallback that always exists. */
 const song = (id: string, fallback: string) => (SONGS[id] ? id : fallback);
 const WALK_MS = 150, RUN_MS = 118, BIKE_MS = 84; // 2.0: the player found sprint too fast; run is now about a quarter quicker than walking, the bike well under twice
@@ -104,6 +108,7 @@ export class OverworldScene extends Phaser.Scene {
   }
   // ---------------- map loading ----------------
   loadMap(name: string, tx: number, ty: number, announce = true, runEnter = true) {
+    this.clearRoamers();
     this.layers.forEach(l => { this.tweens.killTweensOf(l); l.destroy(); }); this.layers = []; this.npcs.forEach(n => n.sprite?.destroy()); this.npcs = []; this.player?.destroy(); this.shadow?.destroy();
     this.covers.forEach(c => c.destroy()); this.covers = [];
     this.mapName = name; const TI = this.tileInfo();
@@ -131,7 +136,7 @@ export class OverworldScene extends Phaser.Scene {
     this.px = tx; this.py = ty; G.s.map = name; G.s.x = tx; G.s.y = ty; this.mv = null; this.path = [];
     this.shadow = this.add.ellipse(tx * 16 + 8, ty * 16 + 14, 10, 3.5, 0x000000, 0.25).setDepth(9).setVisible(false); // the soft shadow is painted into the 4x sprite now
     this.player = this.add.sprite(tx * 16 + 8, ty * 16 + 8, 'char-player-' + G.s.player.look, DIR_ROW[this.dir] * 3).setOrigin(0.5, 2 / 3).setScale(0.25).setDepth(10 + ty + 0.5);
-    const gids = (k: string) => new Set(String(this.mapProps[k] ?? '').split(',').filter(Boolean).map(Number)); this.wetGids = gids('wetGids'); this.tallGids = gids('tallGids'); this.setCovers([[tx, ty]]);
+    const gids = (k: string) => new Set(String(this.mapProps[k] ?? '').split(',').filter(Boolean).map(Number)); this.wetGids = gids('wetGids'); this.tallGids = gids('tallGids'); this.setCovers([[tx, ty]]); this.spawnRoamers();
     this.updateCamera();
     Audio.play(this.mapSong());
     if (announce) this.banner(this.mapProps.title ?? name);
@@ -172,21 +177,25 @@ export class OverworldScene extends Phaser.Scene {
     this.bannerObjs = [box, t];
     this.tweens.add({ targets: [box, t], y: '+=26', duration: 260, ease: 'Back.easeOut', hold: 1700, yoyo: true, onComplete: () => { box.destroy(); t.destroy(); } });
   }
+  private toastObjs: Phaser.GameObjects.GameObject[] = [];
   toast(s: string, ms = 1100) {
+    this.toastObjs.forEach(o => { this.tweens.killTweensOf(o); o.destroy(); }); // a newer notice replaces the one showing
     const t = label(this, W / 2, 27, s, { light: true, depth: 402, size: 8, align: 'center', w: 220, lines: 2, h: 22, shadow: true });
     const bg = this.add.graphics().setScrollFactor(0).setDepth(401).fillStyle(INK, 0.8).fillRoundedRect(W / 2 - t.width / 2 - 6, 26, t.width + 12, t.height + 1, 4);
+    this.toastObjs = [t, bg];
     this.tweens.add({ targets: [t, bg], alpha: 0, delay: ms, duration: 400, onComplete: () => { t.destroy(); bg.destroy(); } });
   }
   // ---------------- movement ----------------
   blocked(x: number, y: number) {
     if (x < 0 || y < 0 || x >= this.map.width || y >= this.map.height) return true;
     if (this.coll[y]?.[x]) return true;
+    if (this.roamers.some(r => r.x === x && r.y === y)) return true;
     return this.npcs.some(n => n.x === x && n.y === y && (n.sprite || n.kind === 'sign' || n.kind === 'gate'));
   }
   setFacing(d: Dir) { this.dir = d; G.s.dir = d; this.player.anims.stop(); this.player.setFrame(DIR_ROW[d] * 3); }
   override update(time: number, dt: number) {
     if (time > this.dayNext) { this.dayNext = time + 1000; this.daylight(); }
-    this.updateNpcs(time);
+    this.updateNpcs(time); this.updateRoamers(time);
     const free = !this.busy && !this.dlg.busy; this.syncHud();
     if (free && !this.mv && G.s.flags.gotStarter && !G.s.flags.menuHintShown) { G.s.flags.menuHintShown = true; this.toast(matchMedia('(pointer: coarse)').matches ? 'Tip: hold B to sprint. Tap MENU for the menu. Tap the ground to walk, or water to fish.' : 'Tip: hold Shift or click SPRINT to run. Click MENU or press Esc for the menu. Click the ground to walk.', 4200); }
     if (this.mv) { this.advance(dt); this.updateCamera(); return; }
@@ -398,6 +407,7 @@ export class OverworldScene extends Phaser.Scene {
       return;
     }
     if (Math.abs(tx - this.px) + Math.abs(ty - this.py) === 1) { const wt = this.map.getTileAt(tx, ty, true, 'ground'); if (wt && String(this.tileInfo().names[wt.index - 1] ?? '').startsWith('water')) { this.setFacing(tx > this.px ? 'right' : tx < this.px ? 'left' : ty > this.py ? 'down' : 'up'); this.fish(tx, ty); return; } }
+    if (this.roamers.some(r => r.x === tx && r.y === ty)) { if (Math.abs(tx - this.px) + Math.abs(ty - this.py) === 1) { this.setFacing(tx > this.px ? 'right' : tx < this.px ? 'left' : ty > this.py ? 'down' : 'up'); this.interact(); } else { const r = this.bfs(this.px, this.py, (x, y) => Math.abs(x - tx) + Math.abs(y - ty) === 1); if (r) { this.path = r; this.pathTarget = null; } } return; }
     if (this.blocked(tx, ty) && this.lootAt(tx, ty)) { if (Math.abs(tx - this.px) + Math.abs(ty - this.py) === 1) { this.setFacing(tx > this.px ? 'right' : tx < this.px ? 'left' : ty > this.py ? 'down' : 'up'); this.interact(); } else { const r = this.bfs(this.px, this.py, (x, y) => Math.abs(x - tx) + Math.abs(y - ty) === 1); if (r) { this.path = r; this.pathTarget = null; } } return; }
     if (this.blocked(tx, ty)) return;
     const route = this.bfs(this.px, this.py, (x, y) => x === tx && y === ty); if (route) { this.path = route; this.pathTarget = null; }
@@ -429,6 +439,7 @@ export class OverworldScene extends Phaser.Scene {
   private npcAt(x: number, y: number) { return this.npcs.find(n => n.x === x && n.y === y); }
   private async interact() {
     const [dx, dy] = DV[this.dir]; let n = this.npcAt(this.px + dx, this.py + dy);
+    const ro = this.roamers.find(r => r.x === this.px + dx && r.y === this.py + dy); if (ro) { await this.meetRoamer(ro); return; }
     const tile = this.map.getTileAt(this.px + dx, this.py + dy, true, 'ground');
     if (!n && tile && tile.index - 1 === 34 /* counter */) n = this.npcAt(this.px + dx * 2, this.py + dy * 2);
     if (!n) { const lx = this.px + dx, ly = this.py + dy, ln = this.lootAt(lx, ly); if (ln) { this.busy = true; this.player.anims.stop(); const got = this.rollLoot(lx, ly, ln); await this.dlg.say(`You search the ${LOOT[ln].name}. ${got || 'Nothing inside.'}`); this.dlg.hide(); this.busy = false; return; } }
@@ -639,9 +650,10 @@ export class OverworldScene extends Phaser.Scene {
     const bg = this.add.graphics().setScrollFactor(0).setDepth(301).fillStyle(INK, 0.8).fillRoundedRect(3, 20, t.width + 10, 13, 4); this.safariHud = [bg, t];
   }
   private async safariGate() {
-    const go = await runMenu(this, [{ label: `Start a Safari Hunt ($${SAFARI_FEE})`, value: 'go', disabled: G.s.money < SAFARI_FEE }, { label: 'How does it work?', value: 'how' }, { label: 'Chameleon sightings', value: 'cham' }, { label: 'Not now', value: 'no' }], { x: 96, y: 62 + viewH(this) - 160, w: 140, depth: 370 }); this.dlg.hide();
+    const go = await runMenu(this, [{ label: `Start a Safari Hunt ($${SAFARI_FEE})`, value: 'go', disabled: G.s.money < SAFARI_FEE }, { label: 'How does it work?', value: 'how' }, { label: 'Chameleon sightings', value: 'cham' }, { label: 'Legendary hunts', value: 'legend' }, { label: 'Not now', value: 'no' }], { x: 96, y: 62 + viewH(this) - 160, w: 140, depth: 370 }); this.dlg.hide();
     if (go === 'how') { await this.dlg.say(`You get ${SAFARI_NETS} Reserve Nets and ${SAFARI_STEPS} steps. Your own organisms stay out of it. Toss bait to calm a wild one, creep closer, then throw.`, 'Keeper Odell'); await this.dlg.say('The Reserve holds organisms from every island you have reached, and rare colours turn up there five times as often.', 'Keeper Odell'); return; }
     if (go === 'cham') { const t = sightingTrail(TRIALS, sealCount(G.s), this.playSecs()); await this.dlg.say(`Hunters say the great chameleon was seen on ${t.place} today. It hides in the deepest grass and mostly shows itself after dark.`, 'Keeper Odell'); await this.dlg.say('It moves on every day, so ask me again tomorrow. Bring your best nets.', 'Keeper Odell'); return; }
+    if (go === 'legend') { await this.legendTalk(); return; }
     if (go !== 'go') { await this.dlg.say(G.s.money < SAFARI_FEE ? `The hunt costs $${SAFARI_FEE}. Come back when you have it.` : 'The gate is open whenever you are ready.', 'Keeper Odell'); return; }
     G.s.money -= SAFARI_FEE; G.s.safari = { steps: SAFARI_STEPS, nets: SAFARI_NETS, caught: 0 }; Audio.sfxPlay('confirm');
     await this.dlg.say(`Here are your ${SAFARI_NETS} Reserve Nets. Good hunting!`, 'Keeper Odell'); this.dlg.hide();
@@ -679,6 +691,115 @@ export class OverworldScene extends Phaser.Scene {
       this.busy = true; await this.dlg.say(msg); this.dlg.hide();
     }
     if (r === 'lose') await this.blackout(); else this.busy = false;
+  }
+  // ---------------- 2.4 roaming giants and legendary hunts ----------------
+  private roamers: Roamer[] = [];
+  private giants = giantSpecies(TRAIL_MAPS, C.zones, C.creatures);
+  private openTrails() { return Math.min(TRAIL_MAPS.length, sealCount(G.s) + 1); }
+  private clearRoamers() { for (const r of this.roamers) { this.tweens.killTweensOf(r.img); r.img.destroy(); r.extra.forEach(o => { this.tweens.killTweensOf(o); o.destroy(); }); } this.roamers = []; }
+  private dropRoamer(r: Roamer) { this.tweens.killTweensOf(r.img); r.img.destroy(); r.extra.forEach(o => { this.tweens.killTweensOf(o); o.destroy(); }); this.roamers = this.roamers.filter(x => x !== r); }
+  /** Every tile the player can walk to from where they stand, with its walking distance. */
+  private reach(): { x: number; y: number; d: number }[] {
+    const W2 = this.map.width, seen = new Map<number, number>([[this.py * W2 + this.px, 0]]), q = [this.py * W2 + this.px], out: { x: number; y: number; d: number }[] = [];
+    while (q.length) { const k = q.shift()!, x = k % W2, y = Math.floor(k / W2), d = seen.get(k)!; out.push({ x, y, d });
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x + dx, ny = y + dy, nk = ny * W2 + nx; if (seen.has(nk) || this.blocked(nx, ny) || this.at(this.warps, nx, ny)) continue; seen.set(nk, d + 1); q.push(nk); } }
+    return out;
+  }
+  private groundKind(x: number, y: number): 'wet' | 'tall' | 'open' { const t = (this.layers[0] as Phaser.Tilemaps.TilemapLayer | undefined)?.getTileAt(x, y); return t && this.wetGids.has(t.index) ? 'wet' : t && this.tallGids.has(t.index) ? 'tall' : 'open'; }
+  /** Put this trail's giant, and any legend or legend's sign that belongs here, on the map. */
+  private spawnRoamers() {
+    const t = TRIALS.find(x => x.trail === this.mapName); if (!t || this.mapProps.indoor || !G.s.party.length) return;
+    const cells = this.reach().filter(c => c.d >= 8 && !this.at(this.triggers, c.x, c.y) && !this.npcAt(c.x, c.y)), pick = <T,>(l: T[]) => l[Math.floor(Math.random() * l.length)];
+    const dry = cells.filter(c => this.groundKind(c.x, c.y) === 'open'), wet = cells.filter(c => this.groundKind(c.x, c.y) === 'wet'); if (!dry.length) return;
+    const taken = new Set<string>(), free = (l: typeof cells) => l.filter(c => !taken.has(c.x + ',' + c.y));
+    const sp = this.giants[t.trail];
+    if (sp && !G.s.flags['giant:' + t.trail]) { const water = C.creatures[sp].habitat === 'water' && wet.length > 0, spot = pick(water ? wet : dry); taken.add(spot.x + ',' + spot.y); this.addRoamer('giant', t.trail, sp, spot.x, spot.y, water);
+      this.time.delayedCall(2400, () => { if (this.mapName === t.trail && !this.busy && !this.dlg.busy) this.toast(`A colossal ${C.creatures[sp].commonName} roams this trail.`, 2200); }); }
+    for (const L of LEGENDS) { const h = G.s.hunts?.[L.id]; if (!h || G.s.flags['legend:' + L.id]) continue; const tr = huntTrails(L, h.tries, this.openTrails()); if (TRAIL_MAPS[tr[h.stage]] !== t.trail) continue;
+      const spot = pick(free(dry)); if (!spot) continue; taken.add(spot.x + ',' + spot.y); this.addRoamer(h.stage < 2 ? 'tracks' : 'legend', L.id, L.species, spot.x, spot.y, false); }
+  }
+  private addRoamer(kind: Roamer['kind'], id: string, species: string, x: number, y: number, wet: boolean) {
+    const px = x * 16 + 8, py = y * 16 + 15, extra: Phaser.GameObjects.GameObject[] = []; let img: Roamer['img'];
+    if (kind === 'tracks') { // a patch of marks on the ground inside a slow gold ring, easy to spot from across the trail
+      const g = this.add.graphics(); for (const [ox, oy] of [[-4, 2], [1, -2], [5, 3]]) { g.fillStyle(0x3a2a18, 0.85).fillEllipse(ox, oy - 8, 4, 5); for (const k of [-1.6, 0, 1.6]) g.fillCircle(ox + k, oy - 11.4, 0.9); }
+      img = this.add.container(px, py, [g]).setDepth(2.5); const ring = this.add.ellipse(px, py - 8, 20, 14).setStrokeStyle(1, 0xffd23a, 0.95).setDepth(2.4); extra.push(ring);
+      const mark = label(this, px, py - 30, '?', { size: 12, weight: 900, color: 0xffd23a, align: 'center', depth: 220 }).setScrollFactor(1); extra.push(mark); this.tweens.add({ targets: mark, y: mark.y - 3, duration: 520, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+      this.tweens.add({ targets: ring, scaleX: 1.5, scaleY: 1.5, alpha: { from: 0.95, to: 0.15 }, duration: 1100, repeat: -1, ease: 'Sine.easeOut' });
+    } else {
+      const L = LEGENDS.find(l => l.id === id), look = spawn(species, kind === 'giant' ? 60 : L?.level ?? 40); if (kind === 'legend') { look.rare = true; look.legend = id; }
+      const [key, frame] = crTexOf(this, look), big = kind === 'giant' ? 46 : 32;
+      extra.push(this.add.ellipse(px, py - 1, big * 0.62, big * 0.16, 0x000000, 0.28).setDepth(9));
+      img = this.add.image(px, py, key, frame).setOrigin(0.5, 1).setScale(big / 256).setDepth(10 + y + 0.5);
+      this.tweens.add({ targets: img, scaleY: big / 256 * 1.03, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+      if (kind === 'legend') { const tw = this.time.addEvent({ delay: 420, loop: true, callback: () => { if (!img.active) { tw.remove(); return; } const s = this.add.star(img.x + (Math.random() - 0.5) * 26, img.y - 6 - Math.random() * 26, 4, 0.8, 2.6, 0xfff0a0).setDepth(img.depth + 0.1); this.tweens.add({ targets: s, alpha: 0, scaleX: 0.3, scaleY: 0.3, y: s.y - 5, duration: 520, onComplete: () => s.destroy() }); } }); }
+    }
+    this.roamers.push({ kind, id, species, x, y, img, extra, next: this.time.now + 1200 + Math.random() * 1200, walking: false, wet, bolts: kind === 'legend' ? LEGEND_BOLTS : 0 });
+  }
+  private moveRoamer(r: Roamer, nx: number, ny: number, ms: number) {
+    r.walking = true; const img = r.img as Phaser.GameObjects.Image; if (nx !== r.x) img.setFlipX(nx < r.x); r.x = nx; r.y = ny;
+    const sh = r.extra[0] as Phaser.GameObjects.Ellipse;
+    this.tweens.add({ targets: img, x: nx * 16 + 8, y: ny * 16 + 15, duration: ms, onUpdate: () => { if (!img.active) return; img.setDepth(10 + (img.y - 15) / 16 + 0.5); sh?.setPosition(img.x, img.y - 1); }, onComplete: () => { r.walking = false; } });
+  }
+  private updateRoamers(time: number) {
+    if (this.busy || this.dlg.busy) return;
+    for (const r of this.roamers) {
+      if (r.kind === 'tracks' || r.walking) continue;
+      if (r.kind === 'legend' && r.bolts > 0 && Math.abs(r.x - this.px) + Math.abs(r.y - this.py) <= 2) { // it sees you and bolts to another part of the trail
+        const far = this.reach().filter(c => c.d >= 9 && this.groundKind(c.x, c.y) === 'open' && !this.at(this.triggers, c.x, c.y) && !this.npcAt(c.x, c.y) && !this.roamers.some(o => o.x === c.x && o.y === c.y));
+        if (far.length) { const to = far[Math.floor(Math.random() * far.length)], name = LEGENDS.find(l => l.id === r.id)?.name ?? 'It'; r.bolts--; Audio.sfxPlay('rustle'); this.moveRoamer(r, to.x, to.y, Math.min(1500, 260 + 70 * (Math.abs(to.x - r.x) + Math.abs(to.y - r.y))));
+          this.toast(r.bolts > 0 ? `${name} bolted! It is still somewhere on this trail.` : `${name} bolted again. It is running out of places to hide.`, 2000); continue; }
+        r.bolts = 0;
+      }
+      if (time < r.next) continue; r.next = time + 900 + Math.random() * 1500;
+      const [dx, dy] = DV[(['up', 'down', 'left', 'right'] as Dir[])[Math.floor(Math.random() * 4)]], nx = r.x + dx, ny = r.y + dy, k = this.groundKind(nx, ny);
+      if (this.blocked(nx, ny) || (nx === this.px && ny === this.py) || this.at(this.warps, nx, ny) || this.at(this.triggers, nx, ny) || k === 'tall' || (r.wet ? k !== 'wet' : k === 'wet')) continue;
+      this.moveRoamer(r, nx, ny, r.kind === 'giant' ? 520 : 340);
+    }
+  }
+  private async meetRoamer(r: Roamer) {
+    this.busy = true; this.player.anims.stop(); this.path = [];
+    const def = C.creatures[r.species], bg = (C.zones[`${this.mapName}-c`] ?? C.zones[`${this.mapName}-a`])?.bg ?? (this.mapProps.battleBg ? 'battle-' + this.mapProps.battleBg : 'battle-ferns'), menuAt = { x: 110, y: 72 + viewH(this) - 160, w: 126, depth: 370 };
+    if (r.kind === 'tracks') { const L = LEGENDS.find(l => l.id === r.id)!, h = G.s.hunts![L.id], tr = huntTrails(L, h.tries, this.openTrails()); Audio.sfxPlay('confirm');
+      await this.dlg.say(L.clue[h.stage as 0 | 1]); h.stage = (h.stage + 1) as 1 | 2; const next = TRIALS.find(t => t.trail === TRAIL_MAPS[tr[h.stage]])!.place;
+      await this.dlg.say(h.stage === 1 ? `${L.name} came this way. The signs lead toward ${next}.` : `These are fresh. ${L.name} has gone to ground on ${next}. It will run when it sees you: corner it.`);
+      this.dropRoamer(r); this.dlg.hide(); this.busy = false; return; }
+    if (r.kind === 'giant') { const t = TRIALS.find(x => x.trail === r.id)!, lv = giantLevel(t.n, t.level), name = `Colossal ${def.commonName}`;
+      await this.dlg.say(`The ${name} towers over the trail. Level ${lv}, with ${GIANT_BARS} health bars. It can only be netted on its last bar, and it warns you before its biggest strike.`);
+      const go = await runMenu(this, [{ label: 'Fight the giant', value: true }, { label: 'Back away', value: false }], menuAt); this.dlg.hide(); if (!go) { this.busy = false; return; }
+      const foe = spawn(r.species, lv); foe.giant = GIANT_BARS; foe.hp = maxHp(C, foe); foe.nickname = name; foe.held = REMATCH_HELD[(t.n - 1) % REMATCH_HELD.length]; markSeen(r.species);
+      const res = await this.startBattle({ wild: true, giant: true, foe: [foe], bg, music: 'trial' });
+      if (res === 'lose') { await this.blackout(); return; }
+      this.busy = true;
+      if (res === 'caught') { G.s.flags['giant:' + r.id] = true; this.dropRoamer(r); const n = TRAIL_MAPS.filter(m => G.s.flags['giant:' + m]).length; Audio.sfxPlay('caught');
+        await this.dlg.say(`You netted the ${name}! That is ${n} of ${TRAIL_MAPS.length} giants.`);
+        if (n === TRAIL_MAPS.length && !G.s.flags['giant-master']) { G.s.flags['giant-master'] = true; G.s.money += 15000; giveItem('fossil-grade-capsule', 1); await this.dlg.say('Every giant of the islands walks with you now. Word reaches the Field Station: $15000 and a Master Net are yours.'); } }
+      else if (res === 'win') { this.dropRoamer(r); if (!G.s.flags['giantbeat:' + r.id]) { G.s.flags['giantbeat:' + r.id] = true; const prize = giantPrize(t.n); G.s.money += prize; Audio.sfxPlay('caught'); await this.dlg.say(`The ${name} is beaten and lumbers off to recover. Hunters pay you $${prize} for the feat. It will be back if you still want to net it.`); }
+        else await this.dlg.say(`The ${name} lumbers off to recover. It will be back.`); }
+      this.dlg.hide(); this.busy = false; return; }
+    const L = LEGENDS.find(l => l.id === r.id)!, h = G.s.hunts![L.id];
+    await this.dlg.say(`${L.name}! It is ${L.boast}. It will not stay for more than ${LEGEND_TURNS} turns.`);
+    const go = await runMenu(this, [{ label: 'Step closer', value: true }, { label: 'Back away', value: false }], menuAt); this.dlg.hide(); if (!go) { this.busy = false; return; }
+    const foe = spawn(L.species, L.level); foe.rare = true; foe.legend = L.id; foe.nickname = L.name; foe.held = L.held; markSeen(L.species);
+    const res = await this.startBattle({ wild: true, foe: [foe], fleeAfter: LEGEND_TURNS, bg, music: 'trial' });
+    this.dropRoamer(r);
+    if (res === 'caught') { this.busy = true; G.s.flags['legend:' + L.id] = true; delete G.s.hunts![L.id]; const n = LEGENDS.filter(l => G.s.flags['legend:' + l.id]).length; Audio.sfxPlay('caught');
+      await this.dlg.say(`${L.name} is yours! There is no other like it. That is ${n} of ${LEGENDS.length} legends.`);
+      if (n === LEGENDS.length && !G.s.flags['legend-master']) { G.s.flags['legend-master'] = true; G.s.money += 20000; giveItem('fossil-grade-capsule', 2); await this.dlg.say('All four legends, netted by one keeper. Keeper Odell sends $20000 and two Master Nets with his respect.'); }
+      this.dlg.hide(); this.busy = false; return; }
+    G.s.hunts![L.id] = { stage: 0, tries: h.tries + 1 };
+    if (res === 'lose') { await this.blackout(); return; }
+    this.busy = true; await this.dlg.say(`${L.name} is gone. Keeper Odell in Marrow Creek will hear where it turns up next.`); this.dlg.hide(); this.busy = false;
+  }
+  private async legendTalk() {
+    const K = 'Keeper Odell', seals = sealCount(G.s), left = LEGENDS.filter(l => !G.s.flags['legend:' + l.id]), open = legendsOpen(seals).filter(l => !G.s.flags['legend:' + l.id]);
+    if (!left.length) { await this.dlg.say('You netted all four legends. I never thought I would see the day.', K); return; }
+    if (!open.length) { await this.dlg.say(`There are four legends on these islands, each the only one of its kind. Earn ${left[0].seals} Seals and I will tell you about the first.`, K); return; }
+    let L: Legend | null = open[0];
+    if (open.length > 1) { await this.dlg.say('Which legend do you want to hear about?', K); L = await runMenu<Legend | null>(this, [...open.map(l => ({ label: l.name, right: C.creatures[l.species].commonName, value: l as Legend | null })), { label: 'Never mind', right: '', value: null }], { x: 60, y: 44 + viewH(this) - 160, w: 176, depth: 370 }); this.dlg.hide(); if (!L) return; }
+    G.s.hunts ??= {}; const h = (G.s.hunts[L.id] ??= { stage: 0, tries: 0 }), tr = huntTrails(L, h.tries, this.openTrails()), place = (i: number) => TRIALS.find(t => t.trail === TRAIL_MAPS[tr[i]])!.place;
+    await this.dlg.say(`${L.name}: ${L.boast}.`, K);
+    await this.dlg.say(h.stage === 0 ? `Fresh signs of it were found on ${place(0)}. Look for marks on the ground there and follow where they lead.` : h.stage === 1 ? `You found its first sign. The next should be on ${place(1)}.` : `It has gone to ground on ${place(2)}. It bolts when you come near, so corner it. Then you get one chance.`, K);
+    if (left.length > open.length) await this.dlg.say(`Earn ${left.find(l => !open.includes(l))!.seals} Seals and I will have another story for you.`, K);
   }
   /** 2.3 catch streaks: netting the same organism again builds the chain; running from it or blacking out ends it. */
   private async countStreak(foe: Creature, r: 'win' | 'lose' | 'run' | 'caught') {

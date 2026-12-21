@@ -17,6 +17,7 @@ import { ensureFx, castFx, impactFx } from './battleFx';
 import { lookOf, moveFx, chargeFx } from './moveFx';
 import { moveBlurb } from '../core/moveText';
 import { cryOf } from '../core/cry';
+import { GIANT_SCALE } from '../core/giants';
 import { effectiveness } from '../core/typeChart';
 import { BG_VARIANTS } from './BootScene';
 
@@ -36,10 +37,10 @@ export class BattleScene extends Phaser.Scene {
     // other trainers usually pick their best move, wild organisms act loosely.
     const boss = !!req.seal || !!req.trainerId?.startsWith('rival');
     const early = sealCount(G.s) === 0; // before the first Seal everyone goes easier: the opening hours teach, they do not punish
-    const ai = req.alpha ? 'keen' : req.wild ? 'random' : early ? (req.seal ? 'keen' : 'random') : boss ? 'smart' : 'keen';
+    const ai = req.alpha || req.giant ? 'keen' : req.wild ? 'random' : early ? (req.seal ? 'keen' : 'random') : boss ? 'smart' : 'keen';
     const foeHeals = !boss || early ? 0 : req.seal ? (req.seal >= 7 ? 2 : 1) : req.trainerId === 'rival-1' ? 0 : 1;
     this.dbl = !!req.double && !req.wild;
-    const opts = { player: G.s.party, foe: req.foe, wild: req.wild, trainerName: req.trainerName, rng: G.rng, bag: G.s.bag, ai: ai as 'random' | 'keen' | 'smart', foeHeals };
+    const opts = { player: G.s.party, foe: req.foe, wild: req.wild, trainerName: req.trainerName, rng: G.rng, bag: G.s.bag, ai: ai as 'random' | 'keen' | 'smart', foeHeals, giant: !!req.giant && req.wild, fleeAfter: req.wild ? req.fleeAfter : undefined };
     if (this.dbl) { this.d = new DoubleBattle(C, opts); this.b = this.d; } else this.b = new Battle(C, opts);
     Audio.play(req.music ?? (req.wild ? 'battle' : 'trainer'));
     this.add.rectangle(0, 0, W, 160, 0x1c1710).setOrigin(0);
@@ -50,7 +51,7 @@ export class BattleScene extends Phaser.Scene {
     this.bg = this.add.image(W / 2, 80, base + look).setDisplaySize(W, 160); this.bg.setData('sx', this.bg.scaleX).setData('sy', this.bg.scaleY); // backdrops are painted at 4x
     if (this.dbl) { this.createDouble(); return; }
     this.add.ellipse(176, 64, 74, 14, 0x000000, 0.22).setDepth(4); this.add.ellipse(62, 110, 86, 15, 0x000000, 0.22).setDepth(4);
-    this.foeSpr = this.add.image(176, 66, ...crTexOf(this, this.b.f)).setOrigin(0.5, 1).setDepth(5).setFlipX(true).setScale(CR_BASE.front * (this.b.f.alpha ? 1.22 : 1));
+    this.foeSpr = this.add.image(176, 66, ...crTexOf(this, this.b.f)).setOrigin(0.5, 1).setDepth(5).setFlipX(true).setScale(CR_BASE.front * (this.b.f.alpha ? 1.22 : this.b.f.giant ? GIANT_SCALE : 1));
     this.plSpr = this.add.image(62, 112, '__DEFAULT').setOrigin(0.5, 1).setDepth(6).setVisible(false);
     this.foeSpr.x = 262; this.tweens.add({ targets: this.foeSpr, x: 176, duration: 420, delay: 380, ease: 'Cubic.easeOut', onComplete: () => { this.breathe(this.foeSpr); if (this.req.wild && !this.dbl) this.cry('foe'); if (this.b.f.rare) { rareSparkle(this, 176, 40); Audio.sfxPlay('confirm'); } } }); // the foe strides in as the strata part
     this.dlg = new DialogBox(this, 300); pump(this, this.dlg); this.events.on(Phaser.Scenes.Events.POST_UPDATE, this.snap, this); this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => { this.events.off(Phaser.Scenes.Events.POST_UPDATE, this.snap, this); this.bobs.clear(); });
@@ -159,7 +160,7 @@ export class BattleScene extends Phaser.Scene {
     c.add(label(this, x + 6, y + 3.5, starName(C, cr), { size: 8.5, min: 6, weight: 900, w: w - 13.5 - lv.width }));
     // scientific name small underneath; the genus alone when the full name would not fit
     const sw = side === 'foe' ? w - 24 : 72, sci = sciName(def); c.add(label(this, x + 7, y + (side === 'foe' ? 23.2 : 22.2), fit(sci, { size: 6.5, min: 6, w: sw }).lines[0].endsWith('...') ? def.genus : sci, { size: 6.5, min: 6, w: sw }).setAlpha(0.7));
-    const st = cr.alpha ? 'Den Alpha' : def.stages[stageIndex(def, cr.level)].name;
+    const st = cr.alpha ? 'Den Alpha' : cr.giant ? 'Giant' : cr.legend ? 'Legend' : def.stages[stageIndex(def, cr.level)].name;
     if (side === 'foe' && G.s.journal.caught.includes(cr.species)) { const g = this.add.graphics(); g.fillStyle(INK).fillCircle(x + w - 10, y + 27.6, 2.6).fillStyle(0xd98e2b).fillCircle(x + w - 10, y + 27.6, 2); c.add(g); }
     if (cr.status) { const [tag, col] = STATUS_TAG[cr.status] ?? ['???', 0]; const g = this.add.graphics().fillStyle(INK).fillRoundedRect(x + 7, y + 13.5, 22, 8.5, 2).fillStyle(col).fillRoundedRect(x + 7.6, y + 14.1, 20.8, 7.3, 1.6); c.add(g); c.add(label(this, x + 18, y + 13.6, tag, { light: true, size: 6.5, weight: 900, align: 'center' })); }
     else c.add(label(this, x + 7, y + 13.5, st, { size: 7, w: 35, min: 5 }).setAlpha(0.7));
@@ -171,7 +172,9 @@ export class BattleScene extends Phaser.Scene {
   private drawHp(side: Side, hp: number, mx: number) {
     const g = this.panelG[side]; g.clear(); const [x, y, w] = this.panelRect(side);
     if (this.dbl) { hpBar(g, x + 24, y + 11.8, side === 'player' ? w - 62 : w - 30, hp / mx); if (side === 'player') setLabel(this.hpText, `${Math.ceil(hp)}/${mx}`); return; }
-    hpBar(g, x + 56, y + 15.5, w - 63, hp / mx);
+    const bars = side === 'foe' ? this.b.f.giant ?? 1 : 1;
+    if (bars > 1) { const gap = 2, bw = (w - 63 - gap * (bars - 1)) / bars, seg = mx / bars; for (let k = 0; k < bars; k++) hpBar(g, x + 56 + k * (bw + gap), y + 15.5, bw, Math.max(0, Math.min(1, (hp - k * seg) / seg))); }
+    else hpBar(g, x + 56, y + 15.5, w - 63, hp / mx);
     if (side === 'player') { setLabel(this.hpText, `${Math.ceil(hp)} / ${mx}`); const cr = this.b.p, def = C.creatures[cr.species]; const a = xpForLevel(def.growthRate, cr.level), b2 = xpForLevel(def.growthRate, cr.level + 1); const f = Math.min(1, (cr.xp - a) / Math.max(1, b2 - a)); g.fillStyle(INK).fillRoundedRect(x + 7, y + 32, w - 14, 2.5, 1.2).fillStyle(0x4aa8e8).fillRoundedRect(x + 7.5, y + 32.5, Math.max(0, (w - 15) * f), 1.5, 0.7); }
   }
   private tweenHp(side: Side, to: number, mx: number) {
@@ -305,6 +308,14 @@ export class BattleScene extends Phaser.Scene {
       await this.tw({ targets: spr, y: y0 + 26, scaleY: sy0 * 0.55, alpha: 0, duration: 380, ease: 'Cubic.easeIn' });
     }
     if (kind === 'stat-up' || kind === 'stat-down') { Audio.sfxPlay(kind === 'stat-up' ? 'statup' : 'statdown'); await new Promise<void>(r => this.tweens.add({ targets: spr, y: spr.y + (kind === 'stat-up' ? -4 : 4), duration: 130, ease: 'Sine.easeInOut', yoyo: true, repeat: 1, onComplete: () => r() })); }
+    if (kind === 'gather') { // the giant swells and glows as a warning: one turn to get ready
+      Audio.sfxPlay('statup'); this.cry(side);
+      const cx = spr.x, cy = spr.y - spr.displayHeight * 0.5, glow = this.add.ellipse(cx, cy, 40, 40, 0xff5a3a, 1).setAlpha(0).setDepth(spr.depth - 0.02);
+      this.tweens.add({ targets: glow, alpha: 0.5, scaleX: 2.2, scaleY: 2, duration: 260, yoyo: true, repeat: 1, onComplete: () => glow.destroy() });
+      for (let k = 0; k < 10; k++) { const m = this.add.rectangle(cx + (Math.random() - 0.5) * 60, spr.y - 2, 2, 2, k % 2 ? 0xffd23a : 0xff7a4a).setDepth(spr.depth + 0.2).setAngle(45); this.tweens.add({ targets: m, y: m.y - 40 - Math.random() * 20, alpha: 0, delay: k * 40, duration: 620, onComplete: () => m.destroy() }); }
+      await this.tw({ targets: spr, scaleX: sx0 * 1.1, scaleY: sy0 * 1.1, duration: 260, ease: 'Sine.easeOut' }); await this.tw({ targets: spr, scaleX: sx0, scaleY: sy0, duration: 300, ease: 'Sine.easeInOut' }); await this.wait(120);
+    }
+    if (kind === 'bolt') { this.still(spr); Audio.sfxPlay('rustle'); await this.tw({ targets: spr, x: spr.x + 110, alpha: 0, duration: 380, ease: 'Quad.easeIn' }); return; }
     if (kind === 'status') { Audio.sfxPlay('status'); await this.wait(250); }
     if (kind === 'heal') { Audio.sfxPlay('heal'); await this.wait(200); }
     if (kind !== 'faint' && spr.visible && spr.alpha > 0.9) this.breathe(spr);

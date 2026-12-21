@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { C } from '../core/content';
 import { View } from '../ui/ui';
+import { LEGENDS, type LegendLook } from '../core/giants';
 export const CHAR_KEYS = ['player-0', 'player-1', 'player-2', 'player-3', 'professor', 'rival', 'ranger', 'student', 'kid', 'hiker', 'outfitter', 'assistant', 'hunter'];
 export const DIRS = ['down', 'up', 'left', 'right'] as const;
 export type Dir = typeof DIRS[number];
@@ -41,8 +42,8 @@ export function smoothCreatureArt(scene: Phaser.Scene, count: number) {
 /** 2.0 rare colour variants. The art is recoloured on the device the first time a variant is shown: every hue turns by an amount
  *  fixed per species, and grey or white animals turn gold, so no extra pictures need downloading. */
 const hueOf = (species: string) => { let h = 7; for (const ch of species) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return 0.3 + (h % 41) / 100; };
-export function rareTex(scene: Phaser.Scene, species: string, stage: number): [string, number | undefined] {
-  const st = Math.min(2, Math.max(0, stage)), key = `rare-${species}-${st}`;
+export function rareTex(scene: Phaser.Scene, species: string, stage: number, look?: LegendLook): [string, number | undefined] {
+  const st = Math.min(2, Math.max(0, stage)), key = look ? `legend-${look}-${species}-${st}` : `rare-${species}-${st}`;
   if (scene.textures.exists(key)) return [key, undefined];
   const f = creatureFrame(C.creatures[species].number, st), fr = scene.textures.getFrame(f.key, f.frame), tex = scene.textures.createCanvas(key, CR_FRAME, CR_FRAME);
   if (!fr || !tex) return [f.key, f.frame];
@@ -52,15 +53,23 @@ export function rareTex(scene: Phaser.Scene, species: string, stage: number): [s
   for (let i = 0; i < p.length; i += 4) { if (p[i + 3] < 8) continue;
     const r = p[i] / 255, g = p[i + 1] / 255, b = p[i + 2] / 255, mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, dl = mx - mn; let h = 0, s = 0;
     if (dl > 0.001) { s = l > 0.5 ? dl / (2 - mx - mn) : dl / (mx + mn); h = mx === r ? ((g - b) / dl + (g < b ? 6 : 0)) / 6 : mx === g ? ((b - r) / dl + 2) / 6 : ((r - g) / dl + 4) / 6; }
-    if (s < 0.16) { if (l < 0.16 || l > 0.93) continue; h = 0.115; s = 0.62 * Math.min(1, (0.16 - s) / 0.08 + 0.5); } else { h = (h + turn) % 1; s = Math.min(1, s * 1.12); } // greys and whites turn gold
-    const q = l < 0.5 ? l * (1 + s) : l + s - l * s, pp = 2 * l - q;
+    let l2 = l;
+    // 2.4: each legend has a coat of its own: bone white, beaten gold, sky blue or frost
+    if (look === 'bone') { h = 0.1; s = Math.min(0.2, s * 0.3); l2 = l * 0.58 + 0.4; }
+    else if (look === 'gold') { h = 0.118; s = Math.max(0.6, Math.min(0.85, s + 0.3)); l2 = l * 0.92 + 0.06; }
+    else if (look === 'sky') { h = 0.55 + (h - 0.5) * 0.12; s = Math.max(0.55, Math.min(0.8, s + 0.2)); l2 = l * 0.9 + 0.08; }
+    else if (look === 'frost') { h = 0.56; s = 0.3; l2 = l * 0.6 + 0.38; }
+    else if (s < 0.16) { if (l < 0.16 || l > 0.93) continue; h = 0.115; s = 0.62 * Math.min(1, (0.16 - s) / 0.08 + 0.5); } else { h = (h + turn) % 1; s = Math.min(1, s * 1.12); } // greys and whites turn gold
+    if (look && (l < 0.1 || (l > 0.95 && s < 0.1))) continue; // outlines, eyes and teeth keep their own colour
+    const q = l2 < 0.5 ? l2 * (1 + s) : l2 + s - l2 * s, pp = 2 * l2 - q;
     p[i] = Math.round(h2(pp, q, h + 1 / 3) * 255); p[i + 1] = Math.round(h2(pp, q, h) * 255); p[i + 2] = Math.round(h2(pp, q, h - 1 / 3) * 255); }
   x.putImageData(d, 0, 0); tex.refresh(); tex.setFilter(Phaser.Textures.FilterMode.LINEAR); return [key, undefined];
 }
 /** [texture, frame] for one creature of the player's or a foe's, in its rare colours if it has them. */
-export function crTexOf(scene: Phaser.Scene, c: { species: string; level: number; rare?: boolean }, small = false): [string, number | undefined] {
+export function crTexOf(scene: Phaser.Scene, c: { species: string; level: number; rare?: boolean; legend?: string }, small = false): [string, number | undefined] {
   const def = C.creatures[c.species]; let st = 0; def.stages.forEach((s, i) => { if (c.level >= s.minLevel) st = i; });
-  return c.rare ? rareTex(scene, c.species, st) : crTex(c.species, st, small);
+  const look = c.legend ? LEGENDS.find(l => l.id === c.legend)?.look : undefined;
+  return look ? rareTex(scene, c.species, st, look) : c.rare ? rareTex(scene, c.species, st) : crTex(c.species, st, small);
 }
 /** A short burst of four-point stars over a rare variant. */
 export function rareSparkle(scene: Phaser.Scene, x: number, y: number, depth = 20) {

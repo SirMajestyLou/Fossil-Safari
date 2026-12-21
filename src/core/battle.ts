@@ -5,6 +5,7 @@ import { calcStat, maxHp, nameOf, gainXp, stageIndex } from './creature';
 import { computeDamage, rollRandom } from './damage';
 import { effectiveness, effectivenessText, typeDamage } from './typeChart';
 import { catchChance, rollCatch } from './catch';
+import { GIANT_EVERY, GIANT_SURGE, GIANT_POWER, giantNettable } from './giants';
 import { useItemOn } from './items';
 import { randInt, type Rng } from './rng';
 
@@ -12,7 +13,7 @@ export type Side = 'player' | 'foe';
 export type BattleEvent =
   | { t: 'msg'; text: string }
   | { t: 'hp'; side: Side; hp: number; max: number; /** doubles: which of the side's two places */ slot?: number }
-  | { t: 'anim'; side: Side; kind: 'attack' | 'hit' | 'faint' | 'status' | 'stat-up' | 'stat-down' | 'heal'; /** for the picture only: the move's type and category on 'attack'; damage, match-up and crit on 'hit' */ type?: string; cat?: string; dmg?: number; eff?: number; crit?: boolean; /** the move's id, so the screen can play that move's own animation */ move?: string; slot?: number; /** doubles: the place the attack is aimed at */ at?: number }
+  | { t: 'anim'; side: Side; kind: 'attack' | 'hit' | 'faint' | 'status' | 'stat-up' | 'stat-down' | 'heal' | 'gather' | 'bolt'; /** for the picture only: the move's type and category on 'attack'; damage, match-up and crit on 'hit' */ type?: string; cat?: string; dmg?: number; eff?: number; crit?: boolean; /** the move's id, so the screen can play that move's own animation */ move?: string; slot?: number; /** doubles: the place the attack is aimed at */ at?: number }
   | { t: 'send'; side: Side; index: number; slot?: number }
   | { t: 'capsule'; wobbles: number; caught: boolean }
   | { t: 'xp'; amount: number; slot?: number }
@@ -32,7 +33,8 @@ const STATUS_NAMES: Record<StatusId, string> = { envenomed: 'envenomed', 'spore-
 
 export interface BattleOptions { player: Creature[]; foe: Creature[]; wild: boolean; trainerName?: string; rng: Rng; bag?: Record<string, number>; climate?: string | null;
   /** How the opponent thinks. 'random': weighted chance (wild creatures, Story mode). 'keen': usually its best move. 'smart': also switches out of bad match-ups, heals, sets up and finishes. */
-  ai?: 'random' | 'keen' | 'smart'; /** healing salves a smart opponent may use */ foeHeals?: number; /** Hard mode Trials: the player's Bag stays shut */ noItems?: boolean }
+  ai?: 'random' | 'keen' | 'smart'; /** healing salves a smart opponent may use */ foeHeals?: number; /** Hard mode Trials: the player's Bag stays shut */ noItems?: boolean;
+  /** 2.4: a roaming giant (several health bars, a warned surge every third turn, nettable only on its last bar) */ giant?: boolean; /** balance testing only: override the giant's ordinary and surge damage multipliers */ giantTune?: { power?: number; surge?: number }; /** 2.4: a wild organism that slips away after this many turns */ fleeAfter?: number }
 export class Battle {
   pi = 0; fi = 0; pv = freshVol(); fv = freshVol(); over = false; result: 'win' | 'lose' | 'run' | 'caught' | null = null;
   climate: string | null; climateTurns = 0; participants = new Set<number>(); pendingLearn: { creature: Creature; move: string }[] = []; caught: Creature | null = null; turn = 0;
@@ -93,11 +95,13 @@ export class Battle {
       if (!it || !bag[a.itemId]) { ev.push({ t: 'msg', text: 'You have none left.' }); return ev; }
       if (it.kind === 'capsule') {
         if (!this.o.wild) { ev.push({ t: 'msg', text: `${this.o.trainerName} blocks the net! Trainers' creatures can't be caught.` }); return ev; }
+        const bars = this.f.giant ?? 1;
+        if (bars > 1 && !giantNettable(this.f.hp, maxHp(this.C, this.f), bars)) { this.turn--; ev.push({ t: 'msg', text: 'It is far too strong to net yet. Wear it down to its last health bar first.' }); return ev; }
         bag[a.itemId]--; ev.push({ t: 'msg', text: `You threw ${/^[AEIOU]/.test(it.name) ? 'an' : 'a'} ${it.name}!` });
         const def = this.C.creatures[this.f.species];
-        const p = catchChance(this.C.rules, def.catchRate, this.f.hp, maxHp(this.C, this.f), this.f.status, it);
+        const p = catchChance(this.C.rules, def.catchRate, this.f.hp, maxHp(this.C, this.f) / bars, this.f.status, it);
         const r = rollCatch(this.o.rng, p); ev.push({ t: 'capsule', ...r });
-        if (r.caught) { ev.push({ t: 'msg', text: `Gotcha! ${def.commonName} was caught in the net!` }); this.caught = this.f; this.f.status = null; return this.finish(ev, 'caught'); }
+        if (r.caught) { ev.push({ t: 'msg', text: `Gotcha! ${def.commonName} was caught in the net!` }); this.caught = this.f; this.f.status = null; delete this.f.giant; return this.finish(ev, 'caught'); }
         ev.push({ t: 'msg', text: ['Oh no! It broke free!', 'Argh! Almost had it!', 'So close!', ''][r.wobbles] });
       } else {
         const target = a.target != null ? this.o.player[a.target] : this.p; const max = maxHp(this.C, target);
@@ -125,7 +129,7 @@ export class Battle {
       if (this.over) break;
       const c = this.cr(s); if (c.hp <= 0) continue;
       if (s === 'player') { if (pm) pm.sp = Math.max(0, pm.sp - (pMove ? 1 : 0)); this.useMove('player', pMove, ev); }
-      else { if (fmIdx >= 0) this.f.moves[fmIdx].sp--; this.useMove('foe', fMove, ev); }
+      else this.foeUse(fmIdx, ev);
       if (this.checkFaints(ev)) break;
     }
     this.firstSide = null;
@@ -154,7 +158,7 @@ export class Battle {
   protected foeHealsLeft = -1; private foeSwitchedAt = -9; private foeSetUp = new Set<Creature>();
   /** A smart opponent's plan for this turn: heal, switch, or a move (see BattleOptions.ai). */
   protected foePlan(): { kind: 'move'; i: number } | { kind: 'heal' } | { kind: 'switch'; to: number } {
-    const ai = this.o.wild ? 'random' : this.o.ai ?? 'random', rng = this.o.rng;
+    const ai = this.o.wild && !this.o.giant ? 'random' : this.o.ai ?? 'random', rng = this.o.rng;
     if (ai === 'random') return { kind: 'move', i: this.chooseFoeMove() };
     const f = this.f, p = this.p, opts = f.moves.map((m, i) => ({ m: this.C.moves[m.id], i, sp: m.sp })).filter(x => x.sp > 0);
     if (!opts.length) return { kind: 'move', i: -1 };
@@ -183,7 +187,25 @@ export class Battle {
     ev.push({ t: 'msg', text: `${this.o.trainerName} called back ${nameOf(this.C, this.f)}!` }); this.fi = plan.to; this.fv = freshVol(); this.foeSwitchedAt = this.turn;
     ev.push({ t: 'send', side: 'foe', index: this.fi }, { t: 'msg', text: `${this.o.trainerName} sent out ${nameOf(this.C, this.f)}!` }); this.entry('foe', ev); return true;
   }
-  protected foeTurn(ev: BattleEvent[]) { if (this.over || this.f.hp <= 0) return; const plan = this.foePlan(); if (this.foeSpecial(plan, ev)) return; const i = plan.kind === 'move' ? plan.i : -1; if (i >= 0) this.f.moves[i].sp--; this.useMove('foe', i >= 0 ? this.C.moves[this.f.moves[i].id] : null, ev); this.checkFaints(ev); }
+  protected foeTurn(ev: BattleEvent[]) { if (this.over || this.f.hp <= 0) return; const plan = this.foePlan(); if (this.foeSpecial(plan, ev)) return; this.foeUse(plan.kind === 'move' ? plan.i : -1, ev); this.checkFaints(ev); }
+  /** 2.4 giants: turns the giant has acted, and the move it is gathering for (-1 = none). */
+  private giantClock = 0; gathering = -1;
+  /** The opponent uses the move at this index (-1 = out of Stamina). A giant spends every third turn gathering itself, which warns the
+   *  player, and its next strike is a surge. */
+  protected foeUse(i: number, ev: BattleEvent[]) {
+    const f = this.f;
+    if (this.o.giant && f.hp > 0) {
+      if (this.gathering >= 0) { const g = this.gathering; this.gathering = -1; const pm = f.moves[g], m = pm && pm.sp > 0 ? this.C.moves[pm.id] : null; if (m) pm.sp--;
+        const asleep = f.status === 'asleep' || this.fv.stunned; if (!asleep && m) ev.push({ t: 'msg', text: `The giant unleashes its full strength!` });
+        this.powerMul = this.o.giantTune?.surge ?? GIANT_SURGE; try { this.useMove('foe', m, ev); } finally { this.powerMul = 1; } return; }
+      this.giantClock++;
+      if (this.giantClock % GIANT_EVERY === 0 && f.status !== 'asleep' && !this.fv.stunned) {
+        const opts = f.moves.map((m, k) => ({ k, m: this.C.moves[m.id], sp: m.sp })).filter(x => x.sp > 0 && x.m.category !== 'Display').map(x => ({ ...x, w: this.worth(f, this.p, x.m) })).sort((a, b) => b.w - a.w);
+        if (opts.length && opts[0].w > 0) { this.gathering = opts[0].k; ev.push({ t: 'anim', side: 'foe', kind: 'gather' }, { t: 'msg', text: `${this.label('foe')} rears up and gathers its strength! It is about to use ${opts[0].m.name}!` }); return; }
+      }
+    }
+    if (i >= 0) f.moves[i].sp--; this.powerMul = this.o.giant ? this.o.giantTune?.power ?? GIANT_POWER : 1; try { this.useMove('foe', i >= 0 ? this.C.moves[f.moves[i].id] : null, ev); } finally { this.powerMul = 1; }
+  }
   /** Double battles: `follow` marks the second target of a move that hits both foes (the user has already acted and been announced); `acted` tells whether the move got as far as being used; `powerMul` scales the damage of the hit. */
   protected follow = false; protected acted = false; protected powerMul = 1;
   protected useMove(s: Side, m: MoveDef | null, ev: BattleEvent[]) {
@@ -295,7 +317,14 @@ export class Battle {
     for (const s of ['player', 'foe'] as Side[]) { if (this.over) return; this.residual(s, ev); }
     this.climateTick(ev);
     this.checkFaints(ev);
+    // 2.4: a hunted legend does not wait around
+    const n = this.o.fleeAfter; if (n && this.o.wild && !this.over && this.f.hp > 0) { const left = n - this.turn;
+      if (left <= 0) { this.fled = true; ev.push({ t: 'anim', side: 'foe', kind: 'bolt' }, { t: 'msg', text: `${this.label('foe')} slipped away into the wild!` }); this.finish(ev, 'run'); }
+      else if (left === 1) ev.push({ t: 'msg', text: `${this.label('foe')} is about to bolt!` });
+      else if (left === 3) ev.push({ t: 'msg', text: `${this.label('foe')} is growing restless.` }); }
   }
+  /** True when a hunted organism left by itself (the result is then 'run'). */
+  fled = false;
   protected climateTick(ev: BattleEvent[]) { if (!this.over && this.climate && --this.climateTurns <= 0) { ev.push({ t: 'msg', text: `The ${this.C.rules.climate[this.climate].name} passed.` }); this.climate = null; } }
   /** End-of-turn effects on one side's active creature: venom, spores, drowsiness, mire, slow healing. */
   protected residual(s: Side, ev: BattleEvent[]) {

@@ -12,7 +12,7 @@ export function calcStat(C: Content, def: CreatureDef, level: number, k: StatKey
   const raw = k === 'hp' ? Math.floor((2 * b * level) / 100) + level + 10 : Math.floor((2 * b * level) / 100) + 5;
   return Math.max(1, Math.floor(raw * m));
 }
-export const maxHp = (C: Content, c: Creature) => calcStat(C, C.creatures[c.species], c.level, 'hp');
+export const maxHp = (C: Content, c: Creature) => calcStat(C, C.creatures[c.species], c.level, 'hp') * (c.giant && c.giant > 1 ? c.giant : 1);
 /** Name shown for a creature: its nickname, or its everyday species name ("Woolly Mammoth"). */
 /** Name with a star in front for a rare colour variant, for panels and lists. */
 export const starName = (C: Content, c: Creature) => (c.rare ? '★ ' : '') + nameOf(C, c);

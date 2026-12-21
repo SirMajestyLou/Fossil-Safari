@@ -15,6 +15,8 @@ export interface SaveData {
   safari?: { steps: number; nets: number; caught: number };
   /** Catch streak (2.3): the organism being chained and how many have been netted in a row. */
   streak?: { species: string; n: number };
+  /** Legendary hunts under way (2.4): how far each trail of clues has been followed, and how many times the legend got away. */
+  hunts?: Record<string, { stage: 0 | 1 | 2; tries: number }>;
   /** Strata Seals held: trial numbers 1 to 12, in the order they were earned. */
   seals: number[];
 }

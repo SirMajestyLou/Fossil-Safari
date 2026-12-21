@@ -641,3 +641,58 @@ describe('2.3: catch streaks, save codes and organism calls', () => {
     expect(new Set(C.creatureList.map(d => cryOf(d).seed)).size).toBe(C.creatureList.length);
   });
 });
+
+import { GIANT_BARS, GIANT_EVERY, giantSpecies, giantBar, giantNettable, LEGENDS, huntTrails, legendsOpen } from '../src/core/giants';
+import { TRAIL_MAPS } from '../src/world/story';
+describe('2.4: roaming giants and legendary hunts', () => {
+  it('every trail has its own giant, a real organism that lives there', () => {
+    const g = giantSpecies(TRAIL_MAPS, C.zones, C.creatures); expect(Object.keys(g).length).toBe(12); expect(new Set(Object.values(g)).size).toBe(12);
+    for (const [trail, sp] of Object.entries(g)) { expect(C.creatures[sp]).toBeTruthy(); expect(C.creatures[sp].legendary).toBeFalsy(); expect(['a', 'b', 'c', 'w'].some(k => C.zones[`${trail}-${k}`]?.entries.some(e => e.species === sp))).toBe(true); }
+  });
+  it('health bars: three bars drain one after another, and only the last can be netted', () => {
+    expect(giantBar(300, 300)).toEqual({ left: 3, fill: 1 }); expect(giantBar(250, 300)).toEqual({ left: 3, fill: 0.5 }); expect(giantBar(200, 300)).toEqual({ left: 2, fill: 1 }); expect(giantBar(1, 300).left).toBe(1); expect(giantBar(0, 300)).toEqual({ left: 0, fill: 0 });
+    expect(giantNettable(101, 300)).toBe(false); expect(giantNettable(100, 300)).toBe(true); expect(giantNettable(0, 300)).toBe(false);
+  });
+  const giantFight = (seed: number) => { const rng = makeRng(seed), player = ['tyrannosaurus', 'mammuthus', 'orca'].map(id => createCreature(C, id, 40, rng)), foe = createCreature(C, 'brachiosaurus', 37, rng); const normal = maxHp(C, foe); foe.giant = GIANT_BARS; foe.hp = maxHp(C, foe);
+    const bag: Record<string, number> = { 'fossil-grade-capsule': 3, 'amber-capsule': 5 }; return { rng, player, foe, normal, bag, b: new Battle(C, { player, foe: [foe], wild: true, rng, bag, ai: 'keen', giant: true }) }; };
+  it('a giant has three times the Vitality, refuses a net until its last bar, and joins you at its true size', () => {
+    const { foe, normal, bag, b } = giantFight(3); expect(maxHp(C, foe)).toBe(normal * 3); b.firstMessages();
+    const ev = b.act({ kind: 'item', itemId: 'fossil-grade-capsule' }); expect(bag['fossil-grade-capsule']).toBe(3); expect(ev.some(e => e.t === 'msg' && /last health bar/.test(e.text))).toBe(true); expect(ev.some(e => e.t === 'capsule')).toBe(false); expect(b.over).toBe(false);
+    foe.hp = normal; const ev2 = b.act({ kind: 'item', itemId: 'fossil-grade-capsule' }); expect(bag['fossil-grade-capsule']).toBe(2); expect(b.result).toBe('caught'); expect(ev2.some(e => e.t === 'capsule')).toBe(true);
+    expect(foe.giant).toBeUndefined(); expect(maxHp(C, foe)).toBe(normal); expect(b.caught).toBe(foe);
+  });
+  it('every third turn the giant gathers itself without attacking, names the move, and then strikes harder', () => {
+    let gathers = 0, surges = 0;
+    for (let seed = 1; seed <= 40; seed++) { const { player, foe, b } = giantFight(seed); b.firstMessages(); for (const c of player) c.hp = maxHp(C, c);
+      for (let turn = 1; turn <= 6 && !b.over; turn++) { for (const c of player) { c.hp = maxHp(C, c); c.status = null; } foe.hp = maxHp(C, foe); foe.status = null;
+        const hp0 = player[0].hp, ev = b.act({ kind: 'move', index: player[0].moves.findIndex(m => C.moves[m.id].category === 'Display') >= 0 ? player[0].moves.findIndex(m => C.moves[m.id].category === 'Display') : 0 });
+        const gather = ev.some(e => e.t === 'anim' && e.kind === 'gather'), foeAttacked = ev.some(e => e.t === 'anim' && e.kind === 'attack' && e.side === 'foe');
+        if (gather) { gathers++; expect(turn % GIANT_EVERY).toBe(0); expect(foeAttacked).toBe(false); expect(b.gathering).toBeGreaterThanOrEqual(0); expect(ev.some(e => e.t === 'msg' && /about to use/.test(e.text))).toBe(true); expect(player[0].hp).toBeGreaterThanOrEqual(Math.min(hp0, player[0].hp)); }
+        if (ev.some(e => e.t === 'msg' && /unleashes its full strength/.test(e.text))) { surges++; expect(foeAttacked).toBe(true); expect(b.gathering).toBe(-1); } } }
+    expect(gathers).toBeGreaterThan(30); expect(surges).toBeGreaterThan(25);
+  });
+  it('300 giant fights with random play all end cleanly', () => {
+    let caught = 0, won = 0, lost = 0;
+    for (let n = 0; n < 300; n++) { const { rng, player, foe, bag, b } = giantFight(5000 + n); bag['fossil-grade-capsule'] = n % 3 === 0 ? 2 : 0; b.firstMessages(); let turns = 0;
+      while (!b.over && turns++ < 500) { let ev: BattleEvent[];
+        if (b.p.hp <= 0) { const i = player.findIndex(c => c.hp > 0); ev = b.sendNext(i); }
+        else { const r = rng(); ev = r < 0.2 && giantNettable(foe.hp, maxHp(C, foe), foe.giant ?? 1) ? b.act({ kind: 'item', itemId: bag['fossil-grade-capsule'] ? 'fossil-grade-capsule' : 'amber-capsule' }) : r < 0.28 && player.some((c, i) => c.hp > 0 && c !== b.p) ? b.act({ kind: 'switch', index: player.findIndex(c => c.hp > 0 && c !== b.p) }) : b.act({ kind: 'move', index: Math.floor(rng() * b.p.moves.length) }); }
+        for (const e of ev) if (e.t === 'hp') { expect(e.hp).toBeGreaterThanOrEqual(0); expect(e.hp).toBeLessThanOrEqual(e.max); }
+        expect(foe.hp).toBeLessThanOrEqual(maxHp(C, foe)); }
+      expect(b.over, `giant fight ${n} did not end`).toBe(true); if (b.result === 'caught') { caught++; expect(foe.giant).toBeUndefined(); } else if (b.result === 'win') won++; else lost++; }
+    expect(caught + won + lost).toBe(300); expect(caught).toBeGreaterThan(5); expect(won + lost).toBeGreaterThan(5);
+  });
+  it('a hunted legend warns, then slips away after its turns are up', () => {
+    const rng = makeRng(4), player = [createCreature(C, 'giant-tortoise', 60, rng)], foe = createCreature(C, 'smilodon', 20, rng); player[0].moves = [{ id: player[0].moves.find(m => C.moves[m.id].category === 'Display')?.id ?? player[0].moves[0].id, sp: 99 }];
+    const b = new Battle(C, { player, foe: [foe], wild: true, rng, fleeAfter: 5 }); b.firstMessages(); const said: string[] = [];
+    for (let t = 1; t <= 5; t++) { expect(b.over).toBe(false); foe.hp = maxHp(C, foe); player[0].hp = maxHp(C, player[0]); for (const e of b.act({ kind: 'move', index: 0 })) if (e.t === 'msg') said.push(`${t}:${e.text}`); }
+    expect(b.over).toBe(true); expect(b.result).toBe('run'); expect(b.fled).toBe(true);
+    expect(said.some(s => /^2:.*growing restless/.test(s))).toBe(true); expect(said.some(s => /^4:.*about to bolt/.test(s))).toBe(true); expect(said.some(s => /^5:.*slipped away/.test(s))).toBe(true);
+  });
+  it('a hunt always crosses three different trails the player can reach, and the legends are real', () => {
+    for (const L of LEGENDS) { expect(C.creatures[L.species]).toBeTruthy(); expect(C.items[L.held]?.kind).toBe('held'); expect(L.level).toBeLessThanOrEqual(60);
+      for (let n = Math.min(12, L.seals + 1); n <= 12; n++) for (let tries = 0; tries < 40; tries++) { const tr = huntTrails(L, tries, n); expect(new Set(tr).size).toBe(3); for (const i of tr) { expect(i).toBeGreaterThanOrEqual(0); expect(i).toBeLessThan(n); } } }
+    expect(new Set(LEGENDS.map(l => l.id)).size).toBe(4); expect(legendsOpen(2).length).toBe(0); expect(legendsOpen(3).length).toBe(1); expect(legendsOpen(12).length).toBe(4);
+    const L = LEGENDS[0]; expect(huntTrails(L, 0, 6)).not.toEqual(huntTrails(L, 1, 6)); // it turns up somewhere new after it gets away
+  });
+});

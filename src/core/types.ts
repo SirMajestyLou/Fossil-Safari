@@ -77,4 +77,5 @@ export interface TypeChart { types: string[]; colors: Record<string, string>; ab
 export interface Creature {
   uid: string; species: string; nickname?: string; level: number; xp: number; hp: number;
   moves: { id: string; sp: number }[]; status: MajorStatus | null; sleepTurns?: number; metLevel: number; metMap: string; /** id of the item it holds (1.6) */ held?: string; /** an Alpha from a den (1.7): drawn larger */ alpha?: boolean; /** 2.0: a rare colour variant, about 1 wild organism in 200 */ rare?: boolean;
+  /** 2.4: a roaming giant while it is wild: its Vitality is multiplied by this many health bars. Removed when it is caught. */ giant?: number; /** 2.4: one of the four legends (its id); kept for good */ legend?: string;
 }
