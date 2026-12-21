@@ -9,7 +9,7 @@ export interface SaveData {
   map: string; x: number; y: number; dir: 'up' | 'down' | 'left' | 'right';
   party: Creature[]; archive: Creature[]; bag: Record<string, number>; money: number;
   flags: Record<string, boolean>; journal: { seen: string[]; caught: string[] };
-  lastCamp: { map: string; x: number; y: number };
+  lastCamp: { map: string; x: number; y: number }; /** steps of Smoke Bundle left (1.6) */ repel?: number;
   starter?: string; rivalStarter?: string;
   /** Strata Seals held: trial numbers 1 to 12, in the order they were earned. */
   seals: number[];

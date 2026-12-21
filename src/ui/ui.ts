@@ -338,8 +338,11 @@ export class DialogBox {
       return;
     }
     if (this.auto) { this.autoT -= dt; if (this.autoT <= 0 || skip) { this.arrow.setVisible(false); const w = this.wait; this.wait = undefined; w(); } return; }
-    if (skip) { Audio.sfxPlay('select'); this.arrow.setVisible(false); const w = this.wait; this.wait = undefined; w(); }
+    if (skip) { Audio.sfxPlay('select'); this.arrow.setVisible(false); const w = this.wait; this.wait = undefined; w(); return; }
+    // holding B fast-forwards: a finished page turns by itself after a short beat
+    if (Input.isHeld('back')) { this.holdT += dt; if (this.holdT > 260) { this.holdT = 0; this.arrow.setVisible(false); const w = this.wait; this.wait = undefined; w(); } } else this.holdT = 0;
   }
+  private holdT = 0;
   get busy() { return !!this.wait; }
   destroy() { [this.box, this.nameBox, this.name, this.body, this.arrow, this.hitZone].forEach(o => o.destroy()); }
 }

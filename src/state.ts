@@ -41,6 +41,7 @@ export function repair(s: SaveData): SaveData {
   for (const c of [...s.party, ...s.archive]) if (!c.moves.length) Object.assign(c, { moves: createCreature(C, c.species, c.level, G.rng, c.metMap).moves });
   s.journal.seen = s.journal.seen.filter(id => C.creatures[id]); s.journal.caught = s.journal.caught.filter(id => C.creatures[id]);
   for (const k of Object.keys(s.bag)) if (!C.items[k]) delete s.bag[k];
+  for (const c of [...s.party, ...s.archive]) if (c.held && C.items[c.held]?.kind !== 'held') delete c.held;
   if (s.starter && !C.creatures[s.starter]) s.starter = undefined; if (s.rivalStarter && !C.creatures[s.rivalStarter]) s.rivalStarter = undefined;
   if (!s.party.length && s.archive.length) s.party.push(s.archive.shift()!);
   if (!s.party.length && s.flags.gotStarter) { const id = s.starter ?? C.creatureList.find(c => c.starter)?.id ?? C.creatureList[0].id; s.starter = id; s.party.push(createCreature(C, id, best, G.rng, 'field-station')); if (!s.journal.seen.includes(id)) s.journal.seen.push(id); if (!s.journal.caught.includes(id)) s.journal.caught.push(id); }
@@ -54,7 +55,7 @@ export function repair(s: SaveData): SaveData {
 export function awardSeal(n: number) { const s = G.s; s.seals ??= []; s.flags['seal:' + n] = true; if (s.seals.includes(n)) return false; s.seals.push(n); return true; }
 export async function listSlots() { const st = await storage(); const out: (SaveData | null)[] = []; for (let i = 0; i < SLOT_COUNT; i++) { try { out.push(await readSlot(st, i)); } catch { out.push(null); } } return out; }
 
-export function addCreature(c: Creature): 'party' | 'archive' { markCaught(c.species); if (G.s.party.length < 6) { G.s.party.push(c); return 'party'; } G.s.archive.push(c); return 'archive'; }
+export function addCreature(c: Creature): 'party' | 'archive' { healFull(C, c); /* 1.6: a newly caught organism joins fully healed */ markCaught(c.species); if (G.s.party.length < 6) { G.s.party.push(c); return 'party'; } G.s.archive.push(c); return 'archive'; }
 export function markSeen(sp: string) { if (!G.s.journal.seen.includes(sp)) G.s.journal.seen.push(sp); }
 export function markCaught(sp: string) { markSeen(sp); if (!G.s.journal.caught.includes(sp)) G.s.journal.caught.push(sp); }
 export function giveItem(id: string, n = 1) { G.s.bag[id] = (G.s.bag[id] ?? 0) + n; }

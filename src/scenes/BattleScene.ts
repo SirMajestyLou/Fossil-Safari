@@ -4,7 +4,7 @@ import { C } from '../core/content';
 import { G, addCreature, markCaught } from '../state';
 import { Battle, resolveLearn, type BattleEvent, type Side } from '../core/battle';
 import { maxHp, nameOf, sciName, stageIndex, xpForLevel } from '../core/creature';
-import { DialogBox, pump, runMenu, tablet, fit, label, setLabel, hpBar, typeBadge, W, INK, applyCamera, Menu, backButton, View } from '../ui/ui';
+import { DialogBox, pump, runMenu, tablet, fit, label, setLabel, hpBar, typeBadge, W, INK, applyCamera, Menu, backButton, View, ActiveMenus } from '../ui/ui';
 import { Input } from '../input';
 import { crTex, CR_BASE } from '../world/sprites';
 import type { BattleRequest } from './OverworldScene';
@@ -94,6 +94,8 @@ export class BattleScene extends Phaser.Scene {
     return new Promise<void>(res => { const o = { v: this.shownHp[side] }; this.tweens.add({ targets: o, v: to, duration: Math.min(700, 30 * Math.abs(o.v - to) + 150), onUpdate: () => this.drawHp(side, o.v, mx), onComplete: () => { this.shownHp[side] = to; this.drawHp(side, to, mx); res(); } }); });
   }
   private say(s: string) { return this.dlg.say(s, undefined, false, ({ slow: 1050, normal: 620, fast: 330 } as const)[G.options.textSpeed]); }
+  /** Hold B (or the right mouse button) to fast-forward the fight (1.6). Menus keep their normal speed. */
+  override update() { const fast = Input.isHeld('back') && ActiveMenus.size === 0 ? 3 : 1; if (this.tweens.timeScale !== fast) { this.tweens.timeScale = fast; this.time.timeScale = fast; } }
   private wait(ms: number) { return new Promise<void>(r => this.time.delayedCall(ms, () => r())); }
   /** Send-out: a bundled net is tossed onto the field, bursts open in a flash with flying rope ends and dust, and the organism springs out of it and lands. */
   private async release(spr: Phaser.GameObjects.Image, x: number, y: number, fromX: number, scale: number) {
@@ -287,7 +289,7 @@ export class BattleScene extends Phaser.Scene {
   }
   private async finish() {
     const r = this.b.result!;
-    if (r === 'caught' && this.b.caught) { const c = this.b.caught; markCaught(c.species); const where = addCreature(c); await this.dlg.say(`${C.creatures[c.species].commonName} was added to your Field Journal.`); if (where === 'archive') await this.dlg.say('Your party is full, so it was sent to the Field Station Archive.'); }
+    if (r === 'caught' && this.b.caught) { const c = this.b.caught; markCaught(c.species); const where = addCreature(c); await this.dlg.say(`${C.creatures[c.species].commonName} was added to your Field Journal and fully healed.`); if (where === 'archive') await this.dlg.say('Your party is full, so it was sent to the Field Station Archive.'); }
     if (r === 'win') { Audio.play('victory'); await this.wait(300); } else if (r === 'lose') { Audio.play('defeat'); await this.wait(900); }
     this.dlg.hide(); this.cameras.main.fadeOut(300); await this.wait(320); Audio.stop(); this.req.onEnd(r);
   }

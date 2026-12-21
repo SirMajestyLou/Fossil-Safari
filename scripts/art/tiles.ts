@@ -17,10 +17,10 @@ export const SINGLES = ['blank', 'ground1', 'ground2', 'ground3', 'path', 'path2
   'shallows', 'shallows2', 'reef', 'reef2', 'mat', 'mat2', 'turf', 'turf2', 'scrub', 'scrub2', 'tuft', 'tuft2', 'flowers', 'flowers2', 'tundra', 'tundra2', 'drift', 'drift2',
   'stromatolite', 'boulder', 'ice-rock', 'tent',
   'gate', 'bridge', 'bridge2', 'cliff', 'cliff2', 'stairs', 'banner', 'statue', 'torch', 'flag', 'seal-stone', 'arena', 'arena2',
-  'chest', 'cannon', 'anchor', 'jolly', 'shells', 'starfish', 'bush', 'bush2', 'sapling', 'bush3', 'thick1', 'thick2', 'frost1', 'frost2', 'bones', 'skull', 'redflower', 'hall-floor', 'hall-wall', 'hall-window', 'hall-pool', 'dig'] as const;
+  'chest', 'cannon', 'anchor', 'jolly', 'shells', 'starfish', 'bush', 'bush2', 'sapling', 'bush3', 'thick1', 'thick2', 'frost1', 'frost2', 'bones', 'skull', 'redflower', 'hall-floor', 'hall-wall', 'hall-window', 'hall-pool', 'dig', 'pack'] as const;
 export const COLLIDE = new Set(['water', 'water-n', 'water-s', 'water-w', 'water-e', 'water-nw', 'water-ne', 'water-sw', 'water-se', 'rock', 'cycad', 'fence', 'sign', 'lamp', 'barrel', 'crate', 'log', 'block',
   'wall', 'wall-window', 'counter', 'bookshelf', 'table', 'fossil-display', 'heal-station', 'archive', 'plant-pot', 'hatchling-bench', 'wall-shelf', 'stromatolite', 'boulder', 'ice-rock', 'tent',
-  'gate', 'cliff', 'cliff2', 'banner', 'statue', 'torch', 'flag', 'seal-stone', 'chest', 'cannon', 'anchor', 'jolly', 'bush', 'bush2', 'sapling', 'bush3', 'bones', 'skull', 'hall-wall', 'hall-window', 'hall-pool', 'dig']);
+  'gate', 'cliff', 'cliff2', 'banner', 'statue', 'torch', 'flag', 'seal-stone', 'chest', 'cannon', 'anchor', 'jolly', 'bush', 'bush2', 'sapling', 'bush3', 'bones', 'skull', 'hall-wall', 'hall-window', 'hall-pool', 'dig', 'pack']);
 // stamps: name -> [w, h, collide mask rows ('#' collide, '.' walk, 'A' above-player/no collide), door cell]
 export const STAMPS: Record<string, { w: number; h: number; mask: string[]; door?: [number, number] }> = {
   // Buildings stand one row taller than their footprint (0.4.0): the extra top row is roof that people walk behind.
@@ -68,7 +68,7 @@ export const FAMILY: Record<string, Fam> = {}; for (const n of SINGLES) { const 
 export const TALL = ['fern', 'fern2', 'turf', 'turf2', 'scrub', 'scrub2', 'tuft', 'tuft2', 'flowers', 'flowers2', 'tundra', 'tundra2', 'drift', 'drift2', 'reef', 'reef2', 'mat', 'mat2'];
 export const WET = ['shallows', 'shallows2', 'marsh', 'marsh2', 'mud'];
 /** Tiles with a see-through background. On the ground layer the game slides the nearest plain ground under them. */
-export const ALPHA = ['blank', 'rock', 'cycad', 'fence', 'sign', 'lamp', 'barrel', 'crate', 'log', 'block', 'stromatolite', 'boulder', 'ice-rock', 'tent', 'gate', 'banner', 'statue', 'torch', 'flag', 'seal-stone', 'chest', 'cannon', 'anchor', 'jolly', 'shells', 'starfish', 'bush', 'bush2', 'sapling', 'bush3', 'bones', 'skull', 'redflower', 'hall-pool', 'dig',
+export const ALPHA = ['blank', 'rock', 'cycad', 'fence', 'sign', 'lamp', 'barrel', 'crate', 'log', 'block', 'stromatolite', 'boulder', 'ice-rock', 'tent', 'gate', 'banner', 'statue', 'torch', 'flag', 'seal-stone', 'chest', 'cannon', 'anchor', 'jolly', 'shells', 'starfish', 'bush', 'bush2', 'sapling', 'bush3', 'bones', 'skull', 'redflower', 'hall-pool', 'dig', 'pack',
   'table', 'fossil-display', 'heal-station', 'archive', 'plant-pot', 'hatchling-bench', 'rug', 'exit-mat'];
 /** Plain floors that may be used as that underlay. */
 const BASE = new Set<string>([...SINGLES.filter(n => /^(ground|sand|peat|red|snow|shale)\d$|^path2?$/.test(n)), 'floor-wood', 'floor-stone', 'arena', 'arena2', 'hall-floor']);
@@ -298,6 +298,9 @@ function drawSingle(D: Draw, name: string) {
       if (snow) for (const [x, y, w] of [[8, 3.2, 3.6], [4.4, 7.4, 2.6], [11.6, 7.2, 2.6]]) ellipse(g, x, y, w, 1.1, 'rgba(255,255,255,0.95)'); else for (const [x, y] of [[5, 8], [11, 6.4], [9, 11]]) ellipse(g, x, y, 0.5, 0.5, seed % 2 ? '#f6e28a' : '#e8506a'); return; }
     case 'bush2': { shadow(g, 8, 14.8, 6.6, 1.3, 0.32); for (const a of [-1.5, 1.5, -1.05, 1.05, -0.6, 0.6, -0.2, 0.2]) { const L = 7.4 - Math.abs(a) * 0.9; frond(g, 8, 13.6, 8 + Math.sin(a) * L, 13.6 - Math.cos(a) * L * 0.95 + Math.abs(a) * 1.6, a * 0.5, 1.9, '#144a24', Math.abs(a) > 1 ? '#2a7a38' : '#5fb04c', 10, 0.3); } ellipse(g, 8, 13.6, 1.6, 1, '#5a3e1e'); return; }
     case 'sapling': { shadow(g, 8.4, 14.8, 5, 1.2, 0.32); rect(g, 7.3, 10, 1.4, 5, lin(g, 7.3, 0, 8.7, 0, 0, '#8a6038', 1, '#3f2812')); ([[11.6, 5.6], [8.4, 4.4], [5.2, 3]] as const).forEach(([y, hw], i) => { const p = new Path2D(); p.moveTo(8, y - hw * 1.1 - 1.6); p.quadraticCurveTo(8 - hw * 0.5, y - 1.4, 8 - hw, y + 0.8); for (let k = 0; k < 4; k++) { const x1 = 8 - hw + ((k + 1) / 4) * 2 * hw; p.quadraticCurveTo(x1 - hw / 4, y + 1.9, x1, y + 0.8); } p.quadraticCurveTo(8 + hw * 0.5, y - 1.4, 8, y - hw * 1.1 - 1.6); p.closePath(); g.fillStyle = lin(g, 8 - hw, y - hw, 8 + hw, y + 2, 0, '#5aa85a', 0.5, '#2f7040', 1, '#143a24'); g.fill(p); g.strokeStyle = '#0c2416'; g.lineWidth = 0.28; g.stroke(p); g.save(); g.clip(p); for (let k = 0; k < 7; k++) line(g, 'rgba(150,220,130,0.7)', 0.2, 8 - hw * 0.7 + k * hw * 0.2, y - 2 + (k % 2), 8 - hw * 0.75 + k * hw * 0.2, y - 0.8 + (k % 2)); g.restore(); void i; }); return; }
+    case 'pack': { // a lost field pack: canvas rucksack with a bedroll and a buckle
+      shadow(g, 8, 14.2, 5.6, 1.4, 0.34); rrect(g, 3.6, 3.4, 8.8, 3, 1.4, '#c9b27a', '#5a4a2a', 0.4); rrect(g, 4, 5.6, 8, 8.6, 1.6, '#5f7a46', '#2c3a20', 0.45); rrect(g, 4.8, 6.2, 6.4, 3.2, 1, '#77935a', '#2c3a20', 0.3);
+      rrect(g, 5.4, 10.4, 5.2, 3.2, 0.8, '#4d6638', '#2c3a20', 0.3); rect(g, 7.5, 7.2, 1, 1.4, '#e8c35a'); line(g, '#3f2a14', 0.6, 5.2, 5.8, 5.2, 13.6); line(g, '#3f2a14', 0.6, 10.8, 5.8, 10.8, 13.6); break; }
     case 'dig': { // a dig spot: a cracked slab with a bone tip showing and a small marker flag
       shadow(g, 8, 13.8, 7.2, 1.7, 0.32); ellipse(g, 8, 11.2, 6.6, 3.6, '#5f4a36'); ellipse(g, 8, 10.6, 6.2, 3.2, '#a88a62'); ellipse(g, 7.4, 10.1, 4.6, 2.1, '#c4a678');
       line(g, '#5f4a36', 0.45, 3.4, 10.6, 6.2, 9.6); line(g, '#5f4a36', 0.45, 6.2, 9.6, 7.4, 11.6); line(g, '#5f4a36', 0.45, 7.4, 11.6, 10.8, 10.4); line(g, '#5f4a36', 0.35, 9.2, 8.6, 10.8, 10.4);

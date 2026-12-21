@@ -55,7 +55,7 @@ export type TraitHook =
   | { kind: 'hitStage'; stat: StageKey; delta: number; chance: number }
   | { kind: 'multiHitMax' };
 export interface TraitDef { id: string; name: string; description: string; hook: TraitHook }
-export interface ItemDef { id: string; name: string; kind: 'capsule' | 'heal' | 'cure' | 'revive' | 'rod' | 'fossil' | 'trophy'; /** Fossils: the trail it was dug on. Revived at the Field Station. */ trail?: string; price: number; /** Fishing rods: 0 common to 3 legendary. */ rodTier?: number; catchMul?: number; neverFails?: boolean; storyOnly?: boolean; heal?: number; cures?: string[]; description: string;
+export interface ItemDef { id: string; name: string; kind: 'capsule' | 'heal' | 'cure' | 'revive' | 'rod' | 'fossil' | 'trophy' | 'repel' | 'held'; /** Smoke Bundle: steps without wild encounters. */ steps?: number; /** Held items: a battle hook, the same shapes traits use. */ hook?: any; /** Fossils: the trail it was dug on. Revived at the Field Station. */ trail?: string; price: number; /** Fishing rods: 0 common to 3 legendary. */ rodTier?: number; catchMul?: number; neverFails?: boolean; storyOnly?: boolean; heal?: number; cures?: string[]; description: string;
   /** Fraction of Vitality a fainted creature wakes with (kind 'revive'). */ revive?: number; /** Also refills Stamina (a full heal). */ restoreSp?: boolean; /** Outfitters stock it once the player holds this many Strata Seals. */ minSeals?: number }
 export interface EncounterZone { name: string; rate: number; bg?: string; entries: { species: string; minLevel: number; maxLevel: number; weight: number }[] }
 export interface TrainerDef { id: string; name: string; title: string; sprite: string; reward: number; bg?: string; /** A party entry with species '$rival' stands for the rival's partner (the starter that beats the player's). */ party: 'counterStarter' | { species: string; level: number }[]; level?: number; intro: string; defeat: string; victory: string;
@@ -73,5 +73,5 @@ export interface TypeChart { types: string[]; colors: Record<string, string>; ab
 /** A creature as stored in a save file. */
 export interface Creature {
   uid: string; species: string; nickname?: string; level: number; xp: number; hp: number;
-  moves: { id: string; sp: number }[]; status: MajorStatus | null; sleepTurns?: number; metLevel: number; metMap: string;
+  moves: { id: string; sp: number }[]; status: MajorStatus | null; sleepTurns?: number; metLevel: number; metMap: string; /** id of the item it holds (1.6) */ held?: string;
 }

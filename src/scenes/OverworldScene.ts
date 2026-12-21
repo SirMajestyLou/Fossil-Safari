@@ -75,7 +75,7 @@ export class OverworldScene extends Phaser.Scene {
   /** Keep the chips and the bike drawing in step with the game state. Called every frame; cheap. */
   private syncHud() {
     const free = !this.busy && !this.dlg.busy, show = free || !!this.mv;
-    this.menuBtn.setVisible(show); this.chips.sprint.c.setVisible(show && !this.riding); this.chips.sprint.lit.setVisible(this.sprintLock);
+    this.menuBtn.setVisible(show); this.chips.sprint.c.setVisible(show && !this.riding && !matchMedia('(pointer: coarse)').matches); this.chips.sprint.lit.setVisible(this.sprintLock);
     this.chips.bike.c.setVisible(show && !!G.s.flags.bike && !this.mapProps.indoor); this.chips.bike.lit.setVisible(this.riding);
     const r = this.riding;
     if (!r) { if (this.bikeG) { this.bikeG.destroy(); this.bikeG = undefined; this.bikeDir = ''; this.player?.setOrigin(0.5, 2 / 3); } return; }
@@ -179,11 +179,12 @@ export class OverworldScene extends Phaser.Scene {
   override update(time: number, dt: number) {
     this.updateNpcs(time);
     const free = !this.busy && !this.dlg.busy; this.syncHud();
-    if (free && !this.mv && G.s.flags.gotStarter && !G.s.flags.menuHintShown) { G.s.flags.menuHintShown = true; this.toast(matchMedia('(pointer: coarse)').matches ? 'Tip: hold SPRINT to run. Tap MENU for the menu. Tap the ground to walk, or water to fish.' : 'Tip: hold Shift or click SPRINT to run. Click MENU or press Esc for the menu. Click the ground to walk.', 4200); }
+    if (free && !this.mv && G.s.flags.gotStarter && !G.s.flags.menuHintShown) { G.s.flags.menuHintShown = true; this.toast(matchMedia('(pointer: coarse)').matches ? 'Tip: hold B to sprint. Tap MENU for the menu. Tap the ground to walk, or water to fish.' : 'Tip: hold Shift or click SPRINT to run. Click MENU or press Esc for the menu. Click the ground to walk.', 4200); }
     if (this.mv) { this.advance(dt); this.updateCamera(); return; }
     this.updateCamera();
     if (this.busy || this.dlg.busy) return;
-    if (Input.consume('menu') || Input.consume('back')) { this.path = []; this.openMenu(); return; }
+    // 1.6: on the touch pad B never opens the menu (holding it sprints); Esc and right-click still do on a computer
+    if (Input.consume('menu') || (Input.consume('back') && !Input.fromPad('back'))) { this.path = []; this.openMenu(); return; }
     if (Input.consume('confirm')) { this.path = []; this.interact(); return; }
     if (Input.consume('bike')) { this.toggleBike(); }
     this.tryStep(dt, 0);
@@ -208,7 +209,7 @@ export class OverworldScene extends Phaser.Scene {
     const [dx, dy] = DV[d], nx = this.px + dx, ny = this.py + dy;
     if (this.blocked(nx, ny)) { this.setFacing(d); if (Input.pressed(d)) Audio.sfxPlay('bump'); this.path = []; return false; }
     if (fromPath) this.path.shift();
-    const ride = this.riding, run = ride || Input.isHeld('run') || this.sprintLock || (fromPath && this.path.length > 3);
+    const ride = this.riding, run = ride || Input.isHeld('run') || Input.padHeld('back') || this.sprintLock || (fromPath && this.path.length > 3);
     const key = `player-${G.s.player.look}-walk-${d}`;
     if (ride) { this.player.anims.stop(); this.player.setFrame(DIR_ROW[d] * 3); }
     else if (this.player.anims.currentAnim?.key !== key || !this.player.anims.isPlaying) this.player.anims.play({ key, frameRate: run ? 14 : 10 }, true);
@@ -321,6 +322,7 @@ export class OverworldScene extends Phaser.Scene {
     if (tr && !(tr.props.ifNotFlag && G.s.flags[tr.props.ifNotFlag])) return async () => { this.path = []; await this.runScript(tr.props.script); if (tr.props.pushBack) await this.step(OPP[this.dir]); this.busy = false; };
     const seen = this.trainerSeeing(); if (seen) return async () => { this.path = []; await this.trainerApproach(seen.n, seen.k); this.busy = false; };
     const z = this.at(this.zones, this.px, this.py); this.stepsSinceBattle++;
+    if ((G.s.repel ?? 0) > 0) { G.s.repel!--; if (!G.s.repel) return async () => { this.path = []; this.busy = true; await this.dlg.say('The Smoke Bundle has burned out. Wild organisms will come close again.'); this.dlg.hide(); this.busy = false; }; return null; }
     if (z && G.s.party.some(c => c.hp > 0)) { const zone = C.zones[z.zone]; if (this.stepsSinceBattle > 2 && G.rng() < zone.rate) { this.stepsSinceBattle = 0; return async () => { this.path = []; await this.wildEncounter(z.zone); }; } }
     return null;
   }
@@ -414,6 +416,8 @@ export class OverworldScene extends Phaser.Scene {
     const steps = C.scripts[id]; if (!steps) return; this.busy = true;
     for (const st of steps) {
       if (st.ifFlag && !G.s.flags[st.ifFlag]) continue; if (st.ifNotFlag && G.s.flags[st.ifNotFlag]) continue;
+      if (st.ifHas && !G.s.party.some(c => c.species === st.ifHas)) continue; if (st.ifNotHas && G.s.party.some(c => c.species === st.ifNotHas)) continue;
+      if (st.money) { G.s.money += st.money; Audio.sfxPlay('confirm'); await this.dlg.say(`${G.s.player.name} received ${st.money}g.`); }
       if (st.say) await this.dlg.say(this.fill(st.say), st.speaker || undefined);
       if (st.starterChoice) await this.starterChoice();
       if (st.give) { giveItem(st.give, st.count ?? 1); Audio.sfxPlay('confirm'); await this.dlg.say(`${G.s.player.name} received ${st.count ?? 1} ${C.items[st.give].name}${(st.count ?? 1) > 1 ? 's' : ''}.`); }
@@ -436,13 +440,26 @@ export class OverworldScene extends Phaser.Scene {
     if (id === 'calder-intro') { const r = this.npcs.find(n => n.name === 'rival'); if (r?.sprite) { r.sprite.anims.play('rival-walk-down', true); this.tweens.add({ targets: r.sprite, y: r.sprite.y + 80, duration: 900, onComplete: () => { r.sprite?.destroy(); this.npcs = this.npcs.filter(n => n !== r); } }); } }
     if (!npc) this.busy = false;
   }
+  /** Move relearner (1.6): any move from the creature's own list at or below its level, free. */
+  private async relearn() {
+    const R = 'Assistant Ravi', P = G.s.party, my = viewH(this) - 160;
+    const ci = await runMenu(this, P.map((c, i) => ({ label: nameOf(C, c), right: `Lv ${c.level}`, value: i })), { x: 60, y: 30 + my, w: 176, depth: 380 }); if (ci == null) return;
+    const c = P[ci], known = new Set(c.moves.map(m => m.id)), old = [...new Set(C.creatures[c.species].learnset.filter(l => l.level <= c.level && !known.has(l.move) && C.moves[l.move]).map(l => l.move))];
+    if (!old.length) { await this.dlg.say(`${nameOf(C, c)} already knows every move it has learned so far.`, R); return; }
+    const mv = await runMenu(this, old.map(id => ({ label: C.moves[id].name, right: C.moves[id].type, value: id })), { x: 60, y: 30 + my, w: 176, maxRows: 7, depth: 380 }); if (mv == null) return;
+    if (c.moves.length >= 4) { await this.dlg.say(`Which move should ${nameOf(C, c)} forget for ${C.moves[mv].name}?`, R);
+      const f = await runMenu(this, c.moves.map((m, i) => ({ label: C.moves[m.id].name, right: C.moves[m.id].type, value: i })), { x: 60, y: 30 + my, w: 176, depth: 380 }); if (f == null) return;
+      const gone = C.moves[c.moves[f].id].name; c.moves[f] = { id: mv, sp: C.moves[mv].stamina }; Audio.sfxPlay('confirm'); await this.dlg.say(`${nameOf(C, c)} forgot ${gone} and remembered ${C.moves[mv].name}!`, R); }
+    else { c.moves.push({ id: mv, sp: C.moves[mv].stamina }); Audio.sfxPlay('confirm'); await this.dlg.say(`${nameOf(C, c)} remembered ${C.moves[mv].name}!`, R); }
+  }
   /** Assistant Ravi's bench (1.5): wake fossils into organisms and hand out Field Journal prizes. */
   private async lab() {
     const R = 'Assistant Ravi';
     for (;;) {
       const fossils = Object.keys(G.s.bag).filter(k => G.s.bag[k] > 0 && C.items[k]?.kind === 'fossil'), caught = G.s.journal.caught.length;
       const due = JOURNAL_PRIZES.filter(p => caught >= p.at && !G.s.flags['prize:' + p.at]), next = JOURNAL_PRIZES.find(p => caught < p.at);
-      const v = await runMenu(this, [{ label: 'Wake a fossil', right: fossils.length ? `x${fossils.reduce((a, k) => a + G.s.bag[k], 0)}` : '', value: 'wake' }, { label: 'Journal prizes', right: due.length ? 'Ready!' : next ? `${caught}/${next.at}` : 'All won', value: 'prize' }, { label: 'Goodbye', value: 'bye' }], { x: 96, y: 60 + viewH(this) - 160, w: 140, depth: 370 });
+      const v = await runMenu(this, [...(fossils.length ? [{ label: 'Wake a fossil', right: `x${fossils.reduce((a, k) => a + G.s.bag[k], 0)}`, value: 'wake' }] : []), { label: 'Journal prizes', right: due.length ? 'Ready!' : next ? `${caught}/${next.at}` : 'All won', value: 'prize' }, { label: 'Teach an old move', value: 'move' }, { label: 'Goodbye', value: 'bye' }], { x: 96, y: 48 + viewH(this) - 160, w: 140, depth: 370 });
+      if (v === 'move') { await this.relearn(); continue; }
       if (v == null || v === 'bye') return;
       if (v === 'prize') {
         if (!due.length) { await this.dlg.say(next ? `You have caught ${caught}. Reach ${next.at} for the next prize: ${next.text}.` : 'Every prize is yours. The Journal is complete. Remarkable.', R); continue; }

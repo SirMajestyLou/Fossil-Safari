@@ -53,7 +53,7 @@ function layout() {
   // Sideways phones: keep a strip each side of the game for the buttons, clear of the notch, so they never sit on top of the picture.
   const inset = isTouch && !portrait ? Math.max(8, safeInset()) : 0, fitH = (vh - pad * 2) / H;
   // The strips are as wide as they can be while the game keeps at least four fifths of its full height: bigger keys matter more than the last few pixels of picture.
-  const strip = isTouch && !portrait ? Math.max(inset + 168 * 0.6 + 8, Math.min(inset + 168 * 0.95 + 8, (vw - W * fitH * 0.8) / 2)) : pad;
+  const strip = isTouch && !portrait ? Math.max(inset + 168 * 0.6 + 8, Math.min(inset + 168 * 1.3 + 8, (vw - W * fitH * 0.74) / 2)) : pad;
   const availW = vw - strip * 2, availH = (portrait ? vh * 0.64 : vh) - pad * 2;
   // Upright phones: the game fills the width and the map view grows taller (more rows of the world), leaving room for the buttons below.
   const fit = portrait ? availW / W : Math.min(availW / W, availH / H);
@@ -65,9 +65,11 @@ function layout() {
   // Touch buttons: sized to the free space beside (landscape) or below (portrait) the game, never larger than 0.8 of their old size.
   const side = (vw - W * z) / 2, below = vh - View.H * z - 24;
   // Upright: the game gets a little air under the page header and the buttons grow to use the room below it.
-  const ps = portrait ? Math.max(0.55, Math.min(1.25, (below - 24) / 168, (vw - 28) / 336)) : Math.min(0.95, Math.max(0.5, (side - inset - 8) / 168));
+  const ps = portrait ? Math.max(0.55, Math.min(1.25, (below - 24) / 168, (vw - 28) / 336)) : Math.min(1.3, Math.max(0.5, (side - inset - 8) / 168), (vh - 16) / 168);
   if (isTouch && !portrait) app.style.setProperty('--inset', inset + 'px'); else app.style.removeProperty('--inset');
-  app.style.setProperty('--mid', Math.round(pad + 4 + H * z / 2) + 'px');
+  // Sideways: on its own page the game and the buttons sit in the middle of the screen; inside another page (the share link) they stay pinned to the top, where they are sure to be visible.
+  app.classList.toggle('embed', embedded);
+  app.style.setProperty('--mid', embedded ? Math.round(pad + 4 + H * z / 2) + 'px' : '50%');
   app.style.setProperty('--top', (portrait ? Math.round(Math.max(8, Math.min(26, below * 0.07))) : 0) + 'px');
   app.style.setProperty('--ps', ps.toFixed(3));
   frame.style.padding = isTouch ? '2px' : z >= 3 ? '6px' : '3px';

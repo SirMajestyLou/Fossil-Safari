@@ -162,6 +162,77 @@
    "description": "The legendary rod. Something always bites, and the rarest giants of the deep take the bait."
   },
   {
+   "id": "smoke-bundle",
+   "name": "Smoke Bundle",
+   "kind": "repel",
+   "price": 350,
+   "minSeals": 1,
+   "steps": 200,
+   "description": "A bundle of smouldering herbs. Wild organisms keep away for 200 steps."
+  },
+  {
+   "id": "flint-fang",
+   "name": "Flint Fang",
+   "kind": "held",
+   "price": 3000,
+   "minSeals": 4,
+   "hook": {
+    "kind": "categoryPowerMul",
+    "category": "Physical",
+    "mul": 1.1
+   },
+   "description": "Held item. Physical moves hit 10% harder."
+  },
+  {
+   "id": "amber-lens",
+   "name": "Amber Lens",
+   "kind": "held",
+   "price": 3000,
+   "minSeals": 4,
+   "hook": {
+    "kind": "categoryPowerMul",
+    "category": "Natural",
+    "mul": 1.1
+   },
+   "description": "Held item. Special moves hit 10% harder."
+  },
+  {
+   "id": "shell-plate",
+   "name": "Shell Plate",
+   "kind": "held",
+   "price": 3000,
+   "minSeals": 4,
+   "hook": {
+    "kind": "allDamageTakenMul",
+    "mul": 0.9
+   },
+   "description": "Held item. The holder takes 10% less damage."
+  },
+  {
+   "id": "moss-wrap",
+   "name": "Moss Wrap",
+   "kind": "held",
+   "price": 3000,
+   "minSeals": 4,
+   "hook": {
+    "kind": "endTurnHeal",
+    "fraction": 0.0625
+   },
+   "description": "Held item. The holder restores a little Vitality every turn."
+  },
+  {
+   "id": "keen-claw",
+   "name": "Keen Claw",
+   "kind": "held",
+   "price": 3000,
+   "minSeals": 4,
+   "hook": {
+    "kind": "critMul",
+    "mul": 2
+   },
+   "description": "Held item. The holder lands critical hits twice as often."
+  },
+  {
    "id": "golden-trowel",
    "name": "Golden Trowel",
    "kind": "trophy",

@@ -10,6 +10,7 @@ import { effectiveness } from '../core/typeChart';
 import { useItemOn } from '../core/items';
 import { exportSave, importSave } from '../core/save';
 import { downloadText, pickTextFile } from '../platform/storage';
+import { buildQuests, qFlag } from '../world/quests';
 import { makeDig, strike, clue, bonesLeft, digState, DIG } from '../core/dig';
 import { fit, tablet, label, setLabel, runMenu, DialogBox, pump, typeBadge, hpBar, W, H, INK, AMBER, fmtTime, applyCamera, chip, popIn, DEEP, backButton, primary, ActiveMenus } from '../ui/ui';
 import { crTex } from '../world/sprites';
@@ -83,11 +84,12 @@ export class MenuScene extends Phaser.Scene {
       const t5 = this.keep(label(this, 11, 52, 'NEXT', { size: 6, weight: 900, color: 0x8a6a46 }));
       const t6 = this.keep(label(this, 11, 59, objective(G.s), { size: 7.5, min: 6, w: 128, lines: 3, h: 26 }));
       popIn(this, [card, t1, t2, t3, t4, sg, t5, t6], 3, 140);
-      const items = [{ label: 'Field Journal', value: 'journal' }, { label: 'Party', value: 'party', disabled: !G.s.party.length }, { label: 'Bag', value: 'bag' }, { label: 'Island Map', value: 'map' },
+      const items = [{ label: 'Field Journal', value: 'journal' }, { label: 'Party', value: 'party', disabled: !G.s.party.length }, { label: 'Bag', value: 'bag' }, { label: 'Island Map', value: 'map' }, { label: 'Quests', value: 'quests' },
         { label: 'Save Game', value: 'save' }, { label: 'Load Game', value: 'load' }, { label: 'Options', value: 'options' }, { label: 'Quit to Title', value: 'quit' }, { label: 'Resume', value: 'close' }];
-      const v = await runMenu(this, items, { x: 150, y: 4, w: 86, start: last, depth: 200, rowH: 12.5 }); last = Math.max(0, items.findIndex(i => i.value === v));
+      const v = await runMenu(this, items, { x: 150, y: 4, w: 86, start: last, depth: 200, rowH: 12 }); last = Math.max(0, items.findIndex(i => i.value === v));
       if (v == null || v === 'close') return;
       if (v === 'journal') await this.journal(); if (v === 'party') await this.party('field'); if (v === 'bag') await this.bag('field');
+      if (v === 'quests') await this.quests();
       if (v === 'map') await this.islandMap(); if (v === 'save') await this.saveMenu(); if (v === 'options') await this.options();
       if (v === 'load') { const r = await this.loadMenu(); if (r) return '__loaded'; }
       if (v === 'quit') { if (await this.ask('Quit to the title screen? Anything since your last save will be lost.', 'Save and quit', 'Cancel')) { if (G.s.party.length) await saveGame(); return '__title'; } }
@@ -131,8 +133,9 @@ export class MenuScene extends Phaser.Scene {
       if (mode === 'pick') return v; // 1.0: choosing who gets an item is one click
       const c = P[v];
       const opts = mode === 'battle' ? [{ label: 'Send out', value: 'send', disabled: c.hp <= 0 || v === this.data0.active }, { label: 'Summary', value: 'sum' }, { label: 'Cancel', value: 'x' }]
-        : [{ label: 'Summary', value: 'sum' }, { label: 'Move up', value: 'up', disabled: v === 0 }, { label: 'Make leader', value: 'lead', disabled: v === 0 }, { label: 'Cancel', value: 'x' }];
-      const a = await runMenu(this, opts, { x: 146, y: 88, w: 90, depth: 220 });
+        : [{ label: 'Summary', value: 'sum' }, { label: 'Move up', value: 'up', disabled: v === 0 }, { label: 'Make leader', value: 'lead', disabled: v === 0 }, ...(c.held && C.items[c.held] ? [{ label: `Take ${C.items[c.held].name}`, value: 'take' }] : []), { label: 'Cancel', value: 'x' }];
+      const a = await runMenu(this, opts, { x: c.held ? 116 : 146, y: c.held ? 76 : 88, w: c.held ? 120 : 90, depth: 220 });
+      if (a === 'take' && c.held) { giveItem(c.held, 1); const nm = C.items[c.held].name; delete c.held; Audio.sfxPlay('confirm'); await this.say(`The ${nm} went back in the Bag.`); }
       if (a === 'send') return v;
       if (a === 'sum') await this.summary(c);
       if (a === 'up') { [P[v - 1], P[v]] = [P[v], P[v - 1]]; cur = v - 1; }
@@ -263,6 +266,8 @@ export class MenuScene extends Phaser.Scene {
       const it = C.items[v];
       if (it.kind === 'capsule') { if (mode === 'battle') { if (!this.data0.wild) { await this.say("You can't use nets on a trainer's creature."); continue; } return { itemId: v }; } await this.say('Throw nets during a wild encounter: choose Bag in battle.'); continue; }
       if (it.kind === 'fossil' || it.kind === 'trophy') { await this.say(it.kind === 'fossil' ? 'Take it to Assistant Ravi at the Marrow Creek Field Station. He can wake what sleeps inside.' : it.description); continue; }
+      if (it.kind === 'repel') { if (mode === 'battle') { await this.say('Light it on the trail, not in a battle.'); continue; } if ((G.s.repel ?? 0) > 0) { await this.say(`Smoke is still burning: ${G.s.repel} steps left.`); continue; } G.s.bag[v]--; G.s.repel = it.steps ?? 200; Audio.sfxPlay('confirm'); await this.say(`The ${it.name} smoulders. No wild organisms for ${G.s.repel} steps.`); continue; }
+      if (it.kind === 'held') { if (mode === 'battle') { await this.say('Give held items from the Bag outside battle.'); continue; } const t = await this.party('pick'); if (t == null) continue; const c = G.s.party[t]; const was = c.held; if (was === v) { await this.say(`${nameOf(C, c)} already holds one.`); continue; } if (was) giveItem(was, 1); c.held = v; G.s.bag[v]--; Audio.sfxPlay('confirm'); await this.say(was ? `${nameOf(C, c)} swapped its ${C.items[was].name} for the ${it.name}.` : `${nameOf(C, c)} now holds the ${it.name}.`); continue; }
       if (it.kind === 'rod') { await this.say('Stand at the edge of any water, face it and press A (or click the water) to cast your best rod.'); continue; }
       const t = await this.party('pick');
       if (t == null) continue;
@@ -304,6 +309,19 @@ export class MenuScene extends Phaser.Scene {
       if (i == null) continue;
       if (a === 'w') G.s.party.push(...G.s.archive.splice(i, 1)); else G.s.archive.push(...G.s.party.splice(i, 1));
       Audio.sfxPlay('confirm');
+    }
+  }
+  // ---------------- quest log (1.6) ----------------
+  async quests() {
+    const all = buildQuests(C.zones, C.creatures); let cur = 0;
+    for (;;) {
+      const known = all.filter(q => G.s.flags[qFlag(q, 'on')] || G.s.flags[qFlag(q, 'done')]), done = all.filter(q => G.s.flags[qFlag(q, 'done')]).length;
+      this.backdrop('Quests', `Done ${done} of ${all.length}`);
+      if (!known.length) { await this.say('No quests yet. Talk to people along the trails. Every trail has two who need a hand.'); return; }
+      this.keep(tablet(this, 0, 117, W, 43)); const info = this.keep(label(this, 7, 121, '', { size: 8, w: 226, lines: 3, h: 34, depth: 110, plain: true }));
+      const show = (i: number) => { const q = known[i]; if (q) setLabel(info, G.s.flags[qFlag(q, 'done')] ? `Done. ${q.giver} on ${q.place} was grateful.` : q.kind === 'fetch' && G.s.flags[qFlag(q, 'got')] ? `You have the pack. Take it back to ${q.giver} on ${q.place}.` : q.hint); }; show(Math.min(cur, known.length - 1));
+      const v = await runMenu(this, known.map((q, i) => ({ label: q.title, right: G.s.flags[qFlag(q, 'done')] ? 'Done' : 'Open', value: i })), { x: 2, y: 21, w: 236, maxRows: 7, start: Math.min(cur, known.length - 1), depth: 200, onMove: i => { cur = i; show(i); } });
+      if (v == null) return; cur = v;
     }
   }
   // ---------------- fossil dig (1.5) ----------------

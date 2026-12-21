@@ -3,6 +3,7 @@
 import { ISLANDS } from '../../src/world/islands';
 import { TRIALS, wardenId, openedBy, trialOf, type Trial } from '../../src/world/story';
 import { CAST, WARDENS } from './people';
+import { buildQuests, qFlag } from '../../src/world/quests';
 
 type Cr = { id: string; genus: string; island: string; tier?: number; habitat?: string; types: string[]; baseStats: Record<string, number>; catchRate: number; starter?: boolean };
 type Step = Record<string, unknown>;
@@ -125,13 +126,18 @@ export function buildWorld({ creatures, enc, trainers, dialogue, errors, facts, 
     const loot: [string, number][] = [[['amber-capsule', 'resin-capsule', 'copal-capsule', 'deep-amber-capsule'][tier], tier < 2 ? 3 : 2], [['fern-poultice', 'cycad-salve', 'horsetail-tonic', 'ginkgo-draught'][tier], tier < 2 ? 3 : 2], ['spring-flask', 2], ['reviving-root', tier < 2 ? 1 : 2]]; // four caches a trail since 0.4.0 (the player asked for more to find)
     loot.forEach(([item, count], i) => { const f = `cache:${t.trail}:${i}`; S[`cache-${t.trail}-${i}`] = [{ ...say('The chest is empty.'), ifFlag: f }, { ...say('A buried treasure chest!'), ifNotFlag: f }, { give: item, count, ifNotFlag: f }, { setFlag: f }]; });
   }
-  // 1.5: two dig spots a trail. Each gives that trail's fossil, which the Field Station wakes into a prehistoric organism of the trail.
-  for (const t of TRIALS) {
-    const item = `fossil-${t.trail}`;
-    items?.items.push({ id: item, name: `${t.place} Fossil`, kind: 'fossil', trail: t.trail, price: 0, storyOnly: true, description: `A fossil dug from the rock of ${t.place}. Assistant Ravi at the Marrow Creek Field Station can wake what sleeps inside.` });
-    for (const i of [0, 1]) { const f = `dug:${t.trail}:${i}`; S[`dig-${t.trail}-${i}`] = [{ ...say('Only loose rubble is left here.'), ifFlag: f }, { ...say('A dig spot! Something old is buried in this rock.'), ifNotFlag: f }, { dig: f, fossil: item, ifNotFlag: f }]; }
+  // 1.6: two side quests a trail
+  for (const q of buildQuests(enc.zones, Object.fromEntries(creatures.map(c => [c.id, c as any])))) {
+    const on = qFlag(q, 'on'), got = qFlag(q, 'got'), done = qFlag(q, 'done'), G = q.giver, prize = [{ give: q.reward[0], count: q.reward[1] }, ...(q.money ? [{ money: q.money }] : [])];
+    if (q.kind === 'show') S[`quest-${q.id}`] = [{ ...say('Thanks again for showing me. I still think about it.', G), ifFlag: done },
+      { ...say(`I have looked for a ${q.speciesName} on this trail for weeks. Bring one in your party and show me. I will make it worth your while.`, G), ifNotFlag: done, ifNotHas: q.species }, { setFlag: on, ifNotFlag: done },
+      { ...say(`A real ${q.speciesName}! Look at it. Magnificent. Here, you have earned this.`, G), ifNotFlag: done, ifHas: q.species }, ...prize.map(p => ({ ...p, ifNotFlag: done, ifHas: q.species })), { setFlag: done, ifNotFlag: done, ifHas: q.species }];
+    else { S[`quest-${q.id}`] = [{ ...say('That pack has been everywhere with me. Thank you.', G), ifFlag: done },
+      { ...say('I dropped my field pack somewhere off the path on this trail. If you find it, bring it back and I will reward you.', G), ifNotFlag: got }, { setFlag: on, ifNotFlag: done },
+      { ...say('My pack! You found it. Take this, with my thanks.', G), ifFlag: got, ifNotFlag: done }, ...prize.map(p => ({ ...p, ifFlag: got, ifNotFlag: done })), { setFlag: done, ifFlag: got, ifNotFlag: done }];
+      S[`quest-${q.id}-pack`] = [{ ...say('You already picked up the pack that lay here.'), ifFlag: got }, { ...say('A lost field pack! Its owner must be somewhere on this trail.'), ifNotFlag: got }, { setFlag: got }]; }
   }
-  S['assistant-lab'] = [say('Bring me fossils from the dig spots and I will wake what sleeps inside. I also hand out the Field Journal prizes.', 'Assistant Ravi'), { lab: true }];
+  S['assistant-lab'] = [say('I hand out the Field Journal prizes, and I can help a creature remember an old move.', 'Assistant Ravi'), { lab: true }];
   for (const i of ISLANDS) S[`ferry-${i.id}`] = [say('Rift ferry. Where to, ranger?', 'Captain Ode'), { ferry: true }];
 
   // ----- Reza, the rival: his partner (the one that beats your starter) plus the pick of the trail -----
@@ -196,4 +202,4 @@ export function buildWorld({ creatures, enc, trainers, dialogue, errors, facts, 
   S['outfitter'][1] = { shop: SHOP };
 }
 /** Everything an Outfitter can ever sell; the game shows only what the player's Seals have unlocked (ItemDef.minSeals). */
-export const SHOP = ['amber-capsule', 'resin-capsule', 'copal-capsule', 'deep-amber-capsule', 'fern-poultice', 'cycad-salve', 'horsetail-tonic', 'ginkgo-draught', 'spring-flask', 'reviving-root', 'clay-wrap', 'bamboo-rod', 'oak-rod', 'steel-rod', 'golden-rod'];
+export const SHOP = ['amber-capsule', 'resin-capsule', 'copal-capsule', 'deep-amber-capsule', 'fern-poultice', 'cycad-salve', 'horsetail-tonic', 'ginkgo-draught', 'spring-flask', 'reviving-root', 'clay-wrap', 'smoke-bundle', 'flint-fang', 'amber-lens', 'shell-plate', 'moss-wrap', 'keen-claw', 'bamboo-rod', 'oak-rod', 'steel-rod', 'golden-rod'];

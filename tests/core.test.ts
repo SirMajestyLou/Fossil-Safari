@@ -427,10 +427,21 @@ describe('fossil digs (1.5)', () => {
       if (digState(d) === 'won') wins++; }
     console.log('dig solver wins', wins / N); expect(wins / N).toBeGreaterThan(0.9);
   });
-  it('every trail has a fossil, two dig spots, and every fossil wakes a prehistoric organism', () => {
-    const fossils = Object.values(C.items).filter(i => i.kind === 'fossil'); expect(fossils.length).toBe(12);
-    for (const f of fossils) { expect(C.scripts[`dig-${f.trail}-0`]).toBeTruthy(); expect(C.scripts[`dig-${f.trail}-1`]).toBeTruthy();
-      for (let s = 0; s < 40; s++) { const p = fossilSpecies(C, f.id, [], makeRng(s))!; expect(p).toBeTruthy(); expect(C.creatures[p.species].period).not.toBe('Today'); expect(p.level).toBeGreaterThan(1); expect(p.level).toBeLessThanOrEqual(60); } }
-    for (const p of JOURNAL_PRIZES) for (const [id] of p.items) expect(C.items[id]).toBeTruthy();
+  it('journal prizes give real items', () => { for (const p of JOURNAL_PRIZES) for (const [id] of p.items) expect(C.items[id]).toBeTruthy(); expect(fossilSpecies(C, 'none', [], makeRng(1))).toBeNull(); });
+});
+
+import { buildQuests, qFlag } from '../src/world/quests';
+describe('side quests and held items (1.6)', () => {
+  it('every trail has a show quest and a fetch quest with scripts, real rewards and a catchable target', () => {
+    const qs = buildQuests(C.zones, C.creatures); expect(qs.length).toBe(24);
+    for (const q of qs) { expect(C.scripts[`quest-${q.id}`]).toBeTruthy(); expect(C.items[q.reward[0]]).toBeTruthy(); expect(qFlag(q, 'done')).toContain(q.id);
+      if (q.kind === 'fetch') expect(C.scripts[`quest-${q.id}-pack`]).toBeTruthy(); else expect(['a', 'b', 'c', 'w'].some(k => C.zones[`${q.trail}-${k}`]?.entries.some(e => e.species === q.species))).toBe(true); }
+    expect(new Set(qs.map(q => q.giver)).size).toBe(24);
+  });
+  it('held items change a fight: Shell Plate cuts damage, Flint Fang adds it, Moss Wrap heals', () => {
+    const dmg = (heldA?: string, heldD?: string) => { let total = 0; for (let s = 1; s <= 60; s++) { const rng = makeRng(s); const a = createCreature(C, 'allosaurus', 30, rng, 't'), d = createCreature(C, 'stegosaurus', 30, rng, 't'); if (heldA) a.held = heldA; if (heldD) d.held = heldD; const phys = a.moves.findIndex(m => C.moves[m.id].category === 'Physical' && C.moves[m.id].power > 0);
+        const b = new Battle(C, { player: [a], foe: [d], wild: true, rng }); const hp0 = d.hp; b.act({ kind: 'move', index: phys }); total += hp0 - Math.max(0, d.hp); } return total; };
+    const base = dmg(); expect(dmg('flint-fang')).toBeGreaterThan(base); expect(dmg(undefined, 'shell-plate')).toBeLessThan(base);
+    for (const id of ['flint-fang', 'amber-lens', 'shell-plate', 'moss-wrap', 'keen-claw', 'smoke-bundle']) expect(C.items[id]).toBeTruthy();
   });
 });

@@ -43,6 +43,7 @@ export class Battle {
   private vol(s: Side) { return s === 'player' ? this.pv : this.fv; }
   private other(s: Side): Side { return s === 'player' ? 'foe' : 'player'; }
   private label(s: Side) { const n = nameOf(this.C, this.cr(s)); return s === 'player' ? n : this.o.wild ? 'The wild ' + n : 'The foe ' + n; }
+  private held(c: Creature) { return c.held ? this.C.items[c.held]?.hook : undefined; }
   private trait(c: Creature) { return this.C.traits[this.C.creatures[c.species].trait]?.hook; }
   private stat(s: Side, k: Exclude<StatKey, 'hp'>) {
     const c = this.cr(s), def = this.C.creatures[c.species]; let v = calcStat(this.C, def, c.level, k);
@@ -236,8 +237,10 @@ export class Battle {
     const ah = this.trait(c), dh = this.trait(tc);
     let critP = (m.effects ?? []).some(e => e.kind === 'highCrit') ? R.damage.highCritChance : R.damage.critChance;
     if (ah?.kind === 'critMul') critP *= ah.mul;
+    const ih = this.held(c), jh = this.held(tc); if (ih?.kind === 'critMul') critP *= ih.mul;
     const crit = dh?.kind !== 'critImmune' && rng() < critP;
     let other = 1;
+    if (ih?.kind === 'categoryPowerMul' && ih.category === m.category) other *= ih.mul; if (jh?.kind === 'allDamageTakenMul') other *= jh.mul;
     if (dh?.kind === 'damageTakenMul' && dh.category === m.category) other *= dh.mul;
     if (dh?.kind === 'typeDamageTakenMul' && dh.type === m.type) other *= dh.mul;
     if (ah?.kind === 'typePowerMul' && ah.type === m.type) other *= ah.mul;
@@ -286,7 +289,7 @@ export class Battle {
       if (c.status === 'drowsy') { c.status = 'asleep'; c.sleepTurns = randInt(this.o.rng, R.status.sleepMinTurns, R.status.sleepMaxTurns); ev.push({ t: 'status', side: s, status: 'asleep' }, { t: 'msg', text: `${this.label(s)} fell asleep!` }); }
       if (v.mired > 0) { v.mired--; if (v.mired === 0) ev.push({ t: 'msg', text: `${this.label(s)} pulled free of the mire.` }); }
       const h = this.trait(c);
-      const heal = (v.rooted ? R.status.rootedFraction : 0) + (h?.kind === 'endTurnHeal' ? h.fraction : 0);
+      const heal = (v.rooted ? R.status.rootedFraction : 0) + (h?.kind === 'endTurnHeal' ? h.fraction : 0) + (this.held(c)?.kind === 'endTurnHeal' ? this.held(c).fraction : 0);
       if (heal > 0 && c.hp > 0 && c.hp < mx) { c.hp = Math.min(mx, c.hp + Math.max(1, Math.floor(mx * heal))); ev.push({ t: 'hp', side: s, hp: c.hp, max: mx }, { t: 'msg', text: `${this.label(s)} restored a little Vitality.` }); }
     }
     if (!this.over && this.climate && --this.climateTurns <= 0) { ev.push({ t: 'msg', text: `The ${this.C.rules.climate[this.climate].name} passed.` }); this.climate = null; }

@@ -17,7 +17,12 @@ class InputHub {
     window.addEventListener('keyup', e => { if (KEYS[e.code]) this.up('k:' + e.code); });
     window.addEventListener('blur', () => this.held.clear());
   }
-  down(src: string, a: Act) { if (!this.held.has(src)) { this.held.set(src, a); this.queue.push(a); this.repeatAt.set(a, performance.now() + 320); } }
+  private lastSrc = new Map<Act, string>();
+  /** True when the latest press of this action came from the touch pad or a gamepad, not the keyboard or a mouse click. */
+  fromPad(a: Act) { const s = this.lastSrc.get(a); return !!s && !s.startsWith('k:'); }
+  /** True while this action is held on the touch pad or a gamepad. */
+  padHeld(a: Act) { for (const [k, v] of this.held) if (v === a && !k.startsWith('k:')) return true; return false; }
+  down(src: string, a: Act) { if (!this.held.has(src)) { this.lastSrc.set(a, src); this.held.set(src, a); this.queue.push(a); this.repeatAt.set(a, performance.now() + 320); } }
   up(src: string) { this.held.delete(src); }
   isHeld(a: Act) { for (const v of this.held.values()) if (v === a) return true; return false; }
   /** Called once per frame before scenes update. */
@@ -30,7 +35,7 @@ class InputHub {
   pressed(a: Act) { return this.just.has(a); }
   consume(a: Act) { const had = this.just.has(a); this.just.delete(a); return had; }
   /** Feed a press directly (used by tap-to-advance). */
-  tap(a: Act) { this.queue.push(a); }
+  tap(a: Act) { this.lastSrc.delete(a); this.queue.push(a); }
   private padPrev = new Set<string>();
   private pollPad() {
     const pads = navigator.getGamepads ? navigator.getGamepads() : []; const now = new Set<string>();
@@ -56,7 +61,7 @@ export function buildTouchPad(root: HTMLElement) {
     </div>
     <div class="pad abtn">
       <button data-a="back" class="b back" aria-label="Back">B</button><button data-a="confirm" class="b confirm" aria-label="Confirm">A</button>
-      <button data-a="menu" class="s menu" aria-label="Menu">MENU</button><button data-a="run" class="s run" aria-label="Sprint">SPRINT</button>
+      <button data-a="menu" class="s menu" aria-label="Menu">MENU</button>
     </div>`;
   root.querySelectorAll<HTMLButtonElement>('button').forEach(btn => {
     const a = btn.dataset.a as Act; const id = 't:' + a;
