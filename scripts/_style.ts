@@ -45,7 +45,7 @@ export function styleSprite(id: string, W = 128, H = 96): { data: Uint8ClampedAr
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { if (solid[y * W + x]) continue; const near = (x > 0 && solid[y * W + x - 1]) || (x < W - 1 && solid[y * W + x + 1]) || (y > 0 && solid[(y - 1) * W + x]) || (y < H - 1 && solid[(y + 1) * W + x]); if (near) { const o = (y * W + x) * 4; out[o] = ink[0]; out[o + 1] = ink[1]; out[o + 2] = ink[2]; out[o + 3] = 255; } }
   return { data: out, w: W, h: H };
 }
-if (process.argv[1]?.endsWith('_style.ts') && !process.env.FINISH) {
+if (process.argv[1]?.endsWith('_style.ts') && !process.env.FINISH && !process.env.LOOK) {
   const [out, list, sw, sh] = process.argv.slice(2), ids = list ? list.split(',') : Object.keys(STYLE_ART).filter(k => k !== 'scene'), W = Number(sw ?? 128), H = Number(sh ?? 96), Z = 4, COLS = Math.min(3, ids.length);
   const c = createCanvas(W * Z * COLS, H * Z * Math.ceil(ids.length / COLS)), x = c.getContext('2d'); x.fillStyle = '#8fc070'; x.fillRect(0, 0, c.width, c.height); x.imageSmoothingEnabled = false;
   ids.forEach((id, i) => { const s = styleSprite(id, W, H), t = createCanvas(W, H), tx = t.getContext('2d'); const im = tx.createImageData(W, H); im.data.set(s.data); tx.putImageData(im, 0, 0); x.drawImage(t as any, (i % COLS) * W * Z, Math.floor(i / COLS) * H * Z, W * Z, H * Z); });
@@ -100,5 +100,59 @@ if (process.argv[1]?.endsWith('_style.ts') && process.env.FINISH) {
   const [out, list] = process.argv.slice(2), ids = list.split(','), fins = process.env.FINISH.split(','), Z = 2, W = 256, H = 192;
   const c = createCanvas(W * Z * ids.length, H * Z * fins.length), x = c.getContext('2d'); x.fillStyle = '#8fc070'; x.fillRect(0, 0, c.width, c.height); x.imageSmoothingEnabled = false;
   fins.forEach((fn, j) => ids.forEach((id, i) => { const s = styleFinish(id, FINISHES[fn]), t = createCanvas(s.w, s.h), tx = t.getContext('2d'); const im = tx.createImageData(s.w, s.h); im.data.set(s.data); tx.putImageData(im, 0, 0); x.drawImage(t as any, i * W * Z, j * H * Z, W * Z, H * Z); }));
+  fs.writeFileSync(out, c.toBuffer('image/png'));
+}
+
+// ---------- three widely different directions from the same hand-posed drawing
+const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+function hsl(r: number, g: number, b: number) { r /= 255; g /= 255; b /= 255; const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2; let h = 0, s = 0; if (mx !== mn) { const d = mx - mn; s = l > 0.5 ? d / (2 - mx - mn) : d / (mx + mn); h = mx === r ? (g - b) / d + (g < b ? 6 : 0) : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; h /= 6; } return [h, s, l]; }
+function hslRgb(h: number, s: number, l: number) { const f = (p: number, q: number, t: number) => { t = (t + 1) % 1; return t < 1 / 6 ? p + (q - p) * 6 * t : t < 0.5 ? q : t < 2 / 3 ? p + (q - p) * (2 / 3 - t) * 6 : p; }; const q = l < 0.5 ? l * (1 + s) : l + s - l * s, p = 2 * l - q; return [f(p, q, h + 1 / 3) * 255, f(p, q, h) * 255, f(p, q, h - 1 / 3) * 255]; }
+export function styleLook(id: string, mode: 'painted' | 'retro' | 'poster', BW = 128, BH = 96): { data: Uint8ClampedArray; w: number; h: number } {
+  const art = STYLE_ART[id]; if (!art) throw new Error('no style art for ' + id);
+  const res = mode === 'painted' ? 3 : mode === 'retro' ? 0.625 : 2, W = Math.round(BW * res), H = Math.round(BH * res), SS = mode === 'retro' ? 8 : 3;
+  const big = createCanvas(W * SS, H * SS), bx = big.getContext('2d'); bx.scale(SS * res, SS * res); const pen = new Pen(bx); art.draw(pen);
+  const src = bx.getImageData(0, 0, W * SS, H * SS).data, hex = [...pen.cols], pal = hex.map(rgb), isSkin = hex.map(h => !art.skin || art.skin.includes(h));
+  const col = new Float32Array(W * H * 3), alpha = new Float32Array(W * H), skin = new Uint8Array(W * H);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const votes = new Map<number, number>(); let a = 0, r = 0, g = 0, b = 0;
+    for (let j = 0; j < SS; j++) for (let i = 0; i < SS; i++) { const k = ((y * SS + j) * W * SS + x * SS + i) * 4; if (src[k + 3] < 128) continue; a++; r += src[k]; g += src[k + 1]; b += src[k + 2]; let bi = 0, bd = 1e9; pal.forEach((c, ci) => { const d = (c[0] - src[k]) ** 2 + (c[1] - src[k + 1]) ** 2 + (c[2] - src[k + 2]) ** 2; if (d < bd) { bd = d; bi = ci; } }); votes.set(bi, (votes.get(bi) ?? 0) + 1); }
+    const i = y * W + x; alpha[i] = a / (SS * SS); if (!a) continue; const top = [...votes.entries()].sort((p, q) => q[1] - p[1])[0][0]; skin[i] = isSkin[top] ? 1 : 0;
+    if (mode === 'painted') { col[i * 3] = r / a; col[i * 3 + 1] = g / a; col[i * 3 + 2] = b / a; } else { if (alpha[i] < 0.45) { alpha[i] = 0; continue; } alpha[i] = 1; col[i * 3] = pal[top][0]; col[i * 3 + 1] = pal[top][1]; col[i * 3 + 2] = pal[top][2]; } }
+  const INF = 1e6, dist = new Float32Array(W * H); for (let i = 0; i < W * H; i++) dist[i] = alpha[i] < 0.5 ? 0 : INF;
+  const at = (x: number, y: number) => (x < 0 || y < 0 || x >= W || y >= H ? 0 : dist[y * W + x]);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = y * W + x; if (dist[i]) dist[i] = Math.min(dist[i], at(x - 1, y) + 1, at(x, y - 1) + 1, at(x - 1, y - 1) + 1.414, at(x + 1, y - 1) + 1.414); }
+  for (let y = H - 1; y >= 0; y--) for (let x = W - 1; x >= 0; x--) { const i = y * W + x; if (dist[i]) dist[i] = Math.min(dist[i], at(x + 1, y) + 1, at(x, y + 1) + 1, at(x + 1, y + 1) + 1.414, at(x - 1, y + 1) + 1.414); }
+  const R = 9 * res; let cur = new Float32Array(W * H); for (let i = 0; i < W * H; i++) { const t = Math.min(1, dist[i] / R); cur[i] = Math.sqrt(Math.max(0, 1 - (1 - t) * (1 - t))) * R; }
+  for (let pass = 0; pass < (mode === 'painted' ? 6 : 2); pass++) { const nx = new Float32Array(W * H); for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) { const i = y * W + x; nx[i] = (cur[i] * 4 + cur[i - 1] + cur[i + 1] + cur[i - W] + cur[i + W]) / 8; } cur = nx; }
+  if (mode === 'painted') for (let pass = 0; pass < 3; pass++) { const nc = col.slice(); for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) { const i = y * W + x; if (alpha[i] < 0.5) continue; for (let c = 0; c < 3; c++) { let s = 0, n = 0; for (const d of [0, -1, 1, -W, W]) if (alpha[i + d] >= 0.5) { s += col[(i + d) * 3 + c]; n++; } nc[i * 3 + c] = s / n; } } col.set(nc); } // brush the hand-painted areas into each other
+  const out = new Uint8ClampedArray(W * H * 4), Lx = -0.55, Ly = -0.83, mean = [0, 0, 0]; let nm = 0;
+  for (let i = 0; i < W * H; i++) if (skin[i]) { mean[0] += col[i * 3]; mean[1] += col[i * 3 + 1]; mean[2] += col[i * 3 + 2]; nm++; }
+  const [mh, ms] = hsl(mean[0] / Math.max(1, nm), mean[1] / Math.max(1, nm), mean[2] / Math.max(1, nm));
+  const ramp = [[24, 24, 44], hslRgb(mh, Math.min(1, ms * 1.5 + 0.25), 0.3), hslRgb(mh, Math.min(1, ms * 1.6 + 0.3), 0.5), hslRgb((mh + 0.03) % 1, Math.min(1, ms * 1.4 + 0.3), 0.7), [250, 238, 205]];
+  for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) { const i = y * W + x; if (alpha[i] <= 0) continue;
+    const gx = (cur[i + 1] - cur[i - 1]) / 2, gy = (cur[i + W] - cur[i - W]) / 2, lit = Math.max(-1, Math.min(1, -(gx * Lx + gy * Ly) * 1.5)); let r = col[i * 3], g = col[i * 3 + 1], b = col[i * 3 + 2];
+    if (mode === 'painted') {
+      let v = lit * 0.85 - (dist[i] < R ? 0.16 * (1 - dist[i] / R) : -0.05);
+      if (skin[i]) { const n1 = hash2(x >> 1, y >> 1), n2 = hash2(x, y); let t = (n2 - 0.5) * 0.16;
+        if (art.tex === 'scales') { const p = 5, row = Math.floor(y / p), xx = x + (row % 2) * 3, cx = xx % 6, cy = y % p; t += cy === 0 || cx === 0 ? -0.2 : cx <= 2 && cy <= 2 ? 0.1 : 0; } else if (art.tex === 'fur') { const lane = x + Math.floor(y / 4), r1 = hash2(lane, Math.floor((y + hash2(lane, 7) * 12) / 8)); t += r1 < 0.3 ? -0.22 : r1 > 0.72 ? 0.18 : 0; } else t += n1 > 0.9 ? 0.06 : 0;
+        v += t; }
+      const k = Math.min(1, Math.abs(v) * 0.7), tint = v < 0 ? [26, 20, 46] : [255, 240, 205], m = v < 0 ? k : k * 0.5; r += (tint[0] - r) * m; g += (tint[1] - g) * m; b += (tint[2] - b) * m;
+      if (lit > 0.72 && dist[i] > 2) { const sp = (lit - 0.72) * 1.6; r += (255 - r) * sp; g += (255 - g) * sp; b += (255 - b) * sp; } // a wet shine on the highest points
+      if (dist[i] < 2.2) { const e = 0.6 * (1 - dist[i] / 2.2); r *= 1 - e; g *= 1 - e; b *= 1 - e; }
+      const o = i * 4; out[o] = r; out[o + 1] = g; out[o + 2] = b; out[o + 3] = Math.min(255, alpha[i] * 255 * 1.2);
+    } else if (mode === 'retro') {
+      let v = lit * 1.1 + (BAYER[(y & 3) * 4 + (x & 3)] / 16 - 0.5) * 0.42; v = Math.round(v * 1.5) / 1.5; // few tones, joined by checkerboard dither
+      const k = Math.min(1, Math.abs(v) * 0.6), tint = v < 0 ? [20, 12, 40] : [255, 244, 200], m = v < 0 ? k : k * 0.6; r += (tint[0] - r) * m; g += (tint[1] - g) * m; b += (tint[2] - b) * m;
+      const lum = 0.3 * r + 0.59 * g + 0.11 * b; r = lum + (r - lum) * 1.3; g = lum + (g - lum) * 1.3; b = lum + (b - lum) * 1.3;
+      const q = (c: number) => Math.round(Math.max(0, Math.min(255, c)) / 36) * 36; const o = i * 4; out[o] = q(r); out[o + 1] = q(g); out[o + 2] = q(b); out[o + 3] = 255;
+    } else { // poster: everything becomes five flat inks; the shadow edge is a screen of dots
+      const lum = (0.3 * r + 0.59 * g + 0.11 * b) / 255, dot = (Math.sin(x * 0.9 + y * 0.9) * Math.sin(x * 0.9 - y * 0.9)) * 0.09; let v = lum * 0.75 + lit * 0.3 + 0.12 + dot;
+      const band = Math.max(0, Math.min(4, Math.floor(v * 5))); const c = ramp[band]; const o = i * 4; out[o] = c[0]; out[o + 1] = c[1]; out[o + 2] = c[2]; out[o + 3] = 255; } }
+  if (mode === 'retro') { const ink = [16, 10, 20]; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = y * W + x; if (alpha[i] > 0) continue; if ((x > 0 && alpha[i - 1] > 0) || (x < W - 1 && alpha[i + 1] > 0) || (y > 0 && alpha[i - W] > 0) || (y < H - 1 && alpha[i + W] > 0)) { const o = i * 4; out[o] = ink[0]; out[o + 1] = ink[1]; out[o + 2] = ink[2]; out[o + 3] = 255; } } }
+  return { data: out, w: W, h: H };
+}
+if (process.argv[1]?.endsWith('_style.ts') && process.env.LOOK) {
+  const [out, list] = process.argv.slice(2), ids = list.split(','), modes = process.env.LOOK.split(',') as ('painted' | 'retro' | 'poster')[], CW = 512, CH = 384;
+  const c = createCanvas(CW * ids.length, CH * modes.length), x = c.getContext('2d');
+  modes.forEach((m, j) => { x.fillStyle = m === 'poster' ? '#e9dcc0' : m === 'retro' ? '#5a9a54' : '#8fb878'; x.fillRect(0, j * CH, c.width, CH); ids.forEach((id, i) => { const s = styleLook(id, m), t = createCanvas(s.w, s.h), tx = t.getContext('2d'); const im = tx.createImageData(s.w, s.h); im.data.set(s.data); tx.putImageData(im, 0, 0); x.imageSmoothingEnabled = m === 'painted'; x.drawImage(t as any, i * CW, j * CH, CW, CH); }); });
   fs.writeFileSync(out, c.toBuffer('image/png'));
 }
