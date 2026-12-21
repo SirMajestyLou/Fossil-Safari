@@ -42,7 +42,7 @@ export class DoubleBattle extends Battle {
       if (e.t === 'anim' && e.kind === 'attack' && attacker) e.at = attacker === 'player' ? this.aimF : this.aimP; }
   }
   override firstMessages(): BattleEvent[] {
-    const ev: BattleEvent[] = [{ t: 'msg', text: `${this.o.trainerName} want to battle!` }];
+    const ev: BattleEvent[] = [{ t: 'msg', text: `${this.o.trainerName} wants a double battle!` }];
     const names = (side: Side) => [0, 1].map(s => this.at(side, s)).filter(Boolean).map(c => nameOf(this.C, c!)).join(' and ');
     ev.push({ t: 'msg', text: `${this.o.trainerName} sent out ${names('foe')}!` });
     for (const s of [0, 1]) if (this.fA[s] >= 0) ev.push({ t: 'send', side: 'foe', index: this.fA[s], slot: s });

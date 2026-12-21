@@ -59,6 +59,7 @@ export interface ItemDef { id: string; name: string; kind: 'capsule' | 'heal' | 
   /** Fraction of Vitality a fainted creature wakes with (kind 'revive'). */ revive?: number; /** Also refills Stamina (a full heal). */ restoreSp?: boolean; /** Outfitters stock it once the player holds this many Strata Seals. */ minSeals?: number }
 export interface EncounterZone { name: string; rate: number; bg?: string; entries: { species: string; minLevel: number; maxLevel: number; weight: number }[] }
 export interface TrainerDef { id: string; name: string; title: string; sprite: string; reward: number; bg?: string; /** A party entry with species '$rival' stands for the rival's partner (the starter that beats the player's). */ party: 'counterStarter' | { species: string; level: number }[]; level?: number; intro: string; defeat: string; victory: string;
+  /** fights two against two (2.1) */ double?: boolean;
   /** Trial Wardens: the Strata Seal (trial number) and gift they award when beaten. */ seal?: number; rewardItem?: string; rewardCount?: number }
 export interface Rules {
   damage: { levelMul: number; levelDiv: number; levelAdd: number; div: number; add: number; stab: number; randomMin: number; randomMax: number; critMul: number; critChance: number; highCritChance: number };

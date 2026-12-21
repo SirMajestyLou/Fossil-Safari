@@ -126,13 +126,13 @@ export class MenuScene extends Phaser.Scene {
         this.keep(label(this, 136, y + 2.8, 'HP', { size: 6.5, weight: 900, color: 0xc2392b }));
         this.keep(label(this, 232, y + 10, `${c.hp}/${mx}`, { size: 7.5, align: 'right', w: 48 }));
         if (c.status) this.keep(label(this, 136, y + 10.2, c.status, { size: 7, color: 0xa03a2a, w: 46 }));
-        else if (mode === 'battle' && i === this.data0.active) this.keep(label(this, 136, y + 10.2, 'in battle', { size: 7, w: 46 })).setAlpha(0.6);
+        else if (mode === 'battle' && [this.data0.active].flat().includes(i)) this.keep(label(this, 136, y + 10.2, 'in battle', { size: 7, w: 46 })).setAlpha(0.6);
       });
       const v = await runMenu(this, P.map((_c, i) => ({ label: '', value: i })), { x: 0, y: 21, w: 22, hitW: W, rowH: 22.5, start: cur, depth: 200, frame: false, cancel: canBack });
       if (v == null) return null; cur = v;
       if (mode === 'pick') return v; // 1.0: choosing who gets an item is one click
       const c = P[v];
-      const opts = mode === 'battle' ? [{ label: 'Send out', value: 'send', disabled: c.hp <= 0 || v === this.data0.active }, { label: 'Summary', value: 'sum' }, { label: 'Cancel', value: 'x' }]
+      const opts = mode === 'battle' ? [{ label: 'Send out', value: 'send', disabled: c.hp <= 0 || [this.data0.active].flat().includes(v) }, { label: 'Summary', value: 'sum' }, { label: 'Cancel', value: 'x' }]
         : [{ label: 'Summary', value: 'sum' }, { label: 'Move up', value: 'up', disabled: v === 0 }, { label: 'Make leader', value: 'lead', disabled: v === 0 }, ...(c.held && C.items[c.held] ? [{ label: `Take ${C.items[c.held].name}`, value: 'take' }] : []), { label: 'Cancel', value: 'x' }];
       const a = await runMenu(this, opts, { x: c.held ? 116 : 146, y: c.held ? 76 : 88, w: c.held ? 120 : 90, depth: 220 });
       if (a === 'take' && c.held) { giveItem(c.held, 1); const nm = C.items[c.held].name; delete c.held; Audio.sfxPlay('confirm'); await this.say(`The ${nm} went back in the Bag.`); }

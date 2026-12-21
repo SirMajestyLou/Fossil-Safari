@@ -91,7 +91,7 @@ export function buildWorld({ creatures, enc, trainers, dialogue, errors, facts, 
       picks.sort((a, b) => strength(a) - strength(b));
       const party = picks.map((c, k) => ({ species: c.id, level: Math.max(2, top - (picks.length - 1 - k)) }));
       const who = `${row.title} ${row.name}`;
-      trainers.trainers.push({ id: row.id, name: row.name, title: row.title, sprite: row.sprite, reward: top * 45 * (row.optional ? 2 : 1), bg, party, intro: `${row.id}-intro`, defeat: `${row.id}-lose`, victory: `${row.id}-win` });
+      trainers.trainers.push({ id: row.id, name: row.name, title: row.title, sprite: row.sprite, reward: top * 45 * (row.optional ? 2 : 1), bg, party, intro: `${row.id}-intro`, defeat: `${row.id}-lose`, victory: `${row.id}-win`, ...(row.optional && party.length >= 3 ? { double: true } : {}) }); // 2.1: the side-pocket trainer of each later trail fights two against two
       S[`${row.id}-intro`] = [say(row.intro, who)]; S[`${row.id}-lose`] = [say(row.lose, who)]; S[`${row.id}-win`] = [say(row.win, who)]; S[`${row.id}-after`] = [say(row.after, who)];
     });
     // ----- the Trial Warden: the strongest of the trail, the ace at the trial level -----

@@ -4,6 +4,7 @@ import { C } from '../core/content';
 import { sealCount } from '../world/story';
 import { G, addCreature, markCaught } from '../state';
 import { Battle, resolveLearn, type BattleEvent, type Side } from '../core/battle';
+import { DoubleBattle, type DoubleAction } from '../core/battle2';
 import { maxHp, nameOf, starName, sciName, stageIndex, xpForLevel, healFull } from '../core/creature';
 import { DialogBox, pump, runMenu, tablet, fit, label, setLabel, hpBar, typeBadge, W, INK, applyCamera, Menu, backButton, View, ActiveMenus } from '../ui/ui';
 import { Input } from '../input';
@@ -36,7 +37,9 @@ export class BattleScene extends Phaser.Scene {
     const early = sealCount(G.s) === 0; // before the first Seal everyone goes easier: the opening hours teach, they do not punish
     const ai = req.alpha ? 'keen' : req.wild ? 'random' : early ? (req.seal ? 'keen' : 'random') : boss ? 'smart' : 'keen';
     const foeHeals = !boss || early ? 0 : req.seal ? (req.seal >= 7 ? 2 : 1) : req.trainerId === 'rival-1' ? 0 : 1;
-    this.b = new Battle(C, { player: G.s.party, foe: req.foe, wild: req.wild, trainerName: req.trainerName, rng: G.rng, bag: G.s.bag, ai, foeHeals });
+    this.dbl = !!req.double && !req.wild;
+    const opts = { player: G.s.party, foe: req.foe, wild: req.wild, trainerName: req.trainerName, rng: G.rng, bag: G.s.bag, ai: ai as 'random' | 'keen' | 'smart', foeHeals };
+    if (this.dbl) { this.d = new DoubleBattle(C, opts); this.b = this.d; } else this.b = new Battle(C, opts);
     Audio.play(req.music ?? (req.wild ? 'battle' : 'trainer'));
     this.add.rectangle(0, 0, W, 160, 0x1c1710).setOrigin(0);
     ensureFx(this); const base = this.textures.exists(req.bg) ? req.bg : 'battle-ferns', looks = BG_VARIANTS.filter(v => this.textures.exists(base + v)), hashId = (t: string) => { let h = 7; for (const ch of t) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h; };
@@ -44,6 +47,7 @@ export class BattleScene extends Phaser.Scene {
     const timed = req.phase ? looks.filter(v => PHASE_LOOKS[req.phase!].includes(v)) : [], pool = timed.length ? timed : looks; // outdoors the light matches the time of day
     let look = req.trainerId ? looks[hashId(req.trainerId) % looks.length] : pool[Math.floor(Math.random() * pool.length)]; if (!req.trainerId && pool.length > 1 && base + look === BattleScene.lastBg) look = pool[(pool.indexOf(look) + 1) % pool.length]; BattleScene.lastBg = base + look;
     this.bg = this.add.image(W / 2, 80, base + look).setDisplaySize(W, 160); this.bg.setData('sx', this.bg.scaleX).setData('sy', this.bg.scaleY); // backdrops are painted at 4x
+    if (this.dbl) { this.createDouble(); return; }
     this.add.ellipse(176, 64, 74, 14, 0x000000, 0.22).setDepth(4); this.add.ellipse(62, 110, 86, 15, 0x000000, 0.22).setDepth(4);
     this.foeSpr = this.add.image(176, 66, ...crTexOf(this, this.b.f)).setOrigin(0.5, 1).setDepth(5).setFlipX(true).setScale(CR_BASE.front * (this.b.f.alpha ? 1.22 : 1));
     this.plSpr = this.add.image(62, 112, '__DEFAULT').setOrigin(0.5, 1).setDepth(6).setVisible(false);
@@ -73,8 +77,79 @@ export class BattleScene extends Phaser.Scene {
   /** Keep resting sprites on whole screen pixels so their edges stay as sharp as the art allows. */
   private snap() { const R = View.R; for (const s of [this.foeSpr, this.plSpr]) if (s && this.bobs.has(s)) { s.x = Math.round(s.x * R) / R; s.y = Math.round(s.y * R) / R; } }
   private tw(cfg: Phaser.Types.Tweens.TweenBuilderConfig) { return new Promise<void>(r => this.tweens.add({ ...cfg, onComplete: () => r() })); }
-  private panelRect(side: Side): [number, number, number, number] { return side === 'foe' ? [3, 3, 120, 35] : [117, 72, 120, 38]; }
+  private panelRect(side: Side): [number, number, number, number] { if (this.dbl) { const s = this.cur[side]; return side === 'foe' ? [3, 3 + s * 22, 112, 21] : [125, 65 + s * 22, 112, 21]; } return side === 'foe' ? [3, 3, 120, 35] : [117, 72, 120, 38]; }
+  // ---------------- double battles (2.1): two places a side; the screen is pointed at one place of each side at a time ----------------
+  dbl = false; d!: DoubleBattle; private cur: Record<Side, number> = { player: 0, foe: 0 };
+  private spr2: Record<Side, Phaser.GameObjects.Image[]> = { player: [], foe: [] }; private pan2: Record<Side, Phaser.GameObjects.Container[]> = { player: [], foe: [] };
+  private pg2: Record<Side, (Phaser.GameObjects.Graphics | undefined)[]> = { player: [], foe: [] }; private shown2: Record<Side, number[]> = { player: [0, 0], foe: [0, 0] }; private hpText2: (Phaser.GameObjects.Text | undefined)[] = [];
+  private static readonly SPOT: Record<Side, [number, number][]> = { foe: [[150, 58], [198, 63]], player: [[38, 108], [86, 113]] };
+  private scaleOf(side: Side) { return (side === 'foe' ? CR_BASE.front : CR_BASE.back) * (this.dbl ? 0.8 : 1); }
+  /** The organism the screen is showing for a side. */
+  private cre(side: Side) { return this.dbl ? (this.d.at(side, this.cur[side]) ?? (side === 'foe' ? this.b.f : this.b.p)) : side === 'foe' ? this.b.f : this.b.p; }
+  /** Point the screen's sprite, panel and HP bar for a side at one of its two places. */
+  private point(side: Side, slot: number) {
+    if (!this.dbl) return; const old = this.cur[side]; this.shown2[side][old] = this.shownHp[side]; this.pg2[side][old] = this.panelG[side]; if (side === 'player') this.hpText2[old] = this.hpText;
+    this.cur[side] = slot; this.shownHp[side] = this.shown2[side][slot]; if (this.pg2[side][slot]) this.panelG[side] = this.pg2[side][slot]!; if (side === 'player' && this.hpText2[slot]) this.hpText = this.hpText2[slot]!;
+    if (side === 'foe') { this.foeSpr = this.spr2.foe[slot]; this.foePanel = this.pan2.foe[slot]; } else { this.plSpr = this.spr2.player[slot]; this.plPanel = this.pan2.player[slot]; }
+  }
+  private createDouble() {
+    for (const side of ['foe', 'player'] as Side[]) for (const s of [0, 1]) { const [x, y] = BattleScene.SPOT[side][s];
+      this.add.ellipse(x, y - 2, side === 'foe' ? 52 : 60, 11, 0x000000, 0.22).setDepth(4);
+      this.spr2[side][s] = this.add.image(x, y, '__DEFAULT').setOrigin(0.5, 1).setDepth(side === 'foe' ? 5 + s * 0.1 : 6 + s * 0.1).setVisible(false).setFlipX(side === 'foe');
+      this.pan2[side][s] = this.add.container(0, 0).setDepth(100).setVisible(false); }
+    this.foeSpr = this.spr2.foe[0]; this.plSpr = this.spr2.player[0]; this.foePanel = this.pan2.foe[0]; this.plPanel = this.pan2.player[0];
+    this.dlg = new DialogBox(this, 300); pump(this, this.dlg); this.events.on(Phaser.Scenes.Events.POST_UPDATE, this.snap, this); this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => { this.events.off(Phaser.Scenes.Events.POST_UPDATE, this.snap, this); this.bobs.clear(); });
+    this.strataWipe().then(() => this.runDouble());
+  }
+  /** Compact panel for doubles: name, level, status and HP bar on two short lines. */
+  private drawPanel2(side: Side) {
+    const c = side === 'foe' ? this.foePanel : this.plPanel; c.removeAll(true); const cr = this.d.at(side, this.cur[side]); if (!cr || cr.hp <= 0) { c.setVisible(false); return; }
+    c.setVisible(true); const mx = maxHp(C, cr), [x, y, w, h] = this.panelRect(side); c.add(tablet(this, x, y, w, h));
+    const lv = label(this, x + w - 5, y + 2.6, `Lv ${cr.level}`, { size: 6.5, weight: 900, align: 'right' }); c.add(lv); c.add(label(this, x + 5, y + 2, starName(C, cr), { size: 7.5, min: 5.6, weight: 900, w: w - 12 - lv.width }));
+    if (cr.status) { const [tag, col] = STATUS_TAG[cr.status] ?? ['???', 0]; const g0 = this.add.graphics().fillStyle(INK).fillRoundedRect(x + 4, y + 10.6, 18, 6.6, 2).fillStyle(col).fillRoundedRect(x + 4.5, y + 11.1, 17, 5.6, 1.6); c.add(g0); c.add(label(this, x + 13, y + 10.3, tag, { light: true, size: 5.6, weight: 900, align: 'center' })); }
+    else c.add(label(this, x + 5, y + 10.6, 'HP', { size: 6, weight: 900, color: 0xc2392b }));
+    const g = this.add.graphics(); c.add(g); this.panelG[side] = g; this.pg2[side][this.cur[side]] = g; this.shownHp[side] = cr.hp; this.shown2[side][this.cur[side]] = cr.hp;
+    if (side === 'player') { this.hpText = label(this, x + w - 5, y + 10.4, '', { size: 6, align: 'right' }); this.hpText2[this.cur.player] = this.hpText; c.add(this.hpText); }
+    this.drawHp(side, cr.hp, mx);
+  }
+  private redrawAll() { for (const side of ['foe', 'player'] as Side[]) for (const s of [0, 1]) { this.point(side, s); this.drawPanel(side); const cr = this.d.at(side, s); if (!cr || cr.hp <= 0) this.spr2[side][s].setVisible(false); } }
+  private async fillEmpty() {
+    for (const slot of this.d.emptySlots()) { this.point('player', slot); await this.say('Choose who steps in.');
+      for (;;) { const i = await this.menuPage('party', { mode: 'battle', active: this.d.pA.filter((x, k) => x >= 0 && this.d.alive('player', k)), cancel: false }); if (i != null && this.d.bench().includes(i)) { this.plSpr.setVisible(false); await this.play(this.d.sendTo(slot, i)); break; } } }
+  }
+  private async runDouble() {
+    await this.play(this.d.firstMessages());
+    while (!this.d.over) {
+      await this.fillEmpty(); this.redrawAll();
+      const acts: (DoubleAction | null)[] = [null, null];
+      for (let slot = 0; slot < 2; slot++) { if (!this.d.alive('player', slot)) continue; this.point('player', slot); let a: DoubleAction | null = null; while (!a) a = await this.chooseDouble(slot, acts); acts[slot] = a; }
+      await this.play(this.d.actDouble(acts)); await this.handleLearns();
+      if (!this.d.over) this.redrawAll();
+    }
+    await this.finish();
+  }
+  /** Pick what the organism in one of your places does this turn. */
+  private async chooseDouble(slot: number, acts: (DoubleAction | null)[]): Promise<DoubleAction | null> {
+    const cr = this.d.at('player', slot)!, who = nameOf(C, cr), spr = this.spr2.player[slot];
+    this.dlg.show(); this.dlg.body.setText(''); const mark = this.add.triangle(spr.x, spr.y - spr.displayHeight - 3, -4, -5, 4, -5, 0, 1, 0xfff0a0).setStrokeStyle(0.6, INK).setDepth(30); this.tweens.add({ targets: mark, y: mark.y - 3, duration: 380, yoyo: true, repeat: -1 });
+    const prompt = label(this, 8, 116, `What will ${who} do?`, { size: 9, w: 108, lines: 3, h: 38, depth: 305 });
+    const v = await runMenu(this, [{ label: 'Fight', value: 'moves' }, { label: 'Bag', value: 'bag' }, { label: 'Party', value: 'party', disabled: !this.d.bench().length }, { label: 'Wait', value: 'wait' }], { x: 118, y: 111, w: 121, cols: 2, rowH: 19, cancel: false, depth: 320, size: 9.5, grid: false });
+    prompt.destroy(); mark.destroy();
+    if (v === 'wait') return { kind: 'wait' };
+    if (v === 'moves') { const m = await this.chooseMove(); if (!m) return null; const md = C.moves[cr.moves[m.index]?.id], effs = md?.effects ?? [];
+      const selfOnly = !!md && md.category === 'Display' && effs.every(e => (e.kind === 'statStage' && e.target === 'self') || e.kind === 'heal' || e.kind === 'rest' || e.kind === 'rooted');
+      const foes = [0, 1].filter(s => this.d.alive('foe', s)); if (selfOnly || foes.length < 2) return { kind: 'move', index: m.index, target: foes[0] ?? 0 };
+      this.dlg.show(); this.dlg.body.setText(''); const p2 = label(this, 8, 116, `Aim ${md.name} at which foe?`, { size: 9, w: 108, lines: 3, h: 38, depth: 305 });
+      const t = await runMenu(this, [...foes.map(s => { const f = this.d.at('foe', s)!, eff = md.category === 'Display' ? 1 : effectiveness(C.types, md.type, C.creatures[f.species].types), known = (this.req.knownFoes ?? []).includes(f.species) || G.s.journal.caught.includes(f.species); return { label: nameOf(C, f), right: !known || eff === 1 ? '' : eff === 0 ? 'None' : eff > 1 ? 'Strong' : 'Weak', value: s }; }), { label: 'Back', value: -1 }], { x: 118, y: 111, w: 121, rowH: 15, cancel: true, depth: 320, size: 8.5 });
+      p2.destroy(); if (t == null || t < 0) return null; return { kind: 'move', index: m.index, target: t }; }
+    if (v === 'party') { if (!this.d.canSwitchSlot(slot)) { await this.say(`${who} is mired and can't switch out!`); return null; }
+      const taken = acts.filter(a => a?.kind === 'switch').map(a => (a as { index: number }).index), i = await this.menuPage('party', { mode: 'battle', active: [...this.d.pA.filter(x => x >= 0), ...taken], cancel: true });
+      return i == null || !this.d.bench().includes(i) || taken.includes(i) ? null : { kind: 'switch', index: i }; }
+    if (v === 'bag') { const r = await this.menuPage('bag', { mode: 'battle', wild: false }); return r ? { kind: 'item', itemId: r.itemId, target: r.target ?? this.d.pA[slot] } : null; }
+    return null;
+  }
   private drawPanel(side: Side) {
+    if (this.dbl) return this.drawPanel2(side);
     const c = side === 'foe' ? this.foePanel : this.plPanel; c.removeAll(true);
     const cr = side === 'foe' ? this.b.f : this.b.p, def = C.creatures[cr.species], mx = maxHp(C, cr);
     const [x, y, w, h] = this.panelRect(side);
@@ -94,6 +169,7 @@ export class BattleScene extends Phaser.Scene {
   }
   private drawHp(side: Side, hp: number, mx: number) {
     const g = this.panelG[side]; g.clear(); const [x, y, w] = this.panelRect(side);
+    if (this.dbl) { hpBar(g, x + 24, y + 11.8, side === 'player' ? w - 62 : w - 30, hp / mx); if (side === 'player') setLabel(this.hpText, `${Math.ceil(hp)}/${mx}`); return; }
     hpBar(g, x + 56, y + 15.5, w - 63, hp / mx);
     if (side === 'player') { setLabel(this.hpText, `${Math.ceil(hp)} / ${mx}`); const cr = this.b.p, def = C.creatures[cr.species]; const a = xpForLevel(def.growthRate, cr.level), b2 = xpForLevel(def.growthRate, cr.level + 1); const f = Math.min(1, (cr.xp - a) / Math.max(1, b2 - a)); g.fillStyle(INK).fillRoundedRect(x + 7, y + 32, w - 14, 2.5, 1.2).fillStyle(0x4aa8e8).fillRoundedRect(x + 7.5, y + 32.5, Math.max(0, (w - 15) * f), 1.5, 0.7); }
   }
@@ -124,6 +200,14 @@ export class BattleScene extends Phaser.Scene {
   }
   private async play(events: BattleEvent[]) {
     for (const e of events) {
+      if (this.dbl) { const x = e as { side?: Side; slot?: number; at?: number };
+        if (x.side && x.slot !== undefined) this.point(x.side, x.slot); else if (e.t === 'xp' && e.slot !== undefined) this.point('player', e.slot);
+        if (x.side && x.at !== undefined) this.point(x.side === 'foe' ? 'player' : 'foe', x.at);
+        if (e.t === 'send') { const spr = e.side === 'foe' ? this.foeSpr : this.plSpr, [px, py] = BattleScene.SPOT[e.side][this.cur[e.side]]; spr.setTexture(...crTexOf(this, this.cre(e.side))).setFlipX(e.side === 'foe'); this.drawPanel(e.side); await this.release(spr, px, py, e.side === 'foe' ? 250 : -10, this.scaleOf(e.side)); continue; }
+        if (e.t === 'needSwitch') continue; // filled before the next turn
+        if (e.t === 'growth') { const cr = this.cre('player'), k = this.scaleOf('player'); this.still(this.plSpr); this.plSpr.setTexture(...crTexOf(this, cr)).setScale(k * 0.6); this.drawPanel('player'); this.tweens.add({ targets: this.plSpr, scaleX: k, scaleY: k, duration: 420, ease: 'Back.easeOut', onComplete: () => this.breathe(this.plSpr) }); continue; }
+        if (e.t === 'xp') { const cr = this.cre('player'); this.drawHp('player', cr.hp, maxHp(C, cr)); continue; }
+        if (e.t === 'anim' && !(e.side === 'foe' ? this.foeSpr : this.plSpr).visible) continue; }
       switch (e.t) {
         case 'msg': if (e.text) await this.say(e.text); break;
         case 'send': if (e.side === 'player') await this.sendPlayer(); else { this.foeSpr.setTexture(...crTexOf(this, this.b.f)); this.drawPanel('foe'); await this.release(this.foeSpr, 176, 66, 250, CR_BASE.front); } break;
@@ -279,16 +363,16 @@ export class BattleScene extends Phaser.Scene {
     return null;
   }
   private async chooseMove() {
-    const cr = this.b.p;
+    const cr = this.cre('player');
     if (cr.moves.every(m => m.sp <= 0)) { await this.say(`${nameOf(C, cr)} is out of Stamina for every move!`); return { kind: 'move', index: 0 }; } const objs: Phaser.GameObjects.GameObject[] = [tablet(this, 164, 111, 75, 48, 0xf6ecd4, 320)];
     objs.push(...backButton(this, 210, 113.5, 322));
     const spT = label(this, 170, 114.5, '', { size: 7.5, w: 38, depth: 321 }), catT = label(this, 170, 122, '', { size: 7, min: 6, w: 66, depth: 321 }), fxT = label(this, 170, 129.5, '', { size: 6.5, min: 5.6, w: 66, lines: 2, h: 18, depth: 321 }), hintT = label(this, 236, 149, '', { size: 7.5, weight: 900, w: 26, align: 'right', depth: 322 }); objs.push(spT, catT, fxT, hintT);
     const typeObjs: Phaser.GameObjects.GameObject[] = [];
     // Each move shows its power, accuracy and effect, and (against a species you have met before) how well its type does.
-    const known = (this.req.knownFoes ?? []).includes(this.b.f.species) || G.s.journal.caught.includes(this.b.f.species);
+    const known = !this.dbl && ((this.req.knownFoes ?? []).includes(this.b.f.species) || G.s.journal.caught.includes(this.b.f.species)); // in doubles the hint is shown when you pick the target
     const show = (i: number) => { const m = cr.moves[i]; if (!m) return; const d = C.moves[m.id]; setLabel(spT, `SP ${m.sp}/${d.stamina}`);
       setLabel(catT, d.category === 'Display' ? `Status  Acc ${d.accuracy}` : `Pow ${d.power}  Acc ${d.accuracy}`); setLabel(fxT, moveBlurb(d) || (d.category === 'Natural' ? 'Special attack' : 'Physical attack'));
-      const eff = d.category === 'Display' ? 1 : effectiveness(C.types, d.type, C.creatures[this.b.f.species].types);
+      const eff = d.category === 'Display' ? 1 : effectiveness(C.types, d.type, C.creatures[this.cre('foe').species].types);
       setLabel(hintT, !known || eff === 1 ? '' : eff === 0 ? 'None' : eff > 1 ? 'Strong' : 'Weak'); hintT.setTint(eff > 1 ? 0x2e7d32 : 0xa33a2a);
       typeObjs.forEach(o => o.destroy()); typeObjs.length = 0; typeObjs.push(...typeBadge(this, 170, 148, d.type, 322, 40)); };
     show(0);
