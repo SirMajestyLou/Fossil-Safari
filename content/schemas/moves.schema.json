@@ -84,7 +84,8 @@
           "rooted",
           "multiHit",
           "highCrit",
-          "neverMiss"
+          "neverMiss",
+          "spread"
          ]
         },
         "target": {

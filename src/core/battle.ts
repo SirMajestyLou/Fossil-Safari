@@ -184,8 +184,12 @@ export class Battle {
     ev.push({ t: 'send', side: 'foe', index: this.fi }, { t: 'msg', text: `${this.o.trainerName} sent out ${nameOf(this.C, this.f)}!` }); this.entry('foe', ev); return true;
   }
   protected foeTurn(ev: BattleEvent[]) { if (this.over || this.f.hp <= 0) return; const plan = this.foePlan(); if (this.foeSpecial(plan, ev)) return; const i = plan.kind === 'move' ? plan.i : -1; if (i >= 0) this.f.moves[i].sp--; this.useMove('foe', i >= 0 ? this.C.moves[this.f.moves[i].id] : null, ev); this.checkFaints(ev); }
+  /** Double battles: `follow` marks the second target of a move that hits both foes (the user has already acted and been announced); `acted` tells whether the move got as far as being used; `powerMul` scales the damage of the hit. */
+  protected follow = false; protected acted = false; protected powerMul = 1;
   protected useMove(s: Side, m: MoveDef | null, ev: BattleEvent[]) {
     const c = this.cr(s), v = this.vol(s), t = this.other(s), tc = this.cr(t), tv = this.vol(t), R = this.C.rules, rng = this.o.rng;
+    if (this.follow && m) return this.strike(s, m, ev);
+    this.acted = false;
     // can it act?
     if (v.stunned) { v.stunned = false; ev.push({ t: 'msg', text: `${this.label(s)} is stunned and can't move!` }); return; }
     if (c.status === 'asleep') {
@@ -199,12 +203,17 @@ export class Battle {
       return;
     }
     ev.push({ t: 'msg', text: `${this.label(s)} used ${m.name}!` }, { t: 'anim', side: s, kind: 'attack', type: m.type, cat: m.category, move: m.id });
+    this.acted = true; this.strike(s, m, ev);
+  }
+  /** The move lands (or misses) on the current target and its extra effects happen. */
+  private strike(s: Side, m: MoveDef, ev: BattleEvent[]) {
+    const c = this.cr(s), v = this.vol(s), t = this.other(s), tc = this.cr(t), tv = this.vol(t), R = this.C.rules, rng = this.o.rng;
     const effs = m.effects ?? [];
     const selfOnly = m.category === 'Display' && effs.every(e => (e.kind === 'statStage' && e.target === 'self') || e.kind === 'heal' || e.kind === 'rest' || e.kind === 'rooted');
     if (!selfOnly && !effs.some(e => e.kind === 'neverMiss')) {
       const st = Math.max(-6, Math.min(6, v.stages.acc - tv.stages.eva));
       const ah = this.trait(c), accMul = ah?.kind === 'accuracyMul' ? ah.mul : 1;
-      if (rng() * 100 >= m.accuracy * accMul * R.accuracyStageMultipliers[st + 6]) { ev.push({ t: 'msg', text: `${this.label(s)}'s attack missed!` }); return; }
+      if (rng() * 100 >= m.accuracy * accMul * R.accuracyStageMultipliers[st + 6]) { ev.push({ t: 'msg', text: this.follow ? `It missed ${this.label(t)}!` : `${this.label(s)}'s attack missed!` }); return; }
     }
     if (m.category !== 'Display') {
       const multi = effs.find(e => e.kind === 'multiHit') as { min: number; max: number } | undefined;
@@ -219,6 +228,7 @@ export class Battle {
     }
     const sh = this.trait(c), chanceMul = sh?.kind === 'secondaryChanceMul' ? sh.mul : 1;
     for (const e of effs) {
+      if (this.follow && ((e.kind === 'statStage' && e.target === 'self') || e.kind === 'heal' || e.kind === 'rest' || e.kind === 'rooted')) continue; // its own gains happen once, not once per target
       if ('chance' in e && e.chance != null && rng() >= Math.min(1, e.chance * chanceMul)) continue;
       if (e.kind === 'statStage') { const who = e.target === 'self' ? s : t; if (who === t && tc.hp <= 0) continue; for (const [k, d] of Object.entries(e.stats)) this.changeStage(who, k as StageKey, d!, ev); }
       else if (e.kind === 'status') { if (tc.hp > 0) this.inflict(t, e.status, ev, m.category === 'Display'); }
@@ -252,7 +262,7 @@ export class Battle {
     if (ah?.kind === 'finisherMul' && tc.hp / maxHp(this.C, tc) <= ah.threshold) other *= ah.mul;
     if (dh?.kind === 'superEffectiveTakenMul' && typeMul > 1) other *= dh.mul;
     if (this.climate) { const cl = R.climate[this.climate]; if (cl.boost.includes(m.type)) other *= R.climateBoost; if (cl.weaken.includes(m.type)) other *= R.climateWeaken; }
-    const dmg = computeDamage(R.damage, { level: c.level, power: m.power, atk, def: dfn, stab: cdef.types.includes(m.type), typeMul, random: rollRandom(R.damage, rng()), crit, otherMul: other });
+    const dmg = computeDamage(R.damage, { level: c.level, power: m.power, atk, def: dfn, stab: cdef.types.includes(m.type), typeMul, random: rollRandom(R.damage, rng()), crit, otherMul: other * this.powerMul });
     const tmax = maxHp(this.C, tc), wasFull = tc.hp >= tmax;
     let dealt = Math.min(tc.hp, dmg); tc.hp = Math.max(0, tc.hp - dmg);
     let endured = false;

@@ -19,6 +19,7 @@ export function moveBlurb(m: MoveDef): string {
     else if (e.kind === 'highCrit') out.push('Often a critical hit');
     else if (e.kind === 'neverMiss') out.push('Never misses');
   }
+  if ((m.effects ?? []).some(e => e.kind === 'spread')) out.unshift('Hits both foes');
   if ((m.priority ?? 0) > 0) out.push('Strikes first');
   return out.join('. ');
 }

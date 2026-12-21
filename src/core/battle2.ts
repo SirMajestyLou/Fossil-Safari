@@ -8,6 +8,9 @@ import { maxHp, nameOf } from './creature';
 import { useItemOn } from './items';
 
 export type DoubleAction = { kind: 'move'; index: number; target: number } | { kind: 'switch'; index: number } | { kind: 'item'; itemId: string; target: number } | { kind: 'wait' };
+/** Each hit of a move that strikes both foes does this share of its normal damage. */
+export const SPREAD_POWER = 0.75;
+export const isSpread = (m: MoveDef | null | undefined) => !!m && m.category !== 'Display' && (m.effects ?? []).some(e => e.kind === 'spread');
 interface Actor { side: Side; slot: number; move: MoveDef | null; target: number; pri: number; spd: number; tie: number; spIndex: number }
 
 export class DoubleBattle extends Battle {
@@ -68,7 +71,9 @@ export class DoubleBattle extends Battle {
     this.aim(target, slot);
     const opts = f.moves.map((m, i) => ({ m: this.C.moves[m.id], i, sp: m.sp })).filter(x => x.sp > 0); if (!opts.length) return { index: -1, target };
     if (ai === 'random') return { index: this.chooseFoeMove(), target };
-    const best = opts.map(x => ({ ...x, w: this.worth(f, this.p, x.m) })).sort((a, b) => b.w - a.w)[0];
+    // a move that hits both organisms is worth what it does to the two of them together
+    const value = (m: MoveDef) => isSpread(m) && targets.length > 1 ? SPREAD_POWER * targets.reduce((n, s) => n + this.worth(f, this.at('player', s)!, m), 0) : this.worth(f, this.p, m);
+    const best = opts.map(x => ({ ...x, w: value(x.m) })).sort((a, b) => b.w - a.w)[0];
     return { index: best.w > 0 && this.o.rng() < 0.85 ? best.i : this.chooseFoeMove(), target };
   }
   /** One full turn. `acts[slot]` is the choice for the organism in that player place (ignored for an empty or fainted place). */
@@ -99,9 +104,13 @@ export class DoubleBattle extends Battle {
       if (this.over || !this.alive(a.side, a.slot)) return;
       const c = this.at(a.side, a.slot)!, tgt = this.opponent(a.side, a.target); if (tgt < 0) return;
       if (a.spIndex >= 0 && c.moves[a.spIndex] && a.move) c.moves[a.spIndex].sp = Math.max(0, c.moves[a.spIndex].sp - 1);
-      if (a.side === 'player') this.aim(a.slot, tgt); else this.aim(tgt, a.slot);
-      this.firstSide = n === 0 ? a.side : null;
+      const opp: Side = a.side === 'player' ? 'foe' : 'player', both = isSpread(a.move) && this.alive(opp, 0) && this.alive(opp, 1);
+      const point = (to: number) => { if (a.side === 'player') this.aim(a.slot, to); else this.aim(to, a.slot); };
+      point(tgt); this.firstSide = n === 0 ? a.side : null; this.powerMul = both ? SPREAD_POWER : 1;
       this.tagged(ev, () => this.useMove(a.side, a.move, ev), a.side);
+      if (both && this.acted && c.hp > 0 && this.alive(opp, 1 - tgt)) { // the same move carries on into the other foe
+        point(1 - tgt); this.follow = true; try { this.tagged(ev, () => this.useMove(a.side, a.move, ev), a.side); } finally { this.follow = false; } }
+      this.powerMul = 1; this.acted = false;
       this.firstSide = null; this.faints(ev);
     });
     if (!this.over) { // end of turn: each organism on the field in turn

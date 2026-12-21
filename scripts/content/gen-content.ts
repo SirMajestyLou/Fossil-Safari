@@ -268,6 +268,10 @@ const PLAIN: Record<string, string> = { 'lacrimal-display': 'Fierce Glare', 'juv
   'sun-warmed-rush': 'Sun Rush', 'canopy-crane': 'Treetop Reach', 'whip-crack-tail': 'Whip Tail', 'many-leg-roll': 'Leg Roll', 'upside-down-roots': 'Root Burst', 'thumb-spike-jab': 'Spike Jab', 'den-guard-swipe': 'Guard Swipe', 'high-voltage-shock': 'Shock' };
 for (const m of finalMoves as any[]) if (PLAIN[m.id]) m.name = PLAIN[m.id];
 for (const id of Object.keys(PLAIN)) if (!(finalMoves as any[]).some(m => m.id === id)) throw new Error('PLAIN: no move ' + id);
+// 2.2: wide moves strike both opponents in a double battle (each hit at three quarters power); in a one-on-one fight they are ordinary moves
+const SPREAD = ['tail-sweep', 'tail-swipe', 'pollen-cloud', 'gust-flap', 'wing-buffet', 'spore-storm', 'spore-puff', 'poison-spray', 'scorching-sand', 'thermal-surge', 'ground-pound', 'herd-stampede', 'heavy-step', 'mud-splash', 'mud-slam',
+  'tusk-sweep', 'blizzard-charge', 'cold-snap', 'ancient-pulse', 'cambrian-burst', 'jet-burst', 'tidal-lunge', 'flipper-surge', 'timber-fall', 'swarm-rush', 'double-kick', 'stomp-kick', 'sickle-slash', 'serrated-slash', 'paw-swipe', 'crest-call'];
+for (const id of SPREAD) { const m = (finalMoves as any[]).find(x => x.id === id); if (!m || m.category === 'Display') throw new Error('SPREAD: no attacking move ' + id); m.effects = [...(m.effects ?? []), { kind: 'spread' }]; }
 // 1.3: every starter has a third choice by level 6 (Stegosaurus learned its healing snack at 7)
 { const st = (creatures as any[]).find(c => c.id === 'stegosaurus'), l = st?.learnset.find((x: any) => x.move === 'low-browse'); if (l) l.level = 5; st?.learnset.sort((a: any, b: any) => a.level - b.level); }
 out('creatures.json', { creatures }); out('moves.json', { _comment: baseMoves._comment, moves: finalMoves }); out('traits.json', { traits: finalTraits });

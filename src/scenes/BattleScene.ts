@@ -4,7 +4,7 @@ import { C } from '../core/content';
 import { sealCount } from '../world/story';
 import { G, addCreature, markCaught } from '../state';
 import { Battle, resolveLearn, type BattleEvent, type Side } from '../core/battle';
-import { DoubleBattle, type DoubleAction } from '../core/battle2';
+import { DoubleBattle, isSpread, type DoubleAction } from '../core/battle2';
 import { maxHp, nameOf, starName, sciName, stageIndex, xpForLevel, healFull } from '../core/creature';
 import { DialogBox, pump, runMenu, tablet, fit, label, setLabel, hpBar, typeBadge, W, INK, applyCamera, Menu, backButton, View, ActiveMenus } from '../ui/ui';
 import { Input } from '../input';
@@ -138,7 +138,7 @@ export class BattleScene extends Phaser.Scene {
     if (v === 'wait') return { kind: 'wait' };
     if (v === 'moves') { const m = await this.chooseMove(); if (!m) return null; const md = C.moves[cr.moves[m.index]?.id], effs = md?.effects ?? [];
       const selfOnly = !!md && md.category === 'Display' && effs.every(e => (e.kind === 'statStage' && e.target === 'self') || e.kind === 'heal' || e.kind === 'rest' || e.kind === 'rooted');
-      const foes = [0, 1].filter(s => this.d.alive('foe', s)); if (selfOnly || foes.length < 2) return { kind: 'move', index: m.index, target: foes[0] ?? 0 };
+      const foes = [0, 1].filter(s => this.d.alive('foe', s)); if (selfOnly || foes.length < 2 || isSpread(md)) return { kind: 'move', index: m.index, target: foes[0] ?? 0 };
       this.dlg.show(); this.dlg.body.setText(''); const p2 = label(this, 8, 116, `Aim ${md.name} at which foe?`, { size: 9, w: 108, lines: 3, h: 38, depth: 305 });
       const t = await runMenu(this, [...foes.map(s => { const f = this.d.at('foe', s)!, eff = md.category === 'Display' ? 1 : effectiveness(C.types, md.type, C.creatures[f.species].types), known = (this.req.knownFoes ?? []).includes(f.species) || G.s.journal.caught.includes(f.species); return { label: nameOf(C, f), right: !known || eff === 1 ? '' : eff === 0 ? 'None' : eff > 1 ? 'Strong' : 'Weak', value: s }; }), { label: 'Back', value: -1 }], { x: 118, y: 111, w: 121, rowH: 15, cancel: true, depth: 320, size: 8.5 });
       p2.destroy(); if (t == null || t < 0) return null; return { kind: 'move', index: m.index, target: t }; }

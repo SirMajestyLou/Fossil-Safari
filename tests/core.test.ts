@@ -505,7 +505,7 @@ describe('2.0: Warden rematches, the chameleon hunt and the type rebalance', () 
   });
 });
 
-import { DoubleBattle, type DoubleAction } from '../src/core/battle2';
+import { DoubleBattle, SPREAD_POWER, isSpread, type DoubleAction } from '../src/core/battle2';
 describe('2.1: double battles', () => {
   const N = Number(process.env.FUZZ2_N ?? 1500);
   it(`${N} random two-against-two battles all end cleanly`, () => {
@@ -552,5 +552,54 @@ describe('2.1: double battles', () => {
     expect(attacks.filter(a => a.side === 'player').length).toBe(2); expect(attacks.filter(a => a.side === 'player').every(a => a.at === 1)).toBe(true);
     expect(attacks.filter(a => a.side === 'foe').length).toBeGreaterThanOrEqual(1); expect(foe[1].hp).toBeLessThan(hp1);
     const order = attacks.filter(a => a.side === 'player').map(a => a.slot); expect(order[0]).toBe(0); // the cheetah is faster than the tyrannosaur
+  });
+});
+
+describe('2.2: moves that hit both foes', () => {
+  const wide = Object.values(C.moves).filter(m => isSpread(m));
+  it('there are plenty of them, they are all attacks, and most organisms learn one', () => {
+    expect(wide.length).toBeGreaterThanOrEqual(25); expect(wide.every(m => m.category !== 'Display' && m.power > 0)).toBe(true);
+    const ids = new Set(wide.map(m => m.id)), learners = C.creatureList.filter(c => c.learnset.some(l => ids.has(l.move)));
+    expect(learners.length).toBeGreaterThan(C.creatureList.length * 0.8);
+    expect(new Set(wide.map(m => m.type)).size).toBeGreaterThanOrEqual(12);
+  });
+  const run = (moveId: string, seed: number, foes = 2) => {
+    const rng = makeRng(seed), mk = (id: string, l: number) => createCreature(C, id, l, rng);
+    const player = [mk('mammuthus', 30), mk('giant-tortoise', 30)], foe = Array.from({ length: foes }, () => mk('brachiosaurus', 60));
+    player[0].moves = [{ id: moveId, sp: 10 }];
+    const b = new DoubleBattle(C, { player, foe, wild: false, trainerName: 'T', rng, ai: 'random' }); b.firstMessages();
+    const before = foe.map(c => c.hp), ev = b.actDouble([{ kind: 'move', index: 0, target: 1 }, { kind: 'wait' }]);
+    return { ev, lost: foe.map((c, i) => before[i] - c.hp), sp: player[0].moves[0].sp, foe };
+  };
+  it('one use strikes both foes, costs one Stamina and is announced once', () => {
+    let both = 0, acted = 0;
+    for (let seed = 1; seed <= 60; seed++) {
+      const r = run('ground-pound', seed), mine = r.ev.filter(e => e.t === 'anim' && e.kind === 'attack' && e.side === 'player');
+      if (!mine.length) continue; acted++; // stunned, asleep or knocked out before it could move
+      expect(mine.length).toBe(1); expect(r.sp).toBe(9);
+      expect(r.ev.filter(e => e.t === 'msg' && /used Ground Pound/.test(e.text) && !/foe/i.test(e.text)).length).toBe(1);
+      const hits = r.ev.filter(e => e.t === 'anim' && e.kind === 'hit' && e.side === 'foe') as { slot?: number }[];
+      if (r.lost[0] > 0 && r.lost[1] > 0) { both++; expect(hits.map(h => h.slot).sort()).toEqual([0, 1]); expect(hits[0].slot).toBe(1); } // the aimed-at foe is struck first
+    }
+    expect(both).toBeGreaterThan(acted * 0.6);
+  });
+  it('each hit does about three quarters of the damage the move does to a lone foe', () => {
+    let two = 0, n2 = 0, one = 0, n1 = 0;
+    for (let seed = 1; seed <= 400; seed++) {
+      const a = run('ground-pound', seed); for (const d of a.lost) if (d > 0) { two += d; n2++; }
+      const b = run('ground-pound', seed, 1); if (b.lost[0] > 0) { one += b.lost[0]; n1++; }
+    }
+    const ratio = (two / n2) / (one / n1); expect(ratio).toBeGreaterThan(SPREAD_POWER - 0.06); expect(ratio).toBeLessThan(SPREAD_POWER + 0.06);
+  });
+  it('an ordinary move still strikes only the foe it was aimed at, and a wide move is ordinary in a one-on-one battle', () => {
+    for (let seed = 1; seed <= 40; seed++) { const r = run('body-slam', seed); expect(r.lost[0]).toBe(0); }
+    let one = 0, n1 = 0, solo = 0, ns = 0;
+    for (let seed = 1; seed <= 400; seed++) {
+      const b = run('ground-pound', seed, 1); if (b.lost[0] > 0) { one += b.lost[0]; n1++; }
+      const rng = makeRng(seed), p = createCreature(C, 'mammuthus', 30, rng), f = createCreature(C, 'brachiosaurus', 60, rng); createCreature(C, 'giant-tortoise', 30, rng);
+      p.moves = [{ id: 'ground-pound', sp: 10 }]; f.moves = [{ id: f.moves.find(m => C.moves[m.id].category === 'Display')?.id ?? f.moves[0].id, sp: 10 }];
+      const sb = new Battle(C, { player: [p], foe: [f], wild: false, trainerName: 'T', rng, ai: 'random' }); const h = f.hp; sb.act({ kind: 'move', index: 0 }); if (h - f.hp > 0) { solo += h - f.hp; ns++; }
+    }
+    const ratio = (one / n1) / (solo / ns); expect(ratio).toBeGreaterThan(0.93); expect(ratio).toBeLessThan(1.07);
   });
 });

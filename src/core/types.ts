@@ -13,7 +13,9 @@ export type MoveEffect =
   | { kind: 'rooted' }
   | { kind: 'multiHit'; min: number; max: number }
   | { kind: 'highCrit' }
-  | { kind: 'neverMiss' };
+  | { kind: 'neverMiss' }
+  /** In a double battle the move hits both opponents, each at reduced power (rules: SPREAD_POWER). */
+  | { kind: 'spread' };
 
 export interface MoveDef {
   id: string; name: string; type: string; category: Category; power: number; accuracy: number; stamina: number;
