@@ -11,22 +11,22 @@ import { randInt, type Rng } from './rng';
 export type Side = 'player' | 'foe';
 export type BattleEvent =
   | { t: 'msg'; text: string }
-  | { t: 'hp'; side: Side; hp: number; max: number }
-  | { t: 'anim'; side: Side; kind: 'attack' | 'hit' | 'faint' | 'status' | 'stat-up' | 'stat-down' | 'heal'; /** for the picture only: the move's type and category on 'attack'; damage, match-up and crit on 'hit' */ type?: string; cat?: string; dmg?: number; eff?: number; crit?: boolean; /** the move's id, so the screen can play that move's own animation */ move?: string }
-  | { t: 'send'; side: Side; index: number }
+  | { t: 'hp'; side: Side; hp: number; max: number; /** doubles: which of the side's two places */ slot?: number }
+  | { t: 'anim'; side: Side; kind: 'attack' | 'hit' | 'faint' | 'status' | 'stat-up' | 'stat-down' | 'heal'; /** for the picture only: the move's type and category on 'attack'; damage, match-up and crit on 'hit' */ type?: string; cat?: string; dmg?: number; eff?: number; crit?: boolean; /** the move's id, so the screen can play that move's own animation */ move?: string; slot?: number; /** doubles: the place the attack is aimed at */ at?: number }
+  | { t: 'send'; side: Side; index: number; slot?: number }
   | { t: 'capsule'; wobbles: number; caught: boolean }
-  | { t: 'xp'; amount: number }
+  | { t: 'xp'; amount: number; slot?: number }
   | { t: 'level'; level: number }
   | { t: 'growth'; stage: string }
   | { t: 'learn'; move: string }
   | { t: 'learnPrompt'; move: string }
-  | { t: 'status'; side: Side; status: StatusId | null }
-  | { t: 'needSwitch' }
+  | { t: 'status'; side: Side; status: StatusId | null; slot?: number }
+  | { t: 'needSwitch'; slot?: number }
   | { t: 'end'; result: 'win' | 'lose' | 'run' | 'caught' };
 export type Action = { kind: 'move'; index: number } | { kind: 'switch'; index: number } | { kind: 'item'; itemId: string; target?: number } | { kind: 'run' };
 
-interface Volatile { stages: Record<StageKey, number>; mired: number; rooted: boolean; stunned: boolean }
-const freshVol = (): Volatile => ({ stages: { atk: 0, def: 0, ins: 0, res: 0, spd: 0, acc: 0, eva: 0 }, mired: 0, rooted: false, stunned: false });
+export interface Volatile { stages: Record<StageKey, number>; mired: number; rooted: boolean; stunned: boolean }
+export const freshVol = (): Volatile => ({ stages: { atk: 0, def: 0, ins: 0, res: 0, spd: 0, acc: 0, eva: 0 }, mired: 0, rooted: false, stunned: false });
 const STAT_NAMES: Record<StageKey, string> = { atk: 'Attack', def: 'Defense', ins: 'Instinct', res: 'Resilience', spd: 'Speed', acc: 'accuracy', eva: 'evasion' };
 const STATUS_NAMES: Record<StatusId, string> = { envenomed: 'envenomed', 'spore-sick': 'spore-sick', chilled: 'chilled', drowsy: 'drowsy', asleep: 'asleep', mired: 'mired', stunned: 'stunned' };
 
@@ -39,13 +39,13 @@ export class Battle {
   constructor(public C: Content, public o: BattleOptions) { this.climate = o.climate ?? null; if (this.climate) this.climateTurns = C.rules.climateTurns; this.pi = Math.max(0, o.player.findIndex(c => c.hp > 0)); this.participants.add(this.pi); }
   get p() { return this.o.player[this.pi]; }
   get f() { return this.o.foe[this.fi]; }
-  private cr(s: Side) { return s === 'player' ? this.p : this.f; }
-  private vol(s: Side) { return s === 'player' ? this.pv : this.fv; }
-  private other(s: Side): Side { return s === 'player' ? 'foe' : 'player'; }
-  private label(s: Side) { const n = nameOf(this.C, this.cr(s)); return s === 'player' ? n : this.o.wild ? 'The wild ' + n : 'The foe ' + n; }
-  private held(c: Creature) { return c.held ? this.C.items[c.held]?.hook : undefined; }
-  private trait(c: Creature) { return this.C.traits[this.C.creatures[c.species].trait]?.hook; }
-  private stat(s: Side, k: Exclude<StatKey, 'hp'>) {
+  protected cr(s: Side) { return s === 'player' ? this.p : this.f; }
+  protected vol(s: Side) { return s === 'player' ? this.pv : this.fv; }
+  protected other(s: Side): Side { return s === 'player' ? 'foe' : 'player'; }
+  protected label(s: Side) { const n = nameOf(this.C, this.cr(s)); return s === 'player' ? n : this.o.wild ? 'The wild ' + n : 'The foe ' + n; }
+  protected held(c: Creature) { return c.held ? this.C.items[c.held]?.hook : undefined; }
+  protected trait(c: Creature) { return this.C.traits[this.C.creatures[c.species].trait]?.hook; }
+  protected stat(s: Side, k: Exclude<StatKey, 'hp'>) {
     const c = this.cr(s), def = this.C.creatures[c.species]; let v = calcStat(this.C, def, c.level, k);
     const st = this.vol(s).stages[k as StageKey] ?? 0; v *= this.C.rules.statStageMultipliers[st + 6];
     const h = this.trait(c);
@@ -133,15 +133,15 @@ export class Battle {
     return ev;
   }
   /** Who acted first this turn (for first-strike traits). */
-  private firstSide: Side | null = null;
-  private traitName(c: Creature) { return this.C.traits[this.C.creatures[c.species].trait]?.name ?? ''; }
+  protected firstSide: Side | null = null;
+  protected traitName(c: Creature) { return this.C.traits[this.C.creatures[c.species].trait]?.name ?? ''; }
   /** Traits that act when a creature enters battle. */
-  private entry(s: Side, ev: BattleEvent[]) {
+  protected entry(s: Side, ev: BattleEvent[]) {
     const c = this.cr(s), h = this.trait(c); if (!h || h.kind !== 'onEntryStage' || c.hp <= 0) return;
     ev.push({ t: 'msg', text: `${this.label(s)}'s ${this.traitName(c)}!` });
     this.changeStage(h.target === 'self' ? s : this.other(s), h.stat, h.delta, ev);
   }
-  private chooseFoeMove(): number {
+  protected chooseFoeMove(): number {
     const opts = this.f.moves.map((m, i) => ({ m: this.C.moves[m.id], i, sp: m.sp })).filter(x => x.sp > 0);
     if (!opts.length) return -1;
     const scored = opts.map(x => { const eff = typeDamage(effectiveness(this.C.types, x.m.type, this.C.creatures[this.p.species].types), this.C.rules.typeScale); const stab = this.C.creatures[this.f.species].types.includes(x.m.type) ? 1.5 : 1; const sc = x.m.category === 'Display' ? (this.turn <= 1 ? 30 : 16) : x.m.power * eff * stab; return { ...x, w: Math.max(5, sc) }; });
@@ -149,11 +149,11 @@ export class Battle {
     for (const x of scored) { r -= x.w * x.w; if (r < 0) return x.i; } return scored[0].i;
   }
   /** Rough worth of one of `c`'s moves against `t`: power, accuracy, own-type bonus and type match-up. */
-  private worth(c: Creature, t: Creature, m: MoveDef) { if (m.category === 'Display' || !m.power) return 0; const eff = typeDamage(effectiveness(this.C.types, m.type, this.C.creatures[t.species].types), this.C.rules.typeScale); return m.power * (m.accuracy ?? 100) / 100 * (this.C.creatures[c.species].types.includes(m.type) ? 1.5 : 1) * eff; }
-  private bestWorth(c: Creature, t: Creature) { return Math.max(0, ...c.moves.filter(m => m.sp > 0).map(m => this.worth(c, t, this.C.moves[m.id]))); }
-  private foeHealsLeft = -1; private foeSwitchedAt = -9; private foeSetUp = new Set<Creature>();
+  protected worth(c: Creature, t: Creature, m: MoveDef) { if (m.category === 'Display' || !m.power) return 0; const eff = typeDamage(effectiveness(this.C.types, m.type, this.C.creatures[t.species].types), this.C.rules.typeScale); return m.power * (m.accuracy ?? 100) / 100 * (this.C.creatures[c.species].types.includes(m.type) ? 1.5 : 1) * eff; }
+  protected bestWorth(c: Creature, t: Creature) { return Math.max(0, ...c.moves.filter(m => m.sp > 0).map(m => this.worth(c, t, this.C.moves[m.id]))); }
+  protected foeHealsLeft = -1; private foeSwitchedAt = -9; private foeSetUp = new Set<Creature>();
   /** A smart opponent's plan for this turn: heal, switch, or a move (see BattleOptions.ai). */
-  private foePlan(): { kind: 'move'; i: number } | { kind: 'heal' } | { kind: 'switch'; to: number } {
+  protected foePlan(): { kind: 'move'; i: number } | { kind: 'heal' } | { kind: 'switch'; to: number } {
     const ai = this.o.wild ? 'random' : this.o.ai ?? 'random', rng = this.o.rng;
     if (ai === 'random') return { kind: 'move', i: this.chooseFoeMove() };
     const f = this.f, p = this.p, opts = f.moves.map((m, i) => ({ m: this.C.moves[m.id], i, sp: m.sp })).filter(x => x.sp > 0);
@@ -177,14 +177,14 @@ export class Battle {
     return { kind: 'move', i: best.w > 0 && rng() < 0.9 ? best.i : this.chooseFoeMove() };
   }
   /** Carry out a heal or a switch. Returns true when the opponent's turn is used up. */
-  private foeSpecial(plan: ReturnType<Battle['foePlan']>, ev: BattleEvent[]): boolean {
+  protected foeSpecial(plan: ReturnType<Battle['foePlan']>, ev: BattleEvent[]): boolean {
     if (this.over || this.f.hp <= 0 || plan.kind === 'move') return false;
     if (plan.kind === 'heal') { this.foeHealsLeft--; const mx = maxHp(this.C, this.f); this.f.hp = Math.min(mx, this.f.hp + Math.floor(mx * 0.5)); ev.push({ t: 'msg', text: `${this.o.trainerName} used a Healing Salve!` }, { t: 'anim', side: 'foe', kind: 'heal' }, { t: 'hp', side: 'foe', hp: this.f.hp, max: mx }); return true; }
     ev.push({ t: 'msg', text: `${this.o.trainerName} called back ${nameOf(this.C, this.f)}!` }); this.fi = plan.to; this.fv = freshVol(); this.foeSwitchedAt = this.turn;
     ev.push({ t: 'send', side: 'foe', index: this.fi }, { t: 'msg', text: `${this.o.trainerName} sent out ${nameOf(this.C, this.f)}!` }); this.entry('foe', ev); return true;
   }
-  private foeTurn(ev: BattleEvent[]) { if (this.over || this.f.hp <= 0) return; const plan = this.foePlan(); if (this.foeSpecial(plan, ev)) return; const i = plan.kind === 'move' ? plan.i : -1; if (i >= 0) this.f.moves[i].sp--; this.useMove('foe', i >= 0 ? this.C.moves[this.f.moves[i].id] : null, ev); this.checkFaints(ev); }
-  private useMove(s: Side, m: MoveDef | null, ev: BattleEvent[]) {
+  protected foeTurn(ev: BattleEvent[]) { if (this.over || this.f.hp <= 0) return; const plan = this.foePlan(); if (this.foeSpecial(plan, ev)) return; const i = plan.kind === 'move' ? plan.i : -1; if (i >= 0) this.f.moves[i].sp--; this.useMove('foe', i >= 0 ? this.C.moves[this.f.moves[i].id] : null, ev); this.checkFaints(ev); }
+  protected useMove(s: Side, m: MoveDef | null, ev: BattleEvent[]) {
     const c = this.cr(s), v = this.vol(s), t = this.other(s), tc = this.cr(t), tv = this.vol(t), R = this.C.rules, rng = this.o.rng;
     // can it act?
     if (v.stunned) { v.stunned = false; ev.push({ t: 'msg', text: `${this.label(s)} is stunned and can't move!` }); return; }
@@ -228,7 +228,7 @@ export class Battle {
     }
   }
   /** One damaging hit. Returns the type multiplier, or -1 if nothing happened. */
-  private hit(s: Side, m: MoveDef, ev: BattleEvent[]): number {
+  protected hit(s: Side, m: MoveDef, ev: BattleEvent[]): number {
     const c = this.cr(s), t = this.other(s), tc = this.cr(t), R = this.C.rules, rng = this.o.rng;
     const tdef = this.C.creatures[tc.species], cdef = this.C.creatures[c.species];
     const typeMul = typeDamage(effectiveness(this.C.types, m.type, tdef.types), this.C.rules.typeScale);
@@ -266,7 +266,7 @@ export class Battle {
     if (m.contact && dh?.kind === 'contactRecoil' && c.hp > 0) { const d = Math.max(1, Math.floor(maxHp(this.C, c) * dh.fraction)); c.hp = Math.max(0, c.hp - d); ev.push({ t: 'hp', side: s, hp: c.hp, max: maxHp(this.C, c) }, { t: 'msg', text: `${this.label(s)} was scraped by ${this.C.traits[tdef.trait].name}!` }); }
     return typeMul;
   }
-  private changeStage(s: Side, k: StageKey, d: number, ev: BattleEvent[]) {
+  protected changeStage(s: Side, k: StageKey, d: number, ev: BattleEvent[]) {
     const v = this.vol(s), old = v.stages[k]; v.stages[k] = Math.max(-6, Math.min(6, old + d));
     if (v.stages[k] === old) { ev.push({ t: 'msg', text: `${this.label(s)}'s ${STAT_NAMES[k]} won't go any ${d > 0 ? 'higher' : 'lower'}!` }); return; }
     ev.push({ t: 'anim', side: s, kind: d > 0 ? 'stat-up' : 'stat-down' }, { t: 'msg', text: `${this.label(s)}'s ${STAT_NAMES[k]} ${d > 0 ? (d > 1 ? 'rose sharply' : 'rose') : d < -1 ? 'fell sharply' : 'fell'}!` });
@@ -281,10 +281,17 @@ export class Battle {
     c.status = st as MajorStatus; if (st === 'asleep') c.sleepTurns = randInt(this.o.rng, R.status.sleepMinTurns, R.status.sleepMaxTurns);
     ev.push({ t: 'anim', side: s, kind: 'status' }, { t: 'status', side: s, status: st }, { t: 'msg', text: st === 'drowsy' ? `${this.label(s)} grew drowsy...` : `${this.label(s)} is ${STATUS_NAMES[st]}!` });
   }
-  private endTurn(ev: BattleEvent[]) {
+  protected endTurn(ev: BattleEvent[]) {
+    for (const s of ['player', 'foe'] as Side[]) { if (this.over) return; this.residual(s, ev); }
+    this.climateTick(ev);
+    this.checkFaints(ev);
+  }
+  protected climateTick(ev: BattleEvent[]) { if (!this.over && this.climate && --this.climateTurns <= 0) { ev.push({ t: 'msg', text: `The ${this.C.rules.climate[this.climate].name} passed.` }); this.climate = null; } }
+  /** End-of-turn effects on one side's active creature: venom, spores, drowsiness, mire, slow healing. */
+  protected residual(s: Side, ev: BattleEvent[]) {
     const R = this.C.rules;
-    for (const s of ['player', 'foe'] as Side[]) {
-      if (this.over) return; const c = this.cr(s), v = this.vol(s); if (c.hp <= 0) continue; const mx = maxHp(this.C, c);
+    {
+      const c = this.cr(s), v = this.vol(s); if (c.hp <= 0) return; const mx = maxHp(this.C, c);
       if (c.status === 'envenomed') { c.hp = Math.max(0, c.hp - Math.max(1, Math.floor(mx * R.status.envenomedFraction))); ev.push({ t: 'anim', side: s, kind: 'status' }, { t: 'hp', side: s, hp: c.hp, max: mx }, { t: 'msg', text: `${this.label(s)} is hurt by venom!` }); }
       if (c.status === 'spore-sick') { const d = Math.min(c.hp, Math.max(1, Math.floor(mx * R.status.sporeSickFraction))); c.hp = Math.max(0, c.hp - d); const o = this.cr(this.other(s)); if (o.hp > 0) { o.hp = Math.min(maxHp(this.C, o), o.hp + d); ev.push({ t: 'hp', side: this.other(s), hp: o.hp, max: maxHp(this.C, o) }); } ev.push({ t: 'hp', side: s, hp: c.hp, max: mx }, { t: 'msg', text: `Spores sap ${this.label(s)}'s Vitality!` }); }
       if (c.status === 'drowsy') { c.status = 'asleep'; c.sleepTurns = randInt(this.o.rng, R.status.sleepMinTurns, R.status.sleepMaxTurns); ev.push({ t: 'status', side: s, status: 'asleep' }, { t: 'msg', text: `${this.label(s)} fell asleep!` }); }
@@ -293,11 +300,9 @@ export class Battle {
       const heal = (v.rooted ? R.status.rootedFraction : 0) + (h?.kind === 'endTurnHeal' ? h.fraction : 0) + (this.held(c)?.kind === 'endTurnHeal' ? this.held(c).fraction : 0);
       if (heal > 0 && c.hp > 0 && c.hp < mx) { c.hp = Math.min(mx, c.hp + Math.max(1, Math.floor(mx * heal))); ev.push({ t: 'hp', side: s, hp: c.hp, max: mx }, { t: 'msg', text: `${this.label(s)} restored a little Vitality.` }); }
     }
-    if (!this.over && this.climate && --this.climateTurns <= 0) { ev.push({ t: 'msg', text: `The ${this.C.rules.climate[this.climate].name} passed.` }); this.climate = null; }
-    this.checkFaints(ev);
   }
   /** Handle fainting. Returns true if the turn should stop. */
-  private checkFaints(ev: BattleEvent[]): boolean {
+  protected checkFaints(ev: BattleEvent[]): boolean {
     if (this.over) return true;
     // 0.7.5: both sides are settled together. Before, a win ended the battle first and left the player's creature standing at 0 Vitality (venom on both sides, recoil on the last hit).
     const fDown = this.f.hp <= 0, pDownNow = this.p.hp <= 0 && !this.pDown;
@@ -316,12 +321,12 @@ export class Battle {
     if (pDownNow) ev.push({ t: 'needSwitch' });
     return true;
   }
-  private foeEntryOwed = false;
+  protected foeEntryOwed = false;
   /** After a faint, the player picks the next creature. */
   /** The active creature's faint has been announced and the player has not sent the next one yet. */
-  private pDown = false;
+  protected pDown = false;
   sendNext(index: number): BattleEvent[] { if (this.over || !this.o.player[index] || this.o.player[index].hp <= 0) return []; this.pDown = false; this.pi = index; this.pv = freshVol(); this.participants.add(index); const ev: BattleEvent[] = [{ t: 'send', side: 'player', index }, { t: 'msg', text: `Go, ${nameOf(this.C, this.p)}!` }]; if (this.foeEntryOwed) { this.foeEntryOwed = false; this.entry('foe', ev); } this.entry('player', ev); return ev; }
-  private awardXp(ev: BattleEvent[]) {
+  protected awardXp(ev: BattleEvent[]) {
     const foe = this.f, def = this.C.creatures[foe.species];
     const parts = [...this.participants].filter(i => this.o.player[i]?.hp > 0); if (!parts.length) return;
     const X = this.C.rules.xp;
@@ -343,7 +348,7 @@ export class Battle {
     const rest = this.o.player.map((_c, i) => i).filter(i => !parts.includes(i) && this.o.player[i].hp > 0);
     if (bench > 0 && rest.length) { ev.push({ t: 'msg', text: `The rest of your team gained ${bench} XP by watching.` }); for (const i of rest) give(i, bench, true); }
   }
-  private finish(ev: BattleEvent[], r: 'win' | 'lose' | 'run' | 'caught') { this.over = true; this.result = r; ev.push({ t: 'end', result: r }); return ev; }
+  protected finish(ev: BattleEvent[], r: 'win' | 'lose' | 'run' | 'caught') { this.over = true; this.result = r; ev.push({ t: 'end', result: r }); return ev; }
   stageOfActive() { return stageIndex(this.C.creatures[this.p.species], this.p.level); }
 }
 /** Replace move `slot` (or skip with null) for a pending learn. */

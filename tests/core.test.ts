@@ -504,3 +504,53 @@ describe('2.0: Warden rematches, the chameleon hunt and the type rebalance', () 
     expect(Object.keys(n).length).toBe(14); for (const t of Object.keys(n)) expect(n[t], t).toBeGreaterThanOrEqual(10);
   });
 });
+
+import { DoubleBattle, type DoubleAction } from '../src/core/battle2';
+describe('2.1: double battles', () => {
+  const N = Number(process.env.FUZZ2_N ?? 1500);
+  it(`${N} random two-against-two battles all end cleanly`, () => {
+    const ids = C.creatureList.map(c => c.id), items = Object.keys(C.items).filter(k => ['heal', 'cure', 'revive'].includes(C.items[k].kind));
+    let wins = 0, losses = 0, turnsMax = 0;
+    for (let n = 0; n < N; n++) {
+      const rng = makeRng(9000 + n), pick = () => ids[Math.floor(rng() * ids.length)], lv = () => 5 + Math.floor(rng() * 50);
+      const team = (k: number) => Array.from({ length: k }, () => createCreature(C, pick(), lv(), rng));
+      const player = team(1 + Math.floor(rng() * 6)), foe = team(1 + Math.floor(rng() * 6)); foe.forEach(c => { if (rng() < 0.3) c.held = 'shell-plate'; });
+      const bag: Record<string, number> = {}; for (const k of items) bag[k] = 2;
+      const b = new DoubleBattle(C, { player, foe, wild: false, trainerName: 'The twins', rng, bag, ai: (['random', 'keen', 'smart'] as const)[n % 3] });
+      const check = (ev: BattleEvent[]) => { for (const e of ev) { if ('slot' in e && e.slot !== undefined) expect([0, 1]).toContain(e.slot); if (e.t === 'hp') { expect(e.hp).toBeGreaterThanOrEqual(0); expect(e.hp).toBeLessThanOrEqual(e.max); } if (e.t === 'needSwitch') expect(e.slot).toBeDefined(); } };
+      check(b.firstMessages());
+      expect(b.pA[0]).not.toBe(b.pA[1] >= 0 ? b.pA[1] : -9);
+      let turns = 0;
+      while (!b.over && turns < 400) {
+        for (const s of b.emptySlots()) { const bench = b.bench(); if (bench.length) check(b.sendTo(s, bench[Math.floor(rng() * bench.length)])); }
+        const acts: (DoubleAction | null)[] = [0, 1].map(s => { const c = b.at('player', s); if (!c || c.hp <= 0) return null; const r = rng();
+          if (r < 0.08 && b.bench().length) return { kind: 'switch', index: b.bench()[0] };
+          if (r < 0.16) return { kind: 'item', itemId: items[Math.floor(rng() * items.length)], target: Math.floor(rng() * player.length) };
+          return { kind: 'move', index: Math.floor(rng() * c.moves.length), target: rng() < 0.5 ? 0 : 1 }; });
+        if (acts[0]?.kind === 'switch' && acts[1]?.kind === 'switch') acts[1] = { kind: 'wait' };
+        const before = [...player, ...foe].map(c => c.hp > 0);
+        const ev = b.actDouble(acts); check(ev); turns++;
+        // nobody on the field at 0 without having been announced, and no place holds the same organism twice
+        for (const side of ['player', 'foe'] as const) { const a = side === 'player' ? b.pA : b.fA; if (a[0] >= 0 && a[1] >= 0) expect(a[0]).not.toBe(a[1]); }
+        const faintMsgs = ev.filter(e => e.t === 'anim' && e.kind === 'faint').length, dropped = [...player, ...foe].filter((c, i) => before[i] && c.hp <= 0).length; expect(faintMsgs).toBeGreaterThanOrEqual(dropped);
+        for (const c of [...player, ...foe]) { expect(c.hp).toBeGreaterThanOrEqual(0); expect(c.hp).toBeLessThanOrEqual(maxHp(C, c)); if (c.hp <= 0) expect(c.status).toBeNull(); }
+        if (!b.over) for (const s of [0, 1]) if (b.fA[s] >= 0) expect(foe[b.fA[s]].hp).toBeGreaterThan(0);
+      }
+      expect(b.over, `battle ${n} did not end`).toBe(true); turnsMax = Math.max(turnsMax, turns);
+      if (b.result === 'win') { wins++; expect(foe.every(c => c.hp <= 0)).toBe(true); expect(player.some(c => c.hp > 0)).toBe(true); }
+      else { losses++; expect(b.result).toBe('lose'); expect(player.every(c => c.hp <= 0)).toBe(true); }
+    }
+    expect(wins).toBeGreaterThan(N * 0.2); expect(losses).toBeGreaterThan(N * 0.2); expect(turnsMax).toBeLessThan(400);
+  });
+  it('both of your organisms act, the faster first, and a move hits the place it was aimed at', () => {
+    const rng = makeRng(5), mk = (id: string, l: number) => createCreature(C, id, l, rng);
+    const player = [mk('cheetah', 40), mk('tyrannosaurus', 40), mk('orca', 40)], foe = [mk('giant-tortoise', 30), mk('stegosaurus', 30)];
+    const b = new DoubleBattle(C, { player, foe, wild: false, trainerName: 'T', rng, ai: 'random' }); b.firstMessages();
+    const dmgMove = (c: typeof player[0]) => c.moves.findIndex(m => C.moves[m.id].category !== 'Display' && !(C.moves[m.id].effects ?? []).some(e => e.kind === 'multiHit'));
+    const hp1 = foe[1].hp, ev = b.actDouble([{ kind: 'move', index: dmgMove(player[0]), target: 1 }, { kind: 'move', index: dmgMove(player[1]), target: 1 }]);
+    const attacks = ev.filter(e => e.t === 'anim' && e.kind === 'attack') as { side: string; slot?: number; at?: number }[];
+    expect(attacks.filter(a => a.side === 'player').length).toBe(2); expect(attacks.filter(a => a.side === 'player').every(a => a.at === 1)).toBe(true);
+    expect(attacks.filter(a => a.side === 'foe').length).toBeGreaterThanOrEqual(1); expect(foe[1].hp).toBeLessThan(hp1);
+    const order = attacks.filter(a => a.side === 'player').map(a => a.slot); expect(order[0]).toBe(0); // the cheetah is faster than the tyrannosaur
+  });
+});
