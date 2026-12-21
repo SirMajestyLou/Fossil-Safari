@@ -30,14 +30,16 @@ export class MenuScene extends Phaser.Scene {
       const cb = data.onClose;
       if (r === '__title') { this.scene.stop(data.from); this.scene.stop(); this.scene.start('Title'); return; }
       if (r === '__loaded') { this.scene.stop(data.from); this.scene.stop(); this.scene.start('Overworld', { fromSave: true }); return; }
-      this.scene.stop(); if (data.from) this.scene.resume(data.from); cb?.(r);
+      this.world(true); this.scene.stop(); if (data.from) this.scene.resume(data.from); cb?.(r);
     });
   }
   private clear() { this.layer.forEach(o => o.destroy()); this.layer = []; }
   private keep<T extends Obj | Obj[]>(o: T): T { if (Array.isArray(o)) this.layer.push(...o); else this.layer.push(o); return o; }
   /** Full-screen page with a title bar. `sub` is a short note shown on the right of the bar. */
+  /** On a tall phone view a full page hides the map, so the bands above and below it are plain; the small pause card lets it show. */
+  private world(show: boolean) { const o = this.scene.get('Overworld'), b = this.scene.get('Battle'); if (!o || !(o.sys.isPaused() || o.sys.isActive())) return; if (show && (b?.sys.isPaused() || b?.sys.isActive())) return; o.sys.setVisible(show); }
   private backdrop(title: string, sub = '', titleW?: number, back = true) {
-    this.clear();
+    this.clear(); this.world(false);
     const bg = this.keep(this.add.graphics().setDepth(90)); bg.fillStyle(DEEP, 1).fillRect(0, 0, W, H);
     for (let y = 22; y < H; y += 8) bg.fillStyle(0x264a32, 1).fillRect(0, y, W, 4);
     this.keep(tablet(this, 0, 0, W, 19, 0x5a3a22));
@@ -66,7 +68,7 @@ export class MenuScene extends Phaser.Scene {
   async startMenu() {
     let last = 0;
     for (;;) {
-      this.clear();
+      this.clear(); this.world(true);
       const dim = this.keep(this.add.rectangle(0, 0, W, H, 0x000000, 0.35).setOrigin(0).setDepth(90)); popIn(this, [dim], 0, 120);
       const card = this.keep(tablet(this, 4, 4, 142, 84));
       const isle = islandOf(G.s.map);

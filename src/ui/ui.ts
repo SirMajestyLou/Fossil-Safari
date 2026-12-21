@@ -23,10 +23,14 @@ const hexN = (h: string) => parseInt(h.slice(1), 16);
 const css = (n: number) => '#' + n.toString(16).padStart(6, '0');
 
 /** Device pixels per layout unit. Set by main.ts from the window size and screen density. */
-export const View = { R: 2 };
+export const View = { R: 2, /** logical height of the canvas: 160, or more on an upright phone, where the map view grows taller */ H: 160 };
+/** Scenes that use the whole (possibly taller) canvas. Every other scene keeps its 240x160 layout, centred. */
+const TALL = new Set(['Overworld']);
+/** Height of this scene's own view in layout units. */
+export const viewH = (scene: Phaser.Scene) => (TALL.has(scene.sys.settings.key) ? View.H : H);
 /** Every scene calls this in create(): its camera maps the 240x160 layout onto the full-resolution canvas. */
 export function applyCamera(scene: Phaser.Scene) {
-  const cam = scene.cameras.main; cam.setOrigin(0, 0); cam.setSize(W * View.R, H * View.R); cam.setZoom(View.R);
+  const cam = scene.cameras.main, h = viewH(scene); cam.setOrigin(0, 0); cam.setViewport(0, Math.round((View.H - h) / 2 * View.R), W * View.R, h * View.R); cam.setZoom(View.R);
 }
 /** Called when the zoom changes: re-render every text at the new resolution. */
 export function refreshResolution(game: Phaser.Game) {
@@ -39,10 +43,12 @@ export function refreshResolution(game: Phaser.Game) {
 
 // ---------------------------------------------------------------- text
 const mctx = document.createElement('canvas').getContext('2d')!;
-export const fontStr = (size: number, weight = 700) => `${weight} ${size}px ${FONT}`;
-export function measure(s: string, size = 9, weight = 700) { mctx.font = fontStr(size * 4, weight); return mctx.measureText(s).width / 4; }
+/** The plain reading font: mixed case, used for dialogue and the name keyboard. The carved capitals stay on names, titles and buttons. */
+export const PLAIN_FONT = 'Nunito, system-ui, sans-serif';
+export const fontStr = (size: number, weight = 700, plain = false) => `${weight} ${size}px ${plain ? PLAIN_FONT : FONT}`;
+export function measure(s: string, size = 9, weight = 700, plain = false) { mctx.font = fontStr(size * 4, weight, plain); return mctx.measureText(s).width / 4; }
 /** Word-wrap to a width in layout units. Long single words are split so nothing ever runs past the edge. */
-export function wrapText(s: string, maxW: number, size = 9, weight = 700): string[] {
+export function wrapText(s: string, maxW: number, size = 9, weight = 700, plain = false): string[] {
   const out: string[] = [];
   for (const para of s.split('\n')) {
     let line = '';
@@ -61,7 +67,7 @@ export function wrapText(s: string, maxW: number, size = 9, weight = 700): strin
 export interface TextOpts {
   size?: number; color?: number; light?: boolean; weight?: number; depth?: number; align?: 'left' | 'center' | 'right';
   /** Box the text must fit in. With w set, the font shrinks (down to `min`) until it fits, then the last line is cut with "...". */
-  w?: number; h?: number; lines?: number; min?: number; lineGap?: number; shadow?: boolean; originX?: number; originY?: number;
+  w?: number; h?: number; lines?: number; min?: number; lineGap?: number; shadow?: boolean; originX?: number; originY?: number; /** use the plain reading font */ plain?: boolean;
 }
 /** Line height as a multiple of font size (Phaser measures Nunito at about this). */
 export const LH = 1.32;
@@ -70,23 +76,23 @@ export function fit(s: string, o: TextOpts): Fitted {
   const size = (o.size ?? 9) * (G.options.textScale ?? 1) * 0.9, min = o.min ?? Math.min(size, 6.5), weight = o.weight ?? 700, maxLines = o.lines ?? 1;
   if (!o.w) return { size, lines: s.split('\n') };
   for (let sz = size; sz >= min - 0.001; sz -= 0.25) {
-    const lines = maxLines === 1 ? [s.replace(/\n/g, ' ')] : wrapText(s, o.w, sz, weight);
+    const lines = maxLines === 1 ? [s.replace(/\n/g, ' ')] : wrapText(s, o.w, sz, weight, o.plain);
     const lh = sz * LH + (o.lineGap ?? 0);
-    const okW = lines.every(l => measure(l, sz, weight) <= o.w!), okL = lines.length <= maxLines, okH = !o.h || lines.length * lh <= o.h + 0.5;
+    const okW = lines.every(l => measure(l, sz, weight, o.plain) <= o.w!), okL = lines.length <= maxLines, okH = !o.h || lines.length * lh <= o.h + 0.5;
     if (okW && okL && okH) return { size: sz, lines };
   }
   // still too long at the smallest size: keep what fits and end with an ellipsis
-  const sz = min; let lines = maxLines === 1 ? [s.replace(/\n/g, ' ')] : wrapText(s, o.w, sz, weight);
+  const sz = min; let lines = maxLines === 1 ? [s.replace(/\n/g, ' ')] : wrapText(s, o.w, sz, weight, o.plain);
   const lh = sz * LH + (o.lineGap ?? 0); const keep = Math.max(1, Math.min(maxLines, o.h ? Math.floor((o.h + 0.5) / lh) : maxLines));
   const cut = lines.length > keep; lines = lines.slice(0, keep);
   let last = lines[lines.length - 1];
-  if (cut || measure(last, sz, weight) > o.w) { while (last.length > 1 && measure(last + '...', sz, weight) > o.w) last = last.slice(0, -1).trimEnd(); lines[lines.length - 1] = last + '...'; }
+  if (cut || measure(last, sz, weight, o.plain) > o.w) { while (last.length > 1 && measure(last + '...', sz, weight, o.plain) > o.w) last = last.slice(0, -1).trimEnd(); lines[lines.length - 1] = last + '...'; }
   return { size: sz, lines };
 }
 /** Text that always fits its box. Use setLabel() to change it later so it re-fits. */
 export function label(scene: Phaser.Scene, x: number, y: number, s: string, o: TextOpts = {}) {
   const t = scene.add.text(x, y, '', {
-    fontFamily: FONT, fontSize: '9px', fontStyle: String(o.weight ?? 700), color: css(inkFor(o.color, o.light)),
+    fontFamily: o.plain ? PLAIN_FONT : FONT, fontSize: '9px', fontStyle: String(o.weight ?? 700), color: css(inkFor(o.color, o.light)),
     align: o.align ?? 'left', resolution: View.R, padding: { top: 1, bottom: 1 },
   }).setDepth(o.depth ?? 101).setScrollFactor(0);
   if ((o.weight ?? 700) >= 900 && o.color === undefined) { t.setData('gild', true); t.setStroke('#1a0f06', 1.1); t.setShadow(0, 0.6, '#000000aa', 0, true, true); }
@@ -186,7 +192,7 @@ export function backButton(scene: Phaser.Scene, x: number, y: number, depth: num
   return [g, t, z] as Phaser.GameObjects.GameObject[];
 }
 export interface MenuItem<T> { label: string; value: T; disabled?: boolean; right?: string }
-export interface MenuOpts { x: number; y: number; w: number; rowH?: number; cols?: number; maxRows?: number; depth?: number; cancel?: boolean; start?: number; onMove?: (i: number) => void; /** Width of each row's click area, when the visible row is wider than the menu itself. */ hitW?: number; frame?: boolean; fill?: number; size?: number; light?: boolean; title?: string; anim?: boolean; grid?: boolean }
+export interface MenuOpts { /** plain letters (not the small-caps display font), for the name keyboard */ plain?: boolean; x: number; y: number; w: number; rowH?: number; cols?: number; maxRows?: number; depth?: number; cancel?: boolean; start?: number; onMove?: (i: number) => void; /** Width of each row's click area, when the visible row is wider than the menu itself. */ hitW?: number; frame?: boolean; fill?: number; size?: number; light?: boolean; title?: string; anim?: boolean; grid?: boolean }
 /** Menus currently waiting for a choice (used by the automated click tests). */
 export const ActiveMenus = new Set<Menu<any>>();
 /** A tablet list menu. `await menu.choose()` gives the chosen value, or null if Back was pressed. */
@@ -205,7 +211,7 @@ export class Menu<T> {
     for (let r = 0; r < rows * cols; r++) {
       const cx = o.x + this.pad + (r % cols) * this.colW, cy = o.y + this.pad + Math.floor(r / cols) * this.rowH;
       const ty = cy + this.rowH / 2 + 0.2;
-      const t = o.grid ? label(scene, cx + this.colW / 2, ty, '', { depth: d + 2, light: o.light, size: o.size ?? 9, w: this.colW - 3, align: 'center', originY: 0.5 })
+      const t = o.grid ? label(scene, cx + this.colW / 2, ty, '', { depth: d + 2, light: o.light, size: o.size ?? 9, w: this.colW - 3, align: 'center', originY: 0.5, plain: o.plain, weight: o.plain ? 800 : undefined })
         : label(scene, cx + 9, ty, '', { depth: d + 2, light: o.light, size: o.size ?? 9, w: this.colW - 12, originY: 0.5 }); this.rows.push(t); this.objs.push(t);
       const rt = label(scene, cx + this.colW - 3, ty, '', { depth: d + 2, light: o.light, size: o.size ?? 9, align: 'right', w: this.colW * 0.45, originY: 0.5 }); this.rights.push(rt); this.objs.push(rt);
       const z = scene.add.zone(cx, cy, o.hitW ?? this.colW, this.rowH).setOrigin(0).setScrollFactor(0).setDepth(d + 4).setInteractive({ useHandCursor: true });
@@ -268,20 +274,23 @@ export class Menu<T> {
 }
 
 // ---------------------------------------------------------------- dialogue
-const BOX_Y = 111, LINES = 3, TEXT_W = 224;
+const TEXT_W = 224;
 /** Bottom-of-screen dialogue box with a typewriter effect. Tap anywhere or press Confirm to advance. */
 export class DialogBox {
   box: Phaser.GameObjects.Graphics; body: Phaser.GameObjects.Text; name: Phaser.GameObjects.Text; nameBox: Phaser.GameObjects.Graphics; arrow: Phaser.GameObjects.Graphics;
   private full: string[] = []; private shown = 0; private done = false; private wait?: () => void; private acc = 0; private hitZone: Phaser.GameObjects.Zone; private tapped = false; private visible = false; private arrowT = 0;
-  constructor(public scene: Phaser.Scene, public depth = 300) {
+  /** Top of the box and lines per page. The slim box (map scenes) holds two lines, so more of the world stays in view. */
+  readonly boxY: number; readonly perPage: number;
+  constructor(public scene: Phaser.Scene, public depth = 300, slim = false) {
+    const BOX_Y = (this.boxY = slim ? 129 : 111); this.perPage = slim ? 2 : 3;
     this.box = tablet(scene, 1, BOX_Y, W - 2, H - BOX_Y - 1, PARCH, depth);
     this.nameBox = scene.add.graphics().setDepth(depth).setScrollFactor(0);
     this.name = label(scene, 10, BOX_Y - 6.3, '', { light: true, depth: depth + 1, size: 8.5, w: 110, weight: 900, originY: 0.5 });
-    this.body = label(scene, 8, BOX_Y + 4, '', { depth: depth + 1, size: 9 });
+    this.body = label(scene, 8, BOX_Y + 4, '', { depth: depth + 1, size: 9, plain: true });
     this.arrow = scene.add.graphics().setDepth(depth + 1).setScrollFactor(0);
     // The tap-to-advance area sits under everything else that can be clicked, so a menu or button shown
     // with the dialogue always gets the click, whatever depth it was created at.
-    this.hitZone = scene.add.zone(0, 0, W, H).setOrigin(0).setScrollFactor(0).setDepth(-1000).setInteractive();
+    this.hitZone = scene.add.zone(0, 0, W, 400).setOrigin(0).setScrollFactor(0).setDepth(-1000).setInteractive();
     this.hitZone.on(Phaser.Input.Events.GAMEOBJECT_POINTER_UP, (p: Phaser.Input.Pointer) => { if (primary(p)) this.tapped = true; });
     this.hide();
   }
@@ -289,14 +298,18 @@ export class DialogBox {
   get lines() { const self = this; return [{ setText(s: string) { self.prompt[0] = s; self.body.setText(self.prompt.filter(Boolean).join('\n')); return this; } }, { setText(s: string) { self.prompt[1] = s; self.body.setText(self.prompt.filter(Boolean).join('\n')); return this; } }]; }
   private prompt: string[] = ['', ''];
   hide() { this.visible = false; [this.box, this.nameBox, this.name, this.body, this.arrow].forEach(o => o.setVisible(false)); this.hitZone.disableInteractive(); }
+  /** In a taller view the box sits at the bottom of it. */
+  private off = 0;
+  private place() { const off = viewH(this.scene) - H; this.off = off; this.box.y = off; this.nameBox.y = off; this.name.y = this.boxY - 6.3 + off; this.body.y = this.boxY + 4 + off; }
   show() {
+    if (!this.visible) this.place();
     const was = this.visible; this.visible = true; [this.box, this.body].forEach(o => o.setVisible(true)); this.hitZone.setInteractive();
     if (!was) { this.prompt = ['', '']; this.body.setText(''); popIn(this.scene, [this.box, this.body], 5, 120); }
   }
   /** Show text, three lines per page; resolves after the last page is dismissed. */
   async say(s: string, speaker?: string, keepOpen = false, auto = 0) {
     this.auto = auto; this.show();
-    const pages = wrapText(s, TEXT_W, 9 * 0.9 * (G.options.textScale ?? 1));
+    const pages = wrapText(s, TEXT_W, 9 * 0.9 * (G.options.textScale ?? 1), 700, true); const BOX_Y = this.boxY, LINES = this.perPage;
     if (speaker) {
       const w = Math.min(120, Math.max(36, measure(speaker, 8.5, 900) + 14));
       this.nameBox.clear().fillStyle(0x000000, 0.25).fillRoundedRect(3.5, BOX_Y - 12.25, w, 13, 3).fillStyle(INK, 1).fillRoundedRect(3, BOX_Y - 13, w, 13, 3).fillStyle(0x7a4a26, 1).fillRoundedRect(3.75, BOX_Y - 12.25, w - 1.5, 11.5, 2.5);
@@ -310,7 +323,7 @@ export class DialogBox {
   }
   private noWait = false; private auto = 0; private autoT = 0;
   update(dt: number) {
-    if (this.arrow.visible) { this.arrowT += dt; this.arrow.y = Math.sin(this.arrowT / 160) * 1.2; }
+    if (this.arrow.visible) { this.arrowT += dt; this.arrow.y = this.off + Math.sin(this.arrowT / 160) * 1.2; }
     if (!this.wait) return; const total = this.full.join('').length;
     const skip = Input.consume('confirm') || Input.consume('back') || this.tapped; this.tapped = false;
     if (!this.done) {

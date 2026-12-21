@@ -41,12 +41,12 @@ export class NewGameScene extends Phaser.Scene {
       made.push(chip(this, 25, 21, 20, 20, 0xcfe3e8, 1, 101));
       made.push(this.add.sprite(35, 31, 'char-player-0', 0).setOrigin(0.5, 0.6).setScale(0.25).setDepth(102).setScrollFactor(0));
       made.push(label(this, 50, 19, 'NAME', { size: 6.5, weight: 900, color: 0x8a6a46 }));
-      const shown = label(this, 50, 27, '', { size: 11, weight: 900, w: 160 }); made.push(shown);
+      const shown = label(this, 50, 27, '', { size: 11, weight: 900, w: 160, plain: true }); made.push(shown);
       const line = this.add.graphics().setDepth(101).setScrollFactor(0).fillStyle(INK, 0.5).fillRect(50, 41, 160, 0.6); made.push(line);
       const hint = label(this, W / 2, 148, 'Type or click the letters, then click OK.', { light: true, align: 'center', size: 7.5, w: 232, shadow: true }); made.push(hint);
       const plain = "ABCDEFGHIJKLMNOPQRSTUVWXYZ-' .abcdefghijklmnopqrstuvwxyz", accents = 'ÁÉÍÓÚÑÇÜÀÈÂÊÔÆØáéíóúñçüàèâêôæø';
       const keys = (set: string) => [...set].map(c => ({ label: c === ' ' ? 'Spc' : c, value: c })).concat([{ label: 'Del', value: '\b' }, { label: 'OK', value: '\n' }, { label: acc ? 'ABC' : 'Àé', value: '§' }]);
-      const m = new Menu(this, keys(plain), { x: 8, y: 49, w: 224, cols: 10, rowH: 14, cancel: true, size: 9, grid: true }); const off = pump(this, m);
+      const m = new Menu(this, keys(plain), { x: 8, y: 49, w: 224, cols: 10, rowH: 14, cancel: true, size: 9.5, grid: true, plain: true }); const off = pump(this, m);
       let blink = 0;
       const upd = () => { setLabel(shown, name + (name.length < max && blink < 0.5 ? '|' : '')); };
       const tick = this.time.addEvent({ delay: 450, loop: true, callback: () => { blink = blink ? 0 : 1; upd(); } });

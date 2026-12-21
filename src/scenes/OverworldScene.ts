@@ -5,7 +5,7 @@ import { C } from '../core/content';
 import { ensureFx } from './battleFx';
 import { G, saveGame, healParty, giveItem, markSeen, spawn, addCreature, awardSeal } from '../state';
 import { weighted, randInt } from '../core/rng';
-import { DialogBox, pump, runMenu, label, setLabel, tablet, W, H, applyCamera, View, INK, AMBER, primary } from '../ui/ui';
+import { DialogBox, pump, runMenu, label, setLabel, tablet, W, applyCamera, View, INK, AMBER, primary, viewH } from '../ui/ui';
 import { DV, OPP, DIR_ROW, crTex, CR_STARTER, type Dir } from '../world/sprites';
 import { ISLANDS, islandOf } from '../world/islands';
 import { TRIAL_COUNT, trialOfMap, trialOf, sealCount, hasSeal, ferryOpen, ferryLockText } from '../world/story';
@@ -37,7 +37,7 @@ export class OverworldScene extends Phaser.Scene {
 
   create(data: { fromSave?: boolean }) {
     applyCamera(this);
-    this.dlg = new DialogBox(this, 300); pump(this, this.dlg);
+    this.dlg = new DialogBox(this, 300, true); pump(this, this.dlg);
     const s = G.s; this.dir = s.dir; this.busy = false; this.mv = null; this.path = [];
     this.loadMap(s.map, s.x, s.y, false);
     this.events.on(Phaser.Scenes.Events.RESUME, () => { Audio.play(this.mapSong()); this.mv = null; });
@@ -152,7 +152,7 @@ export class OverworldScene extends Phaser.Scene {
   private updateCamera() {
     const cam = this.cameras.main, mw = this.map.width * 16, mh = this.map.height * 16, R = View.R;
     const sx = mw <= W ? (mw - W) / 2 : Phaser.Math.Clamp(this.player.x - W / 2, 0, mw - W);
-    const sy = mh <= H ? (mh - H) / 2 : Phaser.Math.Clamp(this.player.y - H / 2 - 4, 0, mh - H);
+    const VH = viewH(this), sy = mh <= VH ? (mh - VH) / 2 : Phaser.Math.Clamp(this.player.y - VH / 2 - 4, 0, mh - VH);
     cam.setScroll(Math.round(sx * R) / R, Math.round(sy * R) / R);
   }
   private bannerObjs: Phaser.GameObjects.GameObject[] = [];
@@ -230,8 +230,8 @@ export class OverworldScene extends Phaser.Scene {
     for (let i = 0; i < n; i++) {
       const s = this.add.image(0, 0, 'fx-' + shape).setScrollFactor(0).setDepth(95).setTint(tint).setScale(shape === 'dot' ? 0.07 + (i % 3) * 0.025 : 0.14).setAlpha(0); this.layers.push(s);
       if (shape === 'spark') { // a glint that blinks on and off in place
-        const blink = () => { if (!s.active) return; s.setPosition(Math.random() * W, Math.random() * 150); this.tweens.add({ targets: s, alpha: { from: 0, to: alpha }, duration: 500, yoyo: true, delay: Math.random() * 3000, onComplete: blink }); }; blink(); continue; }
-      const run = () => { if (!s.active) return; const life = 5000 + Math.random() * 5000, x0 = Math.random() * (W + 60) - 30, y0 = fall > 2 ? -8 : Math.random() * 160, t = life / 1000; s.setPosition(x0, y0).setAlpha(alpha).setRotation(Math.random() * 6);
+        const blink = () => { if (!s.active) return; s.setPosition(Math.random() * W, Math.random() * (viewH(this) - 10)); this.tweens.add({ targets: s, alpha: { from: 0, to: alpha }, duration: 500, yoyo: true, delay: Math.random() * 3000, onComplete: blink }); }; blink(); continue; }
+      const run = () => { if (!s.active) return; const life = 5000 + Math.random() * 5000, x0 = Math.random() * (W + 60) - 30, y0 = fall > 2 ? -8 : Math.random() * viewH(this), t = life / 1000; s.setPosition(x0, y0).setAlpha(alpha).setRotation(Math.random() * 6);
         this.tweens.add({ targets: s, x: x0 + drift * t + Math.sin(i) * 8, y: y0 + fall * t, rotation: s.rotation + (shape === 'leaf' ? 4 : 0), duration: life, onComplete: run });
         if (fall <= 2) this.tweens.add({ targets: s, alpha: 0, duration: 900, delay: life - 900 }); };
       this.time.delayedCall(i * 350, run);
@@ -418,7 +418,7 @@ export class OverworldScene extends Phaser.Scene {
       if (st.setFlag) G.s.flags[st.setFlag] = true;
       if (st.heal) { G.s.lastCamp = { map: this.mapName, x: this.px, y: this.py }; Audio.duck(1500); Audio.sfxPlay('heal'); healParty(); this.cameras.main.flash(G.options.reducedFlashing ? 0 : 400, 255, 240, 200); await this.wait(1300); }
       if (st.shop) { this.dlg.hide(); await this.openMenu('shop', { stock: (st.shop as string[]).filter(id => C.items[id] && !C.items[id].storyOnly && (C.items[id].minSeals ?? 0) <= sealCount(G.s)) }); }
-      if (st.buyBike) { const ok = await runMenu(this, [{ label: `Buy the bike (${BIKE_PRICE}g)`, value: true, disabled: G.s.money < BIKE_PRICE }, { label: 'Not now', value: false }], { x: 110, y: 72, w: 126, depth: 370 }); this.dlg.hide();
+      if (st.buyBike) { const ok = await runMenu(this, [{ label: `Buy the bike (${BIKE_PRICE}g)`, value: true, disabled: G.s.money < BIKE_PRICE }, { label: 'Not now', value: false }], { x: 110, y: 72 + viewH(this) - 160, w: 126, depth: 370 }); this.dlg.hide();
         if (ok) { G.s.money -= BIKE_PRICE; G.s.flags.bike = true; G.s.flags.riding = true; Audio.sfxPlay('caught'); await this.dlg.say(`${G.s.player.name} got the Trail Bike! Click BIKE or press B to hop on and off.`); await this.dlg.say('Fresh off the slip. She flies. Your friend Reza bought one an hour ago and tore off for the ferry.', 'Shipwright Sal'); }
         else await this.dlg.say(G.s.money < BIKE_PRICE ? `It is ${BIKE_PRICE}g. Win a few battles and come back.` : 'She will be here when you are ready.', 'Shipwright Sal'); }
       if (st.archive) { this.dlg.hide(); await this.openMenu('archive'); }
@@ -473,8 +473,8 @@ export class OverworldScene extends Phaser.Scene {
       this.busy = true; this.player.anims.stop(); Audio.sfxPlay('encounter'); this.dlg.hide(); this.menuBtn.setVisible(false);
       req.knownFoes = req.foe.map(f => f.species).filter(sp => G.s.journal.seen.includes(sp));
       for (const f of req.foe) markSeen(f.species);
-      this.scene.launch('Battle', { ...req, onEnd: (r: 'win' | 'lose' | 'run' | 'caught') => { this.scene.stop('Battle'); this.scene.resume(); this.menuBtn.setVisible(true); this.cameras.main.fadeIn(250); res(r); } });
-      this.scene.pause();
+      this.scene.launch('Battle', { ...req, onEnd: (r: 'win' | 'lose' | 'run' | 'caught') => { this.scene.stop('Battle'); this.scene.setVisible(true); this.scene.resume(); this.menuBtn.setVisible(true); this.cameras.main.fadeIn(250); res(r); } });
+      this.scene.pause(); this.scene.setVisible(false);
     });
   }
   /** Fishing: cast the best rod you own at the water you face. Better rods bite more often and pull up rarer, stronger organisms. */
@@ -557,7 +557,7 @@ export class OverworldScene extends Phaser.Scene {
     await this.wait(400); this.cameras.main.flash(G.options.reducedFlashing ? 0 : 900, 255, 255, 255); Audio.play(song('ending', 'title'));
     await this.runScript('ending'); this.busy = true;
     const r = this.npcs.find(x => x.name === 'reza'); if (!r && this.map.getObjectLayer('npcs')?.objects.some(o => o.name === 'reza')) { this.cameras.main.fadeOut(300); await this.wait(320); this.loadMap(this.mapName, this.px, this.py, false, false); this.cameras.main.fadeIn(300); this.busy = true; }
-    const objs: Phaser.GameObjects.GameObject[] = [this.add.rectangle(0, 0, W, H, 0x10180f, 0.92).setOrigin(0).setScrollFactor(0).setDepth(600)];
+    const objs: Phaser.GameObjects.GameObject[] = [this.add.rectangle(0, 0, W, 400, 0x10180f, 0.92).setOrigin(0).setScrollFactor(0).setDepth(600)];
     const secs = G.s.playSeconds + Math.floor((Date.now() - G.sessionStart) / 1000);
     const lines: [string, number, number, number][] = [['FOSSIL SAFARI', 16, 900, 12], ['The Rift is mended.', 10, 900, 36], [`Rift Keeper ${G.s.player.name}`, 9, 700, 52], [`${TRIAL_COUNT} Strata Seals   ·   ${G.s.journal.caught.length} of ${C.creatureList.length} creatures recorded   ·   ${fmtTime(secs)} played`, 7.5, 700, 63],
       ['Every creature in this game was a real animal. Every fact was checked against the fossil record.', 7.5, 700, 86], ['Thank you for playing!', 9, 900, 110]];

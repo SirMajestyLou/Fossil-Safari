@@ -133,7 +133,7 @@ export class BattleScene extends Phaser.Scene {
   /** Middle of a creature's body, where effects start and land. */
   private mid(side: Side) { const s = side === 'foe' ? this.foeSpr : this.plSpr; return { x: s.x, y: (s.getData('baseY') ?? s.y) - s.displayHeight * 0.42 }; }
   /** The backdrop jolts and swells for a moment, so a hit is felt across the whole field. */
-  private jolt(power: number) { const b = this.bg, sx = b.getData('sx'), sy = b.getData('sy'); this.tweens.killTweensOf(b); b.setPosition(W / 2, 80).setScale(sx, sy);
+  private jolt(power: number) { if (power >= 1 && !G.options.reducedFlashing) this.cameras.main.shake(power > 1 ? 170 : 90, power > 1 ? 0.007 : 0.003); const b = this.bg, sx = b.getData('sx'), sy = b.getData('sy'); this.tweens.killTweensOf(b); b.setPosition(W / 2, 80).setScale(sx, sy);
     this.tweens.add({ targets: b, scaleX: sx * (1 + 0.018 * power), scaleY: sy * (1 + 0.018 * power), duration: 70, yoyo: true, ease: 'Quad.easeOut' });
     this.tweens.add({ targets: b, x: W / 2 + 1.5 * power, duration: 40, yoyo: true, repeat: 2, onComplete: () => b.setPosition(W / 2, 80).setScale(sx, sy) }); }
   /** the running move animation, so nothing is left on screen when the battle closes */
