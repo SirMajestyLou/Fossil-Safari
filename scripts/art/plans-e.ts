@@ -83,7 +83,7 @@ export function biped(x: Ctx, st: number, s: Spec) {
   const leg = (s.leg ?? 27) * [0.92, 0.97, 1][st], b = s.bulk ?? 1, BL = s.bodyL ?? 17, TL = (s.tail ?? 44) * 0.82, lb = s.legW ?? Math.sqrt(b), fea = s.fea ?? 0, quad = s.quad ?? 0, nk = s.neckW ?? 1;
   const hx = 42, hy = G - leg, pitch = s.pitch ?? (quad ? 5 * quad : 0), sx = hx + BL, sy = hy - 1 + pitch;
   const nl = s.neck ?? 12, na = s.neckA ?? 0.95, nbx = sx + 4.5 * b, nby = sy - 3.6 * b, nx = nbx + Math.cos(na) * nl, ny = nby - Math.sin(na) * nl;
-  const spine: TubePt[] = [[hx - TL, hy - 4.5 + (s.tailDrop ?? 0), 0.6], [hx - TL * 0.66, hy - 3.4 + (s.tailDrop ?? 0) * 0.5, 2.1 * Math.sqrt(b)], [hx - TL * 0.33, hy - 2.6, 4.5 * b], [hx - 4, hy - 1.6, 7.3 * b], [hx + BL * 0.46, hy - 1 + pitch * 0.4, (s.belly ?? 9.3) * b], [sx, sy, 7.5 * b], [nbx, nby, 5.4 * b * nk],
+  const spine: TubePt[] = [[hx - TL, hy - 4.5 + (s.tailDrop ?? 0), 0.6], [hx - TL * 0.66, hy - 3.4 + (s.tailDrop ?? 0) * 0.5, 2.1 * Math.sqrt(b)], [hx - TL * 0.33, hy - 2.6, 4.5 * b], [hx - 4, hy - 1.6, 7.3 * b], [hx + BL * 0.46, hy - 1 + pitch * 0.4, (s.belly ?? 9.3) * b], [sx, sy, (s.sh ?? 7.5) * b], [nbx, nby, (s.nb ?? 5.4) * b * nk],
     [(nbx + nx) / 2 - nl * 0.1, (nby + ny) / 2 + nl * 0.04, 4.1 * Math.sqrt(b) * nk], [nx, ny, 3.5 * Math.sqrt(b) * nk * (s.neckEnd ?? 1)]];
   const body = tube(spine, 0.9, 0.5), bb = [hx - TL - 2, Math.min(ny, hy) - 14, nx + 6, G];
   const legDraw = (dx: number, R: string[], dy = 0) => {

@@ -17,6 +17,10 @@ export interface SaveData {
   streak?: { species: string; n: number };
   /** Legendary hunts under way (2.4): how far each trail of clues has been followed, and how many times the legend got away. */
   hunts?: Record<string, { stage: 0 | 1 | 2; tries: number }>;
+  /** The Stampede (2.5): best wave reached and runs made. */
+  stampede?: { best: number; runs: number };
+  /** The Fossil League (2.5): titles won (the season is one more) and the furthest round won. */
+  league?: { titles: number; best: number };
   /** Strata Seals held: trial numbers 1 to 12, in the order they were earned. */
   seals: number[];
 }
@@ -45,8 +49,11 @@ export function migrate(raw: any): SaveData {
   if (raw.version > SAVE_VERSION) throw new Error(`Save is from a newer version (${raw.version})`);
   let s = raw;
   while (s.version < SAVE_VERSION) { const m = MIGRATIONS[s.version]; if (!m) throw new Error('No migration from v' + s.version); s = m(s); }
+  // 2.5: legends keep their organism's own name (they were once given a title as a nickname); the star marks them
+  for (const c of [...(s.party ?? []), ...(s.archive ?? [])]) if (c && c.legend && LEGEND_TITLES.includes(c.nickname)) delete c.nickname;
   return s as SaveData;
 }
+const LEGEND_TITLES = ['Ghost Fang', 'Old Tyrant', 'Sky Emperor', 'Frost Monarch'];
 export const slotKey = (slot: number) => `fossil-safari/slot-${slot}`;
 export async function writeSlot(st: StorageAdapter, slot: number, data: SaveData) { data.version = SAVE_VERSION; data.savedAt = new Date().toISOString(); await st.set(slotKey(slot), JSON.stringify(data)); }
 export async function readSlot(st: StorageAdapter, slot: number): Promise<SaveData | null> { const v = await st.get(slotKey(slot)); return v ? migrate(JSON.parse(v)) : null; }

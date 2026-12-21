@@ -37,10 +37,10 @@ export class BattleScene extends Phaser.Scene {
     // other trainers usually pick their best move, wild organisms act loosely.
     const boss = !!req.seal || !!req.trainerId?.startsWith('rival');
     const early = sealCount(G.s) === 0; // before the first Seal everyone goes easier: the opening hours teach, they do not punish
-    const ai = req.alpha || req.giant ? 'keen' : req.wild ? 'random' : early ? (req.seal ? 'keen' : 'random') : boss ? 'smart' : 'keen';
-    const foeHeals = !boss || early ? 0 : req.seal ? (req.seal >= 7 ? 2 : 1) : req.trainerId === 'rival-1' ? 0 : 1;
+    const ai = req.ai ? req.ai : req.alpha || req.giant ? 'keen' : req.wild ? 'random' : early ? (req.seal ? 'keen' : 'random') : boss ? 'smart' : 'keen';
+    const foeHeals = req.foeHeals !== undefined ? req.foeHeals : !boss || early ? 0 : req.seal ? (req.seal >= 7 ? 2 : 1) : req.trainerId === 'rival-1' ? 0 : 1;
     this.dbl = !!req.double && !req.wild;
-    const opts = { player: G.s.party, foe: req.foe, wild: req.wild, trainerName: req.trainerName, rng: G.rng, bag: G.s.bag, ai: ai as 'random' | 'keen' | 'smart', foeHeals, giant: !!req.giant && req.wild, fleeAfter: req.wild ? req.fleeAfter : undefined };
+    const opts = { player: G.s.party, foe: req.foe, wild: req.wild, trainerName: req.trainerName, rng: G.rng, bag: G.s.bag, ai: ai as 'random' | 'keen' | 'smart', foeHeals, giant: !!req.giant && req.wild, fleeAfter: req.wild ? req.fleeAfter : undefined, bagShut: req.bagShut, edge: req.edge, foeEdge: req.foeEdge };
     if (this.dbl) { this.d = new DoubleBattle(C, opts); this.b = this.d; } else this.b = new Battle(C, opts);
     Audio.play(req.music ?? (req.wild ? 'battle' : 'trainer'));
     this.add.rectangle(0, 0, W, 160, 0x1c1710).setOrigin(0);
@@ -160,7 +160,7 @@ export class BattleScene extends Phaser.Scene {
     c.add(label(this, x + 6, y + 3.5, starName(C, cr), { size: 8.5, min: 6, weight: 900, w: w - 13.5 - lv.width }));
     // scientific name small underneath; the genus alone when the full name would not fit
     const sw = side === 'foe' ? w - 24 : 72, sci = sciName(def); c.add(label(this, x + 7, y + (side === 'foe' ? 23.2 : 22.2), fit(sci, { size: 6.5, min: 6, w: sw }).lines[0].endsWith('...') ? def.genus : sci, { size: 6.5, min: 6, w: sw }).setAlpha(0.7));
-    const st = cr.alpha ? 'Den Alpha' : cr.giant ? 'Giant' : cr.legend ? 'Legend' : def.stages[stageIndex(def, cr.level)].name;
+    const st = side === 'foe' && this.req.tag ? this.req.tag : cr.alpha ? 'Den Alpha' : cr.giant ? 'Giant' : cr.legend ? 'Legend' : def.stages[stageIndex(def, cr.level)].name;
     if (side === 'foe' && G.s.journal.caught.includes(cr.species)) { const g = this.add.graphics(); g.fillStyle(INK).fillCircle(x + w - 10, y + 27.6, 2.6).fillStyle(0xd98e2b).fillCircle(x + w - 10, y + 27.6, 2); c.add(g); }
     if (cr.status) { const [tag, col] = STATUS_TAG[cr.status] ?? ['???', 0]; const g = this.add.graphics().fillStyle(INK).fillRoundedRect(x + 7, y + 13.5, 22, 8.5, 2).fillStyle(col).fillRoundedRect(x + 7.6, y + 14.1, 20.8, 7.3, 1.6); c.add(g); c.add(label(this, x + 18, y + 13.6, tag, { light: true, size: 6.5, weight: 900, align: 'center' })); }
     else c.add(label(this, x + 7, y + 13.5, st, { size: 7, w: 35, min: 5 }).setAlpha(0.7));
@@ -398,6 +398,7 @@ export class BattleScene extends Phaser.Scene {
     if (v === 'moves') return this.chooseMove();
     if (v === 'run') return { kind: 'run' };
     if (v === 'party') { if (!this.b.canSwitch()) { await this.say(`${who} is mired and can't switch out!`); return null; } const i = await this.choosePartner(true); return i == null || i === this.b.pi ? null : { kind: 'switch', index: i }; }
+    if (v === 'bag' && this.req.bagShut) { await this.say(this.req.bagShut); return null; } // 2.5: the Stampede and League matches
     if (v === 'bag') { const r = await this.menuPage('bag', { mode: 'battle', wild: this.req.wild }); return r ? { kind: 'item', itemId: r.itemId, target: r.target } : null; }
     return null;
   }

@@ -34,6 +34,7 @@ function town(trail: Built) {
   m.set(12, 15, 'crate', 'decor'); m.set(13, 16, 'barrel', 'decor'); m.npc('shipwright', 12, 16, { sprite: 'shipwright', dir: 'up', script: 'shipwright' });
   m.stamp('palm', 25, 17); m.stamp('palm', 17, 15); m.set(17, 5, 'cannon', 'decor'); m.set(11, 4, 'jolly', 'decor'); m.set(9, 14, 'anchor', 'decor'); m.set(11, 15, 'jolly', 'decor'); m.set(24, 12, 'shells', 'decor'); m.set(5, 14, 'chest', 'decor'); m.npc('town-chest', 5, 14, { script: 'town-chest' });
   m.npc('reserve-keeper', 23, 11, { sprite: 'hunter', dir: 'down', script: 'reserve-keeper' });
+  m.npc('league-herald', 18, 11, { sprite: 'student', dir: 'down', script: 'league-herald' }); // 2.5: the Fossil League
   m.npc('gate-ranger', 13, 4, { sprite: 'ranger', dir: 'right', script: 'need-starter', hideIfFlag: 'gotStarter' });
   m.trigger('need-starter', 14, 3, 2, 1, { script: 'need-starter', ifNotFlag: 'gotStarter', pushBack: true });
   m.warp(7, 9, 'field-station', 5, 8, 'up'); m.warp(21, 9, 'ranger-camp', 5, 8, 'up');

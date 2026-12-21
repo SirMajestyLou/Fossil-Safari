@@ -15,7 +15,8 @@ export function calcStat(C: Content, def: CreatureDef, level: number, k: StatKey
 export const maxHp = (C: Content, c: Creature) => calcStat(C, C.creatures[c.species], c.level, 'hp') * (c.giant && c.giant > 1 ? c.giant : 1);
 /** Name shown for a creature: its nickname, or its everyday species name ("Woolly Mammoth"). */
 /** Name with a star in front for a rare colour variant, for panels and lists. */
-export const starName = (C: Content, c: Creature) => (c.rare ? '★ ' : '') + nameOf(C, c);
+/** A legend carries a star before its name; a rare colour variant carries a sparkle. */
+export const starName = (C: Content, c: Creature) => (c.legend ? '★ ' : c.rare ? '✦ ' : '') + nameOf(C, c);
 export const nameOf = (C: Content, c: Creature) => c.nickname || C.creatures[c.species].commonName;
 /** Scientific name: genus, plus species when known ("Mammuthus primigenius"). */
 export const sciName = (d: CreatureDef) => (d.species ? `${d.genus} ${d.species}` : d.genus);

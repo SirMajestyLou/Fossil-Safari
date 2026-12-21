@@ -34,7 +34,8 @@ const STATUS_NAMES: Record<StatusId, string> = { envenomed: 'envenomed', 'spore-
 export interface BattleOptions { player: Creature[]; foe: Creature[]; wild: boolean; trainerName?: string; rng: Rng; bag?: Record<string, number>; climate?: string | null;
   /** How the opponent thinks. 'random': weighted chance (wild creatures, Story mode). 'keen': usually its best move. 'smart': also switches out of bad match-ups, heals, sets up and finishes. */
   ai?: 'random' | 'keen' | 'smart'; /** healing salves a smart opponent may use */ foeHeals?: number; /** Hard mode Trials: the player's Bag stays shut */ noItems?: boolean;
-  /** 2.4: a roaming giant (several health bars, a warned surge every third turn, nettable only on its last bar) */ giant?: boolean; /** balance testing only: override the giant's ordinary and surge damage multipliers */ giantTune?: { power?: number; surge?: number }; /** 2.4: a wild organism that slips away after this many turns */ fleeAfter?: number }
+  /** 2.4: a roaming giant (several health bars, a warned surge every third turn, nettable only on its last bar) */ giant?: boolean; /** balance testing only: override the giant's ordinary and surge damage multipliers */ giantTune?: { power?: number; surge?: number }; /** 2.4: a wild organism that slips away after this many turns */ fleeAfter?: number;
+  /** 2.5: the Bag (nets too) stays shut; this line says why (the Stampede, League matches) */ bagShut?: string; /** 2.5: lasting Stampede boosts: multipliers on the player's stats */ edge?: Partial<Record<Exclude<StatKey, 'hp'>, number>>; /** 2.5: late Stampede waves and League seasons: one multiplier on every foe stat but health */ foeEdge?: number }
 export class Battle {
   pi = 0; fi = 0; pv = freshVol(); fv = freshVol(); over = false; result: 'win' | 'lose' | 'run' | 'caught' | null = null;
   climate: string | null; climateTurns = 0; participants = new Set<number>(); pendingLearn: { creature: Creature; move: string }[] = []; caught: Creature | null = null; turn = 0;
@@ -50,6 +51,7 @@ export class Battle {
   protected stat(s: Side, k: Exclude<StatKey, 'hp'>) {
     const c = this.cr(s), def = this.C.creatures[c.species]; let v = calcStat(this.C, def, c.level, k);
     const st = this.vol(s).stages[k as StageKey] ?? 0; v *= this.C.rules.statStageMultipliers[st + 6];
+    if (s === 'player') v *= this.o.edge?.[k] ?? 1; else v *= this.o.foeEdge ?? 1;
     const h = this.trait(c);
     if (h?.kind === 'statMul' && h.stat === k) v *= h.mul;
     if (h?.kind === 'lowHpStatMul' && h.stat === k && c.hp / maxHp(this.C, c) <= h.threshold) v *= h.mul;
@@ -59,7 +61,8 @@ export class Battle {
   firstMessages(): BattleEvent[] {
     const ev: BattleEvent[] = [];
     if (this.o.wild) ev.push({ t: 'msg', text: `A wild ${nameOf(this.C, this.f)} appeared!` });
-    if (this.o.wild && this.f.rare) ev.push({ t: 'msg', text: 'Its colours are different. This is a rare variant, about one in two hundred!' });
+    if (this.o.wild && this.f.legend) ev.push({ t: 'msg', text: 'This is a legend. There is no other like it.' });
+    else if (this.o.wild && this.f.rare) ev.push({ t: 'msg', text: 'Its colours are different. This is a rare variant, about one in two hundred!' });
     else ev.push({ t: 'msg', text: `${this.o.trainerName} wants to battle!` }, { t: 'msg', text: `${this.o.trainerName} sent out ${nameOf(this.C, this.f)}!` });
     ev.push({ t: 'send', side: 'player', index: this.pi }, { t: 'msg', text: `Go, ${nameOf(this.C, this.p)}!` });
     if (this.climate) ev.push({ t: 'msg', text: `${this.C.rules.climate[this.climate].name} grips the field.` });
@@ -89,6 +92,7 @@ export class Battle {
       ev.push({ t: 'send', side: 'player', index: a.index }, { t: 'msg', text: `Go, ${nameOf(this.C, this.p)}!` });
       this.entry('player', ev); this.foeTurn(ev); this.endTurn(ev); return ev;
     }
+    if (a.kind === 'item' && this.o.bagShut) { this.turn--; ev.push({ t: 'msg', text: this.o.bagShut }); return ev; }
     if (a.kind === 'item' && this.o.noItems && this.C.items[a.itemId]?.kind !== 'capsule') { ev.push({ t: 'msg', text: 'Hard mode: the Bag stays shut in a Trial battle.' }); return ev; }
     if (a.kind === 'item') {
       const it = this.C.items[a.itemId]; const bag = this.o.bag ?? {};

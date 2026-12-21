@@ -18,18 +18,22 @@ import { nameOf, maxHp } from '../core/creature';
 import { crTexOf } from '../world/sprites';
 import { GIANT_BARS, giantLevel, GIANT_SCALE, giantSpecies, giantPrize, LEGENDS, LEGEND_TURNS, LEGEND_BOLTS, huntTrails, legendsOpen, type Legend } from '../core/giants';
 import { rematchTeam, REMATCH_REWARD, REMATCH_HELD } from '../core/rematch';
+import { STAMPEDE_SEALS, STAMPEDE_FEE, STAMPEDE_MARKS, BOOSTS, EDGE_MAX, waveKind, waveLevel, waveEdge, waveSpecies, wavePrize, offerBoosts, applyBoost, newEdge, edgeStats, type BoostId } from '../core/stampede';
+import { LEAGUE_ROUNDS, CHAMPION, drawBracket, leagueTeam, leagueEdge, leagueHeals, leaguePrize, type Entrant, type Bracket } from '../core/league';
 import { SAFARI_FEE, SAFARI_NETS, SAFARI_STEPS, SAFARI_RATE, SAFARI_RARE_ODDS, reservePool, reserveLevel, reserveOpen } from '../core/safari';
 import { dayFraction, dayPhase, dayLight, NIGHT_LEGEND_BOOST, SIGHTING_BOOST, sightingTrail, type DayPhase } from '../core/daytime';
 
 type Props = Record<string, any>;
 /** assets/tiles.json: what the 4x tileset contains (written by scripts/art/tiles.ts). */
 interface TileInfo { px: number; margin: number; spacing: number; cols: number; names: Record<number, string>; family: Record<string, string>; order: string[]; edge: Record<string, number>; pool?: Record<string, number>; cover: Record<string, number>; sway: Record<string, number>; fringe: Record<string, [number, number]>; glint: number; fleck: Record<string, number>; alpha: string[]; base: string[] }
+/** A legend is called by its organism's own name (the player asked for this); a star before the name marks it. */
+const legendName = (l: { species: string }) => C.creatures[l.species].commonName;
 /** 2.4: something placed on a trail while the game runs: a roaming giant, a hunted legend, or the signs a legend left behind. */
 interface Roamer { kind: 'giant' | 'legend' | 'tracks'; id: string; species: string; x: number; y: number; img: Phaser.GameObjects.Image | Phaser.GameObjects.Container; extra: Phaser.GameObjects.GameObject[]; next: number; walking: boolean; wet: boolean; bolts: number }
 interface Npc { name: string; x: number; y: number; dir: Dir; sprite?: Phaser.GameObjects.Sprite; props: Props; kind: string; home?: { x: number; y: number }; nextWander?: number; walking?: boolean }
 const propsOf = (o: { properties?: { name: string; value: any }[] }): Props => Object.fromEntries((o.properties ?? []).map(p => [p.name, p.value]));
 const STARTER_COUNTER: Record<string, string> = { dolphin: 'venus-flytrap', 'venus-flytrap': 'ghost-fungus', 'ghost-fungus': 'dolphin', allosaurus: 'mammuthus', stegosaurus: 'allosaurus', mammuthus: 'stegosaurus' };
-export interface BattleRequest { /** two organisms a side (2.1); trainer battles only */ double?: boolean; /** a Safari Hunt meeting (2.0): no battle, only bait, creeping and Reserve Nets */ safari?: boolean; /** part of the day outdoors (2.0): picks the backdrop light for a wild meeting */ phase?: DayPhase; /** an Alpha den fight (1.7): the wild foe picks its moves well */ alpha?: boolean; /** a roaming giant (2.4) */ giant?: boolean; /** a hunted legend (2.4): it slips away after this many turns */ fleeAfter?: number; wild: boolean; foe: Creature[]; trainerId?: string; trainerName?: string; /** Trial number when the opponent is a Warden */ seal?: number; /** opposing species the player had already met before this battle (they get strong/weak hints) */ knownFoes?: string[]; bg: string; canLose?: boolean; /** Battle song id; BattleScene picks the usual one when omitted. */ music?: string }
+export interface BattleRequest { /** two organisms a side (2.1); trainer battles only */ double?: boolean; /** a Safari Hunt meeting (2.0): no battle, only bait, creeping and Reserve Nets */ safari?: boolean; /** part of the day outdoors (2.0): picks the backdrop light for a wild meeting */ phase?: DayPhase; /** an Alpha den fight (1.7): the wild foe picks its moves well */ alpha?: boolean; /** a roaming giant (2.4) */ giant?: boolean; /** a hunted legend (2.4): it slips away after this many turns */ fleeAfter?: number; /** 2.5: the Bag stays shut, with this line as the reason */ bagShut?: string; /** 2.5: Stampede boosts on the player's stats */ edge?: Partial<Record<'atk' | 'def' | 'ins' | 'res' | 'spd', number>>; /** 2.5: a multiplier on the foe's stats */ foeEdge?: number; /** 2.5: how the opponent thinks, when the usual rule does not fit */ ai?: 'random' | 'keen' | 'smart'; /** 2.5: salves the opponent may use */ foeHeals?: number; /** 2.5: a word for the foe's name plate in place of its life stage */ tag?: string; wild: boolean; foe: Creature[]; trainerId?: string; trainerName?: string; /** Trial number when the opponent is a Warden */ seal?: number; /** opposing species the player had already met before this battle (they get strong/weak hints) */ knownFoes?: string[]; bg: string; canLose?: boolean; /** Battle song id; BattleScene picks the usual one when omitted. */ music?: string }
 /** A song id if the music set has it, otherwise a fallback that always exists. */
 const song = (id: string, fallback: string) => (SONGS[id] ? id : fallback);
 const WALK_MS = 150, RUN_MS = 118, BIKE_MS = 84; // 2.0: the player found sprint too fast; run is now about a quarter quicker than walking, the bike well under twice
@@ -510,6 +514,7 @@ export class OverworldScene extends Phaser.Scene {
         else await this.dlg.say('The spot is still here. Come back and try again any time.'); }
       if (st.lab) await this.lab();
       if (st.safari) await this.safariGate();
+      if (st.league) await this.league();
       if (st.alpha) { const go = await runMenu(this, [{ label: 'Step inside', right: `Lv ${Math.min(60, (TRIALS.find(x => x.trail === st.alpha)?.level ?? 9) + 2)}`, value: true }, { label: 'Back away', value: false }], { x: 120, y: 72 + viewH(this) - 160, w: 116, depth: 370 }); this.dlg.hide(); if (go) await this.alphaDen(st.alpha); }
       if (st.ferry) { this.dlg.hide(); if (await this.ferry()) return; }
       if (st.battle) { this.dlg.hide(); const tr = C.trainers[st.battle]; const npcR = this.npcs.find(n => n.props.sprite === tr.sprite) ?? npc; await this.trainerBattle(npcR ?? { name: tr.id, x: 0, y: 0, dir: 'down', props: {}, kind: 'npc' }, true, tr.id); }
@@ -650,7 +655,8 @@ export class OverworldScene extends Phaser.Scene {
     const bg = this.add.graphics().setScrollFactor(0).setDepth(301).fillStyle(INK, 0.8).fillRoundedRect(3, 20, t.width + 10, 13, 4); this.safariHud = [bg, t];
   }
   private async safariGate() {
-    const go = await runMenu(this, [{ label: `Start a Safari Hunt ($${SAFARI_FEE})`, value: 'go', disabled: G.s.money < SAFARI_FEE }, { label: 'How does it work?', value: 'how' }, { label: 'Chameleon sightings', value: 'cham' }, { label: 'Legendary hunts', value: 'legend' }, { label: 'Not now', value: 'no' }], { x: 96, y: 62 + viewH(this) - 160, w: 140, depth: 370 }); this.dlg.hide();
+    const go = await runMenu(this, [{ label: `Start a Safari Hunt ($${SAFARI_FEE})`, value: 'go', disabled: G.s.money < SAFARI_FEE }, { label: 'How does it work?', value: 'how' }, { label: 'The Stampede', value: 'herd' }, { label: 'Chameleon sightings', value: 'cham' }, { label: 'Legendary hunts', value: 'legend' }, { label: 'Not now', value: 'no' }], { x: 96, y: 50 + viewH(this) - 160, w: 140, depth: 370 }); this.dlg.hide();
+    if (go === 'herd') { await this.stampede(); return; }
     if (go === 'how') { await this.dlg.say(`You get ${SAFARI_NETS} Reserve Nets and ${SAFARI_STEPS} steps. Your own organisms stay out of it. Toss bait to calm a wild one, creep closer, then throw.`, 'Keeper Odell'); await this.dlg.say('The Reserve holds organisms from every island you have reached, and rare colours turn up there five times as often.', 'Keeper Odell'); return; }
     if (go === 'cham') { const t = sightingTrail(TRIALS, sealCount(G.s), this.playSecs()); await this.dlg.say(`Hunters say the great chameleon was seen on ${t.place} today. It hides in the deepest grass and mostly shows itself after dark.`, 'Keeper Odell'); await this.dlg.say('It moves on every day, so ask me again tomorrow. Bring your best nets.', 'Keeper Odell'); return; }
     if (go === 'legend') { await this.legendTalk(); return; }
@@ -691,6 +697,105 @@ export class OverworldScene extends Phaser.Scene {
       this.busy = true; await this.dlg.say(msg); this.dlg.hide();
     }
     if (r === 'lose') await this.blackout(); else this.busy = false;
+  }
+  // ---------------- 2.5 the Stampede and the Fossil League ----------------
+  /** The Stampede: wave after wave of wild organisms with no healing but the one boost picked after each wave. */
+  private async stampede() {
+    const K = 'Keeper Odell', seals = sealCount(G.s), rec = (G.s.stampede ??= { best: 0, runs: 0 });
+    if (seals < STAMPEDE_SEALS) { await this.dlg.say(`When the herds run, the whole Reserve shakes. Earn ${STAMPEDE_SEALS} Seals and I will let you stand in their way.`, K); return; }
+    await this.dlg.say(rec.best ? `The herds are running again. Your best is wave ${rec.best}.` : 'The herds are running. Stand your ground for as many waves as you can.', K);
+    for (;;) {
+      const go = await runMenu(this, [{ label: `Face the Stampede ($${STAMPEDE_FEE})`, value: 'go', disabled: G.s.money < STAMPEDE_FEE }, { label: 'How does it work?', value: 'how' }, { label: 'Not now', value: 'no' }], { x: 96, y: 86 + viewH(this) - 160, w: 140, depth: 370 }); this.dlg.hide();
+      if (go === 'how') { await this.dlg.say('Wild organisms charge one after another. Nobody heals you between waves and the Bag stays shut. After each wave you pick one of three boosts.', K); await this.dlg.say('Every fifth wave a Herd Leader charges, and every tenth a colossal one with two health bars. It ends when your team is down or you walk away. You keep what you earned either way.', K); continue; }
+      if (go !== 'go') { if (G.s.money < STAMPEDE_FEE) await this.dlg.say(`It costs $${STAMPEDE_FEE} to mend the fences afterwards. Come back when you have it.`, K); return; }
+      break;
+    }
+    G.s.money -= STAMPEDE_FEE; rec.runs++; healParty(); Audio.sfxPlay('confirm');
+    await this.dlg.say('I have rested your team. Here they come!', K); this.dlg.hide();
+    const edge = newEdge(), open = reserveOpen(TRIALS, seals); let wave = 0, earned = 0, last: string | undefined, why: 'lose' | 'leave' = 'leave';
+    for (;;) {
+      const w = wave + 1, kind = waveKind(w), sp = waveSpecies(C.creatureList, open, w, G.rng, last); last = sp;
+      const foe = spawn(sp, waveLevel(Math.max(...G.s.party.map(c => c.level)), w)), name = C.creatures[sp].commonName;
+      if (kind === 'leader') { foe.alpha = true; foe.held = REMATCH_HELD[(w / 5) % REMATCH_HELD.length]; }
+      if (kind === 'colossal') { foe.giant = 2; foe.hp = maxHp(C, foe); foe.held = REMATCH_HELD[(w / 5) % REMATCH_HELD.length]; }
+      this.busy = true;
+      await this.dlg.say(kind === 'colossal' ? `Wave ${w}: the ground shakes. A colossal ${name}, Level ${foe.level}, with two health bars!` : kind === 'leader' ? `Wave ${w}: the Herd Leader! A huge ${name}, Level ${foe.level}.` : `Wave ${w}: a ${name} breaks from the herd. Level ${foe.level}.`); this.dlg.hide();
+      const r = await this.startBattle({ wild: true, foe: [foe], bg: 'battle-ferns', phase: this.phase, giant: kind === 'colossal', alpha: kind === 'leader', tag: kind === 'colossal' ? 'Colossal' : kind === 'leader' ? 'Herd Leader' : `Wave ${w}`, bagShut: 'The herd is on you. There is no time to open the Bag!', edge: edgeStats(edge), foeEdge: waveEdge(w), music: kind === 'herd' ? undefined : 'trial' });
+      this.busy = true;
+      if (r !== 'win') { why = r === 'lose' ? 'lose' : 'leave'; break; }
+      wave = w; const prize = wavePrize(w); earned += prize; Audio.sfxPlay('confirm');
+      await this.dlg.say(`Wave ${w} is cleared! $${prize} more, $${earned} so far. Pick a boost before the next wave.`);
+      const offer = offerBoosts(C, G.s.party, edge, G.rng), steps = { fang: edge.atk, hide: edge.def, wind: edge.spd } as Record<string, number>;
+      const pick = await runMenu<BoostId | 'leave'>(this, [...offer.map(b => ({ label: BOOSTS[b].short, right: b in steps ? `${steps[b]}/${EDGE_MAX}` : '', value: b as BoostId | 'leave' })), { label: 'Leave with your winnings', right: '', value: 'leave' as BoostId | 'leave' }], { x: 30, y: 62 + viewH(this) - 160, w: 206, depth: 370, cancel: false }); this.dlg.hide();
+      if (pick === 'leave' || !pick) break;
+      await this.dlg.say(applyBoost(C, pick, G.s.party, edge, c => nameOf(C, c)));
+    }
+    G.s.money += earned; const first = wave > rec.best; if (first) rec.best = wave; healParty();
+    await this.dlg.say(why === 'lose' ? `The herd thunders past and I pull you clear. You held for ${wave} wave${wave === 1 ? '' : 's'}.` : `You step out of the dust after ${wave} wave${wave === 1 ? '' : 's'}.`, K);
+    await this.dlg.say(`${earned ? `You earned $${earned}. ` : ''}${first && wave ? `Wave ${wave} is your new best! ` : rec.best ? `Your best is wave ${rec.best}. ` : ''}Your team is rested.`, K);
+    for (const m of STAMPEDE_MARKS) if (rec.best >= m.wave && !G.s.flags['stampede:' + m.wave]) { G.s.flags['stampede:' + m.wave] = true; G.s.money += m.money; if (m.item) giveItem(m.item, m.count ?? 1); Audio.sfxPlay('caught');
+      await this.dlg.say(`Wave ${m.wave}! I name you ${m.title}. Here is $${m.money}${m.item ? ` and ${m.count} ${C.items[m.item].name}${(m.count ?? 1) > 1 ? 's' : ''}` : ''}.`, K); }
+    await saveGame(); this.toast('Autosaved'); this.dlg.hide();
+  }
+  /** The Fossil League: three bracket rounds and the title match, with no healing in between. */
+  private async league() {
+    const H = 'Herald Juno';
+    if (!G.s.flags['rift-mended']) { await this.dlg.say('The Fossil League gathers the best keepers of every island. It opens when the Rift is mended. Come back with all twelve Seals.', H); return; }
+    const rec = (G.s.league ??= { titles: 0, best: 0 }), season = rec.titles + 1;
+    await this.dlg.say(rec.titles ? `Welcome back, Champion. Season ${season} is harder than the last. Will you defend your title?` : 'Welcome to the Fossil League! Eight keepers, one bracket, one champion.', H);
+    for (;;) {
+      const go = await runMenu(this, [{ label: `Enter season ${season}`, value: 'go' }, { label: 'How does it work?', value: 'how' }, { label: 'Not now', value: 'no' }], { x: 110, y: 86 + viewH(this) - 160, w: 126, depth: 370 }); this.dlg.hide();
+      if (go === 'how') { await this.dlg.say(`Win three rounds, then the title match against ${rec.titles ? 'the keeper who wants your crown' : 'the champion'}. Nobody heals your team between matches, and the Bag stays shut during a match.`, H); await this.dlg.say('Between matches you may use your own Bag. Every title you win opens a harder season with bigger prizes.', H); continue; }
+      if (go !== 'go') return; break;
+    }
+    healParty(); await this.dlg.say('The League medics rest your team before the first round. After that you are on your own.', H);
+    const partner = G.s.rivalStarter && C.creatures[G.s.rivalStarter] ? G.s.rivalStarter : (C.creatureList.find(c => c.starter && c.id !== G.s.starter) ?? C.creatureList[0]).id;
+    const wardens: Entrant[] = TRIALS.map(t => ({ id: 'warden-' + t.n, name: t.warden, trainer: 'warden-' + t.n, island: t.island })), rival: Entrant = { id: 'rival', name: 'Reza', trainer: 'rival-d', island: 'mammoth' };
+    const br = drawBracket(wardens, rival, season, G.rng), full = (e: Entrant) => (e.id === CHAMPION.id ? (rec.titles ? 'Challenger Vesper' : CHAMPION.name) : e.id === 'rival' ? 'Rival Reza' : `${C.trainers[e.trainer!]?.title ?? 'Warden'} ${e.name}`);
+    let won = 0, earned = 0;
+    for (let round = 0; round < 4; round++) {
+      const opp = round < 3 ? br.path[round] : CHAMPION, card = this.bracketCard(br, round);
+      await this.dlg.say(`${LEAGUE_ROUNDS[round]}: ${G.s.player.name} against ${full(opp)}.`, H); card.forEach(o => o.destroy());
+      for (;;) { // between matches the player may tend the team from their own Bag, or walk away
+        const pick = await runMenu(this, [{ label: 'Start the match', value: 'go' }, { label: 'Open the Bag', value: 'bag' }, { label: 'Check the team', value: 'team' }, { label: 'Withdraw', value: 'out' }], { x: 120, y: 74 + viewH(this) - 160, w: 116, depth: 370, cancel: false }); this.dlg.hide();
+        if (pick === 'bag') { await this.openMenu('bag'); this.busy = true; continue; }
+        if (pick === 'team') { await this.openMenu('party'); this.busy = true; continue; }
+        if (pick === 'out') { await this.dlg.say('Withdraw from the League? Your run ends here.'); const sure = await runMenu(this, [{ label: 'Stay in', value: false }, { label: 'Withdraw', value: true }], { x: 150, y: 86 + viewH(this) - 160, w: 86, depth: 370 }); this.dlg.hide(); if (sure) { round = 9; break; } continue; }
+        if (!G.s.party.some(c => c.hp > 0)) { await this.dlg.say('Nobody on your team can stand. Open the Bag first, or withdraw.'); continue; }
+        break;
+      }
+      if (round > 3) break;
+      const foe = leagueTeam(C, opp, season, round, partner).map(p => { const c = spawn(p.species, p.level); if (p.held) c.held = p.held; return c; });
+      const r = await this.startBattle({ wild: false, foe, trainerId: `league-${season}-${opp.id}`, trainerName: full(opp), bg: 'battle-trial', music: round === 3 ? 'final' : 'trial', ai: 'smart', foeHeals: leagueHeals(season, round), foeEdge: leagueEdge(season), bagShut: 'League rules: the Bag stays shut during a match.' });
+      this.busy = true;
+      if (r !== 'win') break;
+      won = round + 1; const prize = leaguePrize(season, round); earned += prize; G.s.money += prize;
+      if (round < 3) { Audio.sfxPlay('confirm'); await this.dlg.say(`${G.s.player.name} wins the ${LEAGUE_ROUNDS[round].toLowerCase()}! $${prize} in prize money. Your team gets no rest.`, H); }
+    }
+    rec.best = Math.max(rec.best, won);
+    if (won === 4) {
+      rec.titles++; G.s.flags['league-champion'] = true; giveItem('fossil-grade-capsule', 1);
+      if (SONGS['seal']) Audio.play('seal'); else Audio.sfxPlay('seal'); this.cameras.main.flash(G.options.reducedFlashing ? 0 : 500, 255, 236, 170);
+      const card = this.bracketCard(br, 4);
+      await this.dlg.say(`${G.s.player.name} is the Fossil League Champion of season ${season}!`, H); card.forEach(o => o.destroy()); Audio.play(this.mapSong());
+      await this.dlg.say(`The title pays $${leaguePrize(season, 3)} and a Master Net. That makes ${rec.titles} title${rec.titles === 1 ? '' : 's'}. Season ${season + 1} is open, and it is harder.`, H);
+    } else await this.dlg.say(won ? `Your run ends in the ${LEAGUE_ROUNDS[won].toLowerCase()}. You take home $${earned}. Season ${season} waits for you.` : `Your run ends in the first round. Season ${season} waits for you.`, H);
+    healParty(); await this.dlg.say('The medics have rested your team.', H);
+    await saveGame(); this.toast('Autosaved'); this.dlg.hide();
+  }
+  /** The bracket on a tablet. `done` is how many rounds the player has won, so later columns fill in as the League goes on. */
+  private bracketCard(br: Bracket, done: number) {
+    const objs: Phaser.GameObjects.GameObject[] = [tablet(this, 5, 5, 230, 104, 0xfff8e6, 310)], g = this.add.graphics().setScrollFactor(0).setDepth(311); objs.push(g);
+    const nm = (e: Entrant) => (e.id === 'player' ? G.s.player.name : e.name), put = (x: number, y: number, e: Entrant, w = 54) => objs.push(label(this, x, y, nm(e), { size: 6.5, min: 5, weight: e.id === 'player' ? 900 : 700, color: e.id === 'player' ? 0xa8401c : undefined, w, depth: 312 }));
+    objs.push(label(this, W / 2, 9, `FOSSIL LEAGUE  ·  SEASON ${br.season}`, { size: 7.5, weight: 900, color: 0x8a6a46, align: 'center', w: 220, depth: 312 }));
+    g.lineStyle(1, AMBER, 0.75);
+    br.slots.forEach((e, i) => { const y = 22 + i * 10.4; put(12, y, e); g.lineBetween(68, y + 4, 74, y + 4); if (i % 2) { g.lineBetween(74, y + 4, 74, y - 6.4); g.lineBetween(74, y - 1.2, 80, y - 1.2); } });
+    br.semis.forEach((e, i) => { const y = 27.2 + i * 20.8; if (done >= 1) put(83, y - 4, e); g.lineBetween(138, y, 144, y); if (i % 2) { g.lineBetween(144, y, 144, y - 20.8); g.lineBetween(144, y - 10.4, 150, y - 10.4); } });
+    br.finalists.forEach((e, i) => { const y = 37.6 + i * 41.6; if (done >= 2) put(153, y - 4, e, 50); g.lineBetween(204, y, 210, y); if (i) { g.lineBetween(210, y, 210, y - 41.6); } });
+    objs.push(label(this, 153, 54, done >= 4 ? 'CHAMPION' : done >= 3 ? 'TITLE MATCH' : 'FINAL', { size: 6, weight: 900, color: 0x8a6a46, w: 76, depth: 312 }));
+    if (done >= 3) objs.push(label(this, 153, 62, done >= 4 ? G.s.player.name : `${G.s.player.name} v Vesper`, { size: 6.5, min: 5, weight: 900, color: 0xa8401c, w: 76, depth: 312 }));
+    this.tweens.add({ targets: objs, alpha: { from: 0, to: 1 }, duration: 250 });
+    return objs;
   }
   // ---------------- 2.4 roaming giants and legendary hunts ----------------
   private roamers: Roamer[] = [];
@@ -761,7 +866,7 @@ export class OverworldScene extends Phaser.Scene {
     const def = C.creatures[r.species], bg = (C.zones[`${this.mapName}-c`] ?? C.zones[`${this.mapName}-a`])?.bg ?? (this.mapProps.battleBg ? 'battle-' + this.mapProps.battleBg : 'battle-ferns'), menuAt = { x: 110, y: 72 + viewH(this) - 160, w: 126, depth: 370 };
     if (r.kind === 'tracks') { const L = LEGENDS.find(l => l.id === r.id)!, h = G.s.hunts![L.id], tr = huntTrails(L, h.tries, this.openTrails()); Audio.sfxPlay('confirm');
       await this.dlg.say(L.clue[h.stage as 0 | 1]); h.stage = (h.stage + 1) as 1 | 2; const next = TRIALS.find(t => t.trail === TRAIL_MAPS[tr[h.stage]])!.place;
-      await this.dlg.say(h.stage === 1 ? `${L.name} came this way. The signs lead toward ${next}.` : `These are fresh. ${L.name} has gone to ground on ${next}. It will run when it sees you: corner it.`);
+      await this.dlg.say(h.stage === 1 ? `The legendary ${legendName(L)} came this way. The signs lead toward ${next}.` : `These are fresh. The legendary ${legendName(L)} has gone to ground on ${next}. It will run when it sees you: corner it.`);
       this.dropRoamer(r); this.dlg.hide(); this.busy = false; return; }
     if (r.kind === 'giant') { const t = TRIALS.find(x => x.trail === r.id)!, lv = giantLevel(t.n, t.level), name = `Colossal ${def.commonName}`;
       await this.dlg.say(`The ${name} towers over the trail. Level ${lv}, with ${GIANT_BARS} health bars. It can only be netted on its last bar, and it warns you before its biggest strike.`);
@@ -777,27 +882,27 @@ export class OverworldScene extends Phaser.Scene {
         else await this.dlg.say(`The ${name} lumbers off to recover. It will be back.`); }
       this.dlg.hide(); this.busy = false; return; }
     const L = LEGENDS.find(l => l.id === r.id)!, h = G.s.hunts![L.id];
-    await this.dlg.say(`${L.name}! It is ${L.boast}. It will not stay for more than ${LEGEND_TURNS} turns.`);
+    await this.dlg.say(`The legendary ${legendName(L)}! It is ${L.boast}. It will not stay for more than ${LEGEND_TURNS} turns.`);
     const go = await runMenu(this, [{ label: 'Step closer', value: true }, { label: 'Back away', value: false }], menuAt); this.dlg.hide(); if (!go) { this.busy = false; return; }
-    const foe = spawn(L.species, L.level); foe.rare = true; foe.legend = L.id; foe.nickname = L.name; foe.held = L.held; markSeen(L.species);
+    const foe = spawn(L.species, L.level); foe.rare = true; foe.legend = L.id; foe.held = L.held; markSeen(L.species);
     const res = await this.startBattle({ wild: true, foe: [foe], fleeAfter: LEGEND_TURNS, bg, music: 'trial' });
     this.dropRoamer(r);
     if (res === 'caught') { this.busy = true; G.s.flags['legend:' + L.id] = true; delete G.s.hunts![L.id]; const n = LEGENDS.filter(l => G.s.flags['legend:' + l.id]).length; Audio.sfxPlay('caught');
-      await this.dlg.say(`${L.name} is yours! There is no other like it. That is ${n} of ${LEGENDS.length} legends.`);
+      await this.dlg.say(`The legendary ${legendName(L)} is yours! There is no other like it. That is ${n} of ${LEGENDS.length} legends.`);
       if (n === LEGENDS.length && !G.s.flags['legend-master']) { G.s.flags['legend-master'] = true; G.s.money += 20000; giveItem('fossil-grade-capsule', 2); await this.dlg.say('All four legends, netted by one keeper. Keeper Odell sends $20000 and two Master Nets with his respect.'); }
       this.dlg.hide(); this.busy = false; return; }
     G.s.hunts![L.id] = { stage: 0, tries: h.tries + 1 };
     if (res === 'lose') { await this.blackout(); return; }
-    this.busy = true; await this.dlg.say(`${L.name} is gone. Keeper Odell in Marrow Creek will hear where it turns up next.`); this.dlg.hide(); this.busy = false;
+    this.busy = true; await this.dlg.say(`The legendary ${legendName(L)} is gone. Keeper Odell in Marrow Creek will hear where it turns up next.`); this.dlg.hide(); this.busy = false;
   }
   private async legendTalk() {
     const K = 'Keeper Odell', seals = sealCount(G.s), left = LEGENDS.filter(l => !G.s.flags['legend:' + l.id]), open = legendsOpen(seals).filter(l => !G.s.flags['legend:' + l.id]);
     if (!left.length) { await this.dlg.say('You netted all four legends. I never thought I would see the day.', K); return; }
     if (!open.length) { await this.dlg.say(`There are four legends on these islands, each the only one of its kind. Earn ${left[0].seals} Seals and I will tell you about the first.`, K); return; }
     let L: Legend | null = open[0];
-    if (open.length > 1) { await this.dlg.say('Which legend do you want to hear about?', K); L = await runMenu<Legend | null>(this, [...open.map(l => ({ label: l.name, right: C.creatures[l.species].commonName, value: l as Legend | null })), { label: 'Never mind', right: '', value: null }], { x: 60, y: 44 + viewH(this) - 160, w: 176, depth: 370 }); this.dlg.hide(); if (!L) return; }
+    if (open.length > 1) { await this.dlg.say('Which legend do you want to hear about?', K); L = await runMenu<Legend | null>(this, [...open.map(l => ({ label: '★ ' + legendName(l), right: `Lv ${l.level}`, value: l as Legend | null })), { label: 'Never mind', right: '', value: null }], { x: 60, y: 44 + viewH(this) - 160, w: 176, depth: 370 }); this.dlg.hide(); if (!L) return; }
     G.s.hunts ??= {}; const h = (G.s.hunts[L.id] ??= { stage: 0, tries: 0 }), tr = huntTrails(L, h.tries, this.openTrails()), place = (i: number) => TRIALS.find(t => t.trail === TRAIL_MAPS[tr[i]])!.place;
-    await this.dlg.say(`${L.name}: ${L.boast}.`, K);
+    await this.dlg.say(`The legendary ${legendName(L)}: ${L.boast}.`, K);
     await this.dlg.say(h.stage === 0 ? `Fresh signs of it were found on ${place(0)}. Look for marks on the ground there and follow where they lead.` : h.stage === 1 ? `You found its first sign. The next should be on ${place(1)}.` : `It has gone to ground on ${place(2)}. It bolts when you come near, so corner it. Then you get one chance.`, K);
     if (left.length > open.length) await this.dlg.say(`Earn ${left.find(l => !open.includes(l))!.seals} Seals and I will have another story for you.`, K);
   }
@@ -862,7 +967,7 @@ export class OverworldScene extends Phaser.Scene {
     this.dlg.hide(); this.menuBtn.setVisible(false);
     await runMenu(this, [{ label: 'Continue playing', value: true }], { x: 70, y: 126, w: 100, depth: 610, cancel: false, grid: true, cols: 1, rowH: 16 });
     objs.forEach(o => o.destroy()); Audio.play(this.mapSong());
-    await this.dlg.say('You can keep exploring every island, catch what you missed, and challenge Warden Reza up Glacier Pass.'); this.dlg.hide();
+    await this.dlg.say('You can keep exploring every island, catch what you missed, and challenge Warden Reza up Glacier Pass.'); await this.dlg.say('The Fossil League has opened too. Herald Juno in Marrow Creek is taking names.'); this.dlg.hide();
   }
   private async runScriptLines(id: string) { for (const st of C.scripts[id] ?? []) if (st.say) await this.dlg.say(this.fill(st.say), st.speaker); }
   private async blackout() {

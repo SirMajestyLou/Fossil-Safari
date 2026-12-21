@@ -696,3 +696,67 @@ describe('2.4: roaming giants and legendary hunts', () => {
     const L = LEGENDS[0]; expect(huntTrails(L, 0, 6)).not.toEqual(huntTrails(L, 1, 6)); // it turns up somewhere new after it gets away
   });
 });
+
+import { waveKind, waveLevel, waveEdge, waveSpecies, wavePrize, offerBoosts, applyBoost, newEdge, edgeStats, edgeMul, EDGE_MAX, BOOSTS, STAMPEDE_MARKS, type BoostId } from '../src/core/stampede';
+import { drawBracket, leagueTeam, leagueLevel, leagueEdge, leaguePrize, championTeam, LEAGUE_SIZES, CHAMPION, type Entrant } from '../src/core/league';
+import { starName } from '../src/core/creature';
+describe('2.5: the Stampede and the Fossil League', () => {
+  it('waves: a leader every fifth, a colossal one every tenth, levels and strength only ever rise', () => {
+    expect([1, 4, 5, 9, 10, 15, 20].map(waveKind)).toEqual(['herd', 'herd', 'leader', 'herd', 'colossal', 'leader', 'colossal']);
+    expect(waveLevel(30, 1)).toBe(28); expect(waveLevel(30, 5)).toBe(31); expect(waveLevel(60, 40)).toBe(60); expect(waveLevel(3, 1)).toBeGreaterThanOrEqual(2);
+    for (let w = 2; w < 80; w++) { if (waveKind(w) === 'herd' && waveKind(w - 1) === 'herd') expect(waveLevel(40, w)).toBeGreaterThanOrEqual(waveLevel(40, w - 1)); expect(waveEdge(w)).toBeGreaterThanOrEqual(waveEdge(w - 1)); expect(wavePrize(w)).toBeGreaterThan(0); }
+    expect(waveEdge(10)).toBe(1); expect(waveEdge(30)).toBeCloseTo(1.3);
+  });
+  it('the herd is made of organisms the player has reached, never the legendary one, never the same twice running', () => {
+    for (const seals of [2, 5, 12]) { const open = reserveOpen(TRIALS, seals), r = makeRng(seals); let last: string | undefined;
+      for (let w = 1; w <= 60; w++) { const sp = waveSpecies(C.creatureList, open, w, r, last), d = C.creatures[sp]; expect(d).toBeTruthy(); expect(d.legendary).toBeFalsy(); expect(open.has(`${d.island}:${d.tier}`)).toBe(true); expect(sp).not.toBe(last); last = sp; } }
+    const total = (id: string) => Object.values(C.creatures[id].baseStats).reduce((a, b) => a + b, 0), open = reserveOpen(TRIALS, 12), r = makeRng(9), avg = (w: number) => { let s = 0; for (let i = 0; i < 200; i++) s += total(waveSpecies(C.creatureList, open, w, r)); return s / 200; };
+    expect(avg(20)).toBeGreaterThan(avg(1)); expect(avg(5)).toBeGreaterThan(avg(4)); // later waves and leaders are mightier
+  });
+  it('boosts: three different ones, only useful ones, and each does what it says', () => {
+    const r = makeRng(4), party = ['tyrannosaurus', 'mammuthus', 'orca'].map(id => createCreature(C, id, 40, r)), edge = newEdge(), nm = (c: { species: string }) => c.species;
+    let o = offerBoosts(C, party, edge, r); expect(o.length).toBe(3); expect(new Set(o).size).toBe(3); expect(o).not.toContain('rouse'); expect(o).not.toContain('mend'); // nobody is hurt
+    party[0].hp = 0; party[1].hp = 10; party[1].status = 'envenomed'; party[2].moves[0].sp = 0;
+    for (let i = 0; i < 40; i++) { o = offerBoosts(C, party, edge, r); expect(new Set(o).size).toBe(3); expect(o.some(b => ['rest', 'mend', 'rouse'].includes(b))).toBe(true); expect(o.some(b => ['fang', 'hide', 'wind'].includes(b))).toBe(true); for (const b of o) expect(BOOSTS[b]).toBeTruthy(); }
+    applyBoost(C, 'rouse', party, edge, nm); expect(party[0].hp).toBe(Math.ceil(maxHp(C, party[0]) / 2));
+    applyBoost(C, 'mend', party, edge, nm); expect(party[1].hp).toBe(maxHp(C, party[1])); expect(party[1].status).toBeNull();
+    party[0].hp = 1; applyBoost(C, 'rest', party, edge, nm); expect(party[0].hp).toBe(1 + Math.ceil(maxHp(C, party[0]) / 3)); expect(party[1].hp).toBe(maxHp(C, party[1]));
+    applyBoost(C, 'focus', party, edge, nm); expect(party[2].moves[0].sp).toBe(C.moves[party[2].moves[0].id].stamina);
+    for (let i = 0; i < 9; i++) for (const b of ['fang', 'hide', 'wind'] as BoostId[]) applyBoost(C, b, party, edge, nm);
+    expect(edge).toEqual({ atk: EDGE_MAX, def: EDGE_MAX, spd: EDGE_MAX }); expect(edgeMul(9)).toBeCloseTo(1.6); expect(edgeStats(edge).ins).toBeCloseTo(1.6);
+    party.forEach(c => { c.hp = maxHp(C, c); }); party[2].moves[0].sp = C.moves[party[2].moves[0].id].stamina;
+    o = offerBoosts(C, party, edge, r); expect(o.length).toBe(3); expect(new Set(o).size).toBe(3); // even with nothing left to gain there is a choice of three
+    expect(STAMPEDE_MARKS.map(m => m.wave)).toEqual([5, 10, 20, 30]); for (const m of STAMPEDE_MARKS) if (m.item) expect(C.items[m.item]).toBeTruthy();
+  });
+  it('battle rules: a shut Bag costs no turn and no item, an edge makes hits harder, a foe edge makes them softer', () => {
+    const mk = (opts: object, seed = 5) => { const rng = makeRng(seed), player = [createCreature(C, 'tyrannosaurus', 30, rng)], foe = [createCreature(C, 'mammuthus', 45, rng)], bag: Record<string, number> = { 'amber-capsule': 3, 'fern-poultice': 2 }; return { foe, bag, player, b: new Battle(C, { player, foe, wild: true, rng, bag, ai: 'random', ...opts }) }; };
+    const s = mk({ bagShut: 'No time for the Bag!' }); s.b.firstMessages(); const hp = s.player[0].hp;
+    let ev = s.b.act({ kind: 'item', itemId: 'amber-capsule', target: 0 }); expect(ev.some(e => e.t === 'msg' && e.text === 'No time for the Bag!')).toBe(true); expect(s.bag['amber-capsule']).toBe(3); expect(s.player[0].hp).toBe(hp); expect(s.b.turn).toBe(0);
+    ev = s.b.act({ kind: 'item', itemId: 'fern-poultice', target: 0 }); expect(s.bag['fern-poultice']).toBe(2); expect(s.b.over).toBe(false);
+    const dealt = (opts: object) => { let sum = 0; for (let seed = 1; seed <= 30; seed++) { const x = mk(opts, seed); x.b.firstMessages(); const before = x.foe[0].hp; const i = x.player[0].moves.findIndex(m => (C.moves[m.id].power ?? 0) > 0); x.b.act({ kind: 'move', index: Math.max(0, i) }); sum += before - x.foe[0].hp; } return sum; };
+    const plain = dealt({}), sharp = dealt({ edge: { atk: 1.6, ins: 1.6 } }), hard = dealt({ foeEdge: 1.5 });
+    expect(sharp).toBeGreaterThan(plain * 1.25); expect(hard).toBeLessThan(plain * 0.85);
+  });
+  const wardens: Entrant[] = TRIALS.map(t => ({ id: 'warden-' + t.n, name: t.warden, trainer: 'warden-' + t.n, island: t.island })), rival: Entrant = { id: 'rival', name: 'Reza', trainer: 'rival-d', island: 'mammoth' };
+  it('the bracket: eight different keepers, the player first, the rival always there, winners come from their own matches', () => {
+    for (let seed = 0; seed < 200; seed++) { const br = drawBracket(wardens, rival, 1 + seed % 6, makeRng(seed)); expect(br.slots.length).toBe(8); expect(new Set(br.slots.map(e => e.id)).size).toBe(8); expect(br.slots[0].id).toBe('player'); expect(br.slots.slice(4).some(e => e.id === 'rival')).toBe(true);
+      expect(br.path[0]).toBe(br.slots[1]); expect([br.slots[2], br.slots[3]]).toContain(br.path[1]); expect(br.slots.slice(4)).toContain(br.path[2]); expect(br.semis[1]).toBe(br.path[1]); expect(br.finalists[1]).toBe(br.path[2]);
+      expect([br.slots[4], br.slots[5]]).toContain(br.semis[2]); expect([br.slots[6], br.slots[7]]).toContain(br.semis[3]); expect([br.semis[2], br.semis[3]]).toContain(br.finalists[1]); }
+  });
+  it('League teams: real organisms, the right size and level for every keeper, round and season, and they get harder', () => {
+    for (let season = 1; season <= 9; season++) for (let round = 0; round < 4; round++) for (const e of round === 3 ? [CHAMPION as Entrant] : [...wardens, rival]) {
+      const t = leagueTeam(C, e, season, round, 'dolphin'); expect(t.length).toBe(LEAGUE_SIZES[round]); expect(new Set(t.map(p => p.species)).size).toBe(t.length);
+      for (const p of t) { expect(C.creatures[p.species]).toBeTruthy(); expect(C.creatures[p.species].legendary).toBeFalsy(); expect(p.level).toBeLessThanOrEqual(60); expect(p.level).toBeGreaterThanOrEqual(leagueLevel(season, round) - 2); if (p.held) expect(C.items[p.held]).toBeTruthy(); }
+      expect(t[t.length - 1].level).toBe(leagueLevel(season, round)); }
+    expect(leagueLevel(1, 3)).toBe(52); expect(leagueLevel(9, 0)).toBe(60); expect(leagueEdge(5)).toBe(1); expect(leagueEdge(7)).toBeCloseTo(1.06); expect(leagueEdge(99)).toBeCloseTo(1.3);
+    expect(leaguePrize(2, 3)).toBeGreaterThan(leaguePrize(1, 3)); expect(leaguePrize(99, 3)).toBe(30000);
+    expect(championTeam(C, 1).length).toBe(6); expect(championTeam(C, 1)).not.toEqual(championTeam(C, 2)); // a new line-up each season
+    expect(leagueTeam(C, rival, 1, 2, 'dolphin').some(p => p.species === 'dolphin')).toBe(true); // the rival still brings the partner they chose
+  });
+  it('a legend keeps its organism name with a star; a rare colour gets a sparkle; old saves lose the title nickname', () => {
+    const r = makeRng(2), c = createCreature(C, 'smilodon', 26, r); c.rare = true; c.legend = 'ghost-fang'; expect(starName(C, c)).toBe('★ ' + C.creatures.smilodon.commonName);
+    const v = createCreature(C, 'orca', 20, r); v.rare = true; expect(starName(C, v)).toBe('✦ ' + C.creatures.orca.commonName); expect(starName(C, createCreature(C, 'orca', 20, r))).toBe(C.creatures.orca.commonName);
+    const old = { version: SAVE_VERSION, party: [{ ...c, nickname: 'Ghost Fang' }, { ...v, nickname: 'Old Tyrant' }], archive: [{ ...c, legend: 'old-tyrant', nickname: 'Rexy' }] } as unknown as SaveData, s = migrate(old);
+    expect(s.party[0].nickname).toBeUndefined(); expect(s.party[1].nickname).toBe('Old Tyrant'); expect(s.archive[0].nickname).toBe('Rexy'); // only a legend's old title goes; names the player chose stay
+  });
+});
