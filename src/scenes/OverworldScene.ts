@@ -20,11 +20,11 @@ type Props = Record<string, any>;
 interface TileInfo { px: number; margin: number; spacing: number; cols: number; names: Record<number, string>; family: Record<string, string>; order: string[]; edge: Record<string, number>; pool?: Record<string, number>; cover: Record<string, number>; sway: Record<string, number>; fringe: Record<string, [number, number]>; glint: number; fleck: Record<string, number>; alpha: string[]; base: string[] }
 interface Npc { name: string; x: number; y: number; dir: Dir; sprite?: Phaser.GameObjects.Sprite; props: Props; kind: string; home?: { x: number; y: number }; nextWander?: number; walking?: boolean }
 const propsOf = (o: { properties?: { name: string; value: any }[] }): Props => Object.fromEntries((o.properties ?? []).map(p => [p.name, p.value]));
-const STARTER_COUNTER: Record<string, string> = { allosaurus: 'mammuthus', stegosaurus: 'allosaurus', mammuthus: 'stegosaurus' };
+const STARTER_COUNTER: Record<string, string> = { dolphin: 'venus-flytrap', 'venus-flytrap': 'ghost-fungus', 'ghost-fungus': 'dolphin', allosaurus: 'mammuthus', stegosaurus: 'allosaurus', mammuthus: 'stegosaurus' };
 export interface BattleRequest { /** an Alpha den fight (1.7): the wild foe picks its moves well */ alpha?: boolean; wild: boolean; foe: Creature[]; trainerId?: string; trainerName?: string; /** Trial number when the opponent is a Warden */ seal?: number; /** opposing species the player had already met before this battle (they get strong/weak hints) */ knownFoes?: string[]; bg: string; canLose?: boolean; /** Battle song id; BattleScene picks the usual one when omitted. */ music?: string }
 /** A song id if the music set has it, otherwise a fallback that always exists. */
 const song = (id: string, fallback: string) => (SONGS[id] ? id : fallback);
-const WALK_MS = 150, RUN_MS = 96, BIKE_MS = 62;
+const WALK_MS = 150, RUN_MS = 118, BIKE_MS = 84; // 2.0: the player found sprint too fast; run is now about a quarter quicker than walking, the bike well under twice
 export const BIKE_PRICE = 800;
 
 /** Loose objects that can be searched, with the chance that something is inside. */
@@ -538,7 +538,7 @@ export class OverworldScene extends Phaser.Scene {
     desc(0); this.dlg.hide();
     let pick: string | null = null;
     while (!pick) {
-      const v = await runMenu(this, ids.map(id => ({ label: C.creatures[id].commonName, value: id })), { x: 6, y: 87, w: 228, cols: 3, cancel: false, depth: 360, onMove: desc, grid: true });
+      const v = await runMenu(this, ids.map(id => ({ label: C.creatures[id].commonName.replace('Bottlenose ', ''), value: id })), { x: 6, y: 87, w: 228, cols: 3, cancel: false, depth: 360, onMove: desc, grid: true });
       if (!v) continue;
       await this.dlg.say(`${C.creatures[v].fact}`, C.creatures[v].commonName, true);
       info.setVisible(false); const ok = await runMenu(this, [{ label: `Take ${C.creatures[v].commonName}`, value: true }, { label: 'Look again', value: false }], { x: 120, y: 72, w: 116, depth: 370 }); info.setVisible(true); this.dlg.hide();

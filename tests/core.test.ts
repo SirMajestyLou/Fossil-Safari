@@ -136,7 +136,7 @@ describe('roster of 150 real animals', () => {
     expect(new Set(C.creatureList.map(c => JSON.stringify(C.traits[c.trait].hook))).size).toBe(151);
     const step = (c: { island: string; tier: number }) => ['marrow1', 'cambria1', 'devonia1', 'coalmire1', 'redbed1', 'dunewater1', 'marrow2', 'lancebank1', 'lancebank2', 'oilshale1', 'mammoth1', 'mammoth2'].indexOf(c.island + c.tier);
     const steps = C.creatureList.filter(c => !c.starter).map(step); expect(steps.every(s => s >= 0)).toBe(true); // the three partners come first, wherever they live expect(steps).toEqual([...steps].sort((a, b) => a - b));
-    expect(C.creatureList.slice(0, 3).map(c => c.id)).toEqual(['allosaurus', 'stegosaurus', 'mammuthus']); expect(C.creatureList.filter(c => c.starter).length).toBe(3);
+    expect(C.creatureList.slice(0, 3).map(c => c.id)).toEqual(['dolphin', 'venus-flytrap', 'ghost-fungus']); expect(C.creatureList.filter(c => c.starter).length).toBe(3);
   });
   it('gives every creature an everyday name, a scientific name, a tier, a habitat and body-part tags', () => {
     for (const c of C.creatureList) {
@@ -153,7 +153,7 @@ describe('roster of 150 real animals', () => {
   });
   it('splits the two-trial islands into tiers and keeps single-trial islands at tier 1', () => {
     const n = (isl: string, t: number) => C.creatureList.filter(c => c.island === isl && c.tier === t).length;
-    expect([n('marrow', 1), n('marrow', 2)]).toEqual([13, 12]); expect([n('lancebank', 1), n('lancebank', 2)]).toEqual([11, 16]); expect([n('mammoth', 1), n('mammoth', 2)]).toEqual([15, 16]);
+    expect([n('marrow', 1), n('marrow', 2)]).toEqual([14, 11]); expect([n('lancebank', 1), n('lancebank', 2)]).toEqual([12, 15]); expect([n('mammoth', 1), n('mammoth', 2)]).toEqual([14, 17]);
     for (const c of C.creatureList) if (!['marrow', 'lancebank', 'mammoth'].includes(c.island)) expect(c.tier, c.id).toBe(1);
   });
   it('gives every creature a damaging move at level 1 and a signature move of its own', () => {

@@ -20,6 +20,7 @@ function mushroom(x: Ctx, st: number, s: Spec) {
   const K = kit(st, s), cap = s.cap ?? 'dome', stem = K.BL, R = K.B; mound(x, st === 2 ? 22 : 14);
   if (st === 0) { // mycelium: white threads in the soil and the first pinhead
     const r = rng(5); for (let i = 0; i < 16; i++) { const px = 36 + r() * 28; curve(x, '#f2eee2', 0.5, px, 59.5, px + (r() - 0.5) * 8, 57 + r() * 2, px + (r() - 0.5) * 14, 59.8); }
+    if (s.baby === 'cluster') { for (const [cx, hh, rr] of [[44, 5, 3.2], [51, 8, 4.2], [57, 4, 2.8]] as const) { part(x, tube([[cx, 59, 1.3], [cx + 0.4, 59 - hh, 1.1]], 0.8), stem); part(x, poly([...arc(cx + 0.4, 59 - hh, rr, rr * 0.8, Math.PI, Math.PI * 2), [cx + 0.4 + rr, 59 - hh + 0.8], [cx + 0.4 - rr, 59 - hh + 0.8]]), R, { lw: 0.4 }); } return; }
     part(x, tube([[50, 59, 1.6], [50, 55, 1.3]], 0.8), stem); part(x, ell(50, 54, 2.6, 2.2), R); return; }
   if (cap === 'bracket') { // shelves on a log
     part(x, tube([[26, 54, 6], [74, 54, 6]], 1), BARK, { fn: x => { for (let i = 0; i < 9; i++) line(x, BARK[1], 0.5, 28 + i * 5, 50, 30 + i * 5, 58); } });
@@ -50,7 +51,7 @@ function antFungus(x: Ctx, st: number, s: Spec) {
 // ---------------- plants ----------------
 function flower(x: Ctx, st: number, s: Spec) {
   const K = kit(st, s), G = GREEN, kind = s.kind as string;
-  if (st === 0) { sprout(x, G, 8); return; }
+  if (st === 0 && kind !== 'flytrap') { sprout(x, G, 8); return; }
   mound(x, 18); const h = (s.tall ?? 30) * (st === 1 ? 0.6 : 1), top = 59 - h, pr = (s.head ?? 8) * (st === 1 ? 0.55 : 1);
   if (kind === 'rose') { // a thorny bush with blooms
     const r = rng(8); for (let i = 0; i < 7; i++) { const a = -Math.PI / 2 + (i - 3) * 0.36, L = h * (0.7 + r() * 0.3), ex = 50 + Math.cos(a) * L, ey = 59 + Math.sin(a) * L; curve(x, G[1], 1.2, 50, 59, 50 + Math.cos(a) * L * 0.3, 59 + Math.sin(a) * L * 0.8, ex, ey);
@@ -67,7 +68,7 @@ function flower(x: Ctx, st: number, s: Spec) {
     part(x, tube([[50, 59, 4], [50, 54, 3.4]], 0.4), G);
     part(x, poly([[50 - pr * 1.5, 54 - h * 0.34], [50 - pr * 1.1, 54], [50 + pr * 1.1, 54], [50 + pr * 1.5, 54 - h * 0.34], [50 + pr * 0.9, 54 - h * 0.26], [50 + pr * 0.4, 54 - h * 0.36], [50, 54 - h * 0.27], [50 - pr * 0.4, 54 - h * 0.36], [50 - pr * 0.9, 54 - h * 0.26]]), K.B, { fn: x => { for (let i = -6; i <= 6; i++) line(x, K.B[1], 0.4, 50 + i * pr * 0.17, 54, 50 + i * pr * 0.24, 54 - h * 0.34); } });
     if (st === 2) part(x, tube([[50, 54 - h * 0.2, pr * 0.42], [50, 54 - h * 0.6, pr * 0.36], [50, 54 - h, pr * 0.16]], 1), K.A); else part(x, tube([[50, 52, pr * 0.5], [50, 54 - h * 0.6, pr * 0.2]], 1), K.A); return; }
-  if (kind === 'flytrap') { const n = st === 1 ? 3 : 6; for (let i = 0; i < n; i++) { const a = -Math.PI / 2 + (i - (n - 1) / 2) * 0.5, L = h * (0.75 + (i % 2) * 0.25), ex = 50 + Math.cos(a) * L, ey = 59 + Math.sin(a) * L; part(x, tube([[50, 59, 1.6], [(50 + ex) / 2, (59 + ey) / 2, 1.9], [ex, ey, 0.9]], 0.5), G);
+  if (kind === 'flytrap') { const n = st === 0 ? 2 : st === 1 ? 3 : 6; for (let i = 0; i < n; i++) { const a = -Math.PI / 2 + (i - (n - 1) / 2) * 0.5, L = h * (0.75 + (i % 2) * 0.25), ex = 50 + Math.cos(a) * L, ey = 59 + Math.sin(a) * L; part(x, tube([[50, 59, 1.6], [(50 + ex) / 2, (59 + ey) / 2, 1.9], [ex, ey, 0.9]], 0.5), G);
       const q = pr * 0.62; for (const sgn of [-1, 1]) { const b = a + sgn * 0.42; part(x, poly(arc(ex + Math.cos(b) * q * 0.5, ey + Math.sin(b) * q * 0.5, q, q * 0.6, b - 1.5, b + 1.5).map(p => p)), sgn < 0 ? G : K.B, { lw: 0.4 }); for (let k = -3; k <= 3; k++) { const c = b + k * 0.42; line(x, G[4], 0.4, ex + Math.cos(b) * q * 0.5 + Math.cos(c) * q, ey + Math.sin(b) * q * 0.5 + Math.sin(c) * q * 0.6, ex + Math.cos(b) * q * 0.5 + Math.cos(c) * q * 1.4, ey + Math.sin(b) * q * 0.5 + Math.sin(c) * q * 0.9); } } }
     return; }
   // daisy type: dandelion (st 2 shows a seed clock beside the flower) and sunflower

@@ -194,7 +194,9 @@ const STORY: [string, number][] = [['marrow', 1], ['cambria', 1], ['devonia', 1]
 const creatures: any[] = [];
 // The three partners offered at the Field Station: famous Late Jurassic animals of the Morrison Formation. They open the Journal, grow up on the same
 // schedule, live on the first trail and carry the partner bonus. (Camarasaurus, then Brachiosaurus, was the third partner; in 0.4.0 the player asked for the Woolly Mammoth instead. It is an Ice Age animal, far from the Jurassic pair in time: the professor says so when offering it.)
-const STARTERS = ['allosaurus', 'stegosaurus', 'mammuthus'];
+// 2.0: the player asked for the three partners to be an animal, a plant and a fungus. Each beats the next: the dolphin beats the
+// fungus, the fungus beats the flytrap, the flytrap beats the dolphin. The old three now live wild on their own islands.
+const STARTERS = ['dolphin', 'venus-flytrap', 'ghost-fungus'];
 /** 0.6.0: number 151, the legendary chameleon the player asked for. It is the rarest organism: it is in no trainer's team and no normal wild list, only a faint chance deep in each trail. */
 const LEGEND = 'chameleon';
 { const all = [...m1, ...built], raw = (c: any) => [c.baseStats.hp, c.baseStats.atk, c.baseStats.def, c.baseStats.ins, c.baseStats.res, c.baseStats.spd];

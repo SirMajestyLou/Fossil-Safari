@@ -70,6 +70,14 @@ export function sea(x: Ctx, st: number, s: Spec) {
   if (s.crestRow) { for (let i = 0; i < 16; i++) { const px = hipX - TL * 0.8 + i * (BLn + TL * 0.8) / 15; tri(x, K.AD[2], px - 1, cy - 9 * d * Math.min(1, 0.3 + i * 0.1), px + 1, cy - 9 * d * Math.min(1, 0.3 + i * 0.1), px - 0.6, cy - 9 * d * Math.min(1, 0.3 + i * 0.1) - 1.6); } }
   if (!s.legs) { if (s.flip !== 0) { flip(shX - 1, cy + 6.4 * d, fl * 1.08, fa - 0.1, K.B, s.flipW ?? 1); if (!s.noHind) flip(hipX + 6, cy + 6.4 * d, fl * (s.hindK ?? 0.9), fa + 0.3, K.B, s.flipW ?? 1); else if (s.hindLegs) flip(hipX + 4, cy + 6.6 * d, 4.4, 2.0, K.B, 1.6); } }
   else for (const px of [hipX + 9, shX + 2]) { part(x, tube([[px, cy + 5, 2.8], [px + 3.6, cy + 12, 1.8], [px + 1.4, cy + 17.4, 1.2]], 0.6), K.B); for (let i = 0; i < 3; i++) stroke(x, K.B[0], 0.5, [[px + 1.4, cy + 17.6], [px + 3.4 + i, cy + 19.4 - i * 0.6]]); }
+  if (s.ceta) { // dolphins and orcas: a rounded melon, a beak, a smiling mouth line and no teeth on show
+    headAt(x, nx, ny, K.hk, () => { const k = (s.hs ?? 1) * d, bk = s.ceta as number, X = nx - 3, Y = ny;
+      part(x, tubeLoop([[X - 2, Y - 5.4 * k], [X + 4.6 * k, Y - 5.3 * k], [X + 8.8 * k, Y - 3.6 * k], [X + 10.2 * k, Y - 1.2 * k], [X + (10.2 + 5.6 * bk) * k, Y - 0.5 * k], [X + (10.2 + 7 * bk) * k, Y + 0.7 * k], [X + (10.2 + 5 * bk) * k, Y + 1.9 * k], [X + 9 * k, Y + 2.8 * k], [X + 4 * k, Y + 4.8 * k], [X - 2, Y + 5.4 * k]]), K.B, { soft: 1.1, fn: x => { x.globalAlpha = 0.9; part(x, tubeLoop([[X - 2, Y + 2.2 * k], [X + 6 * k, Y + 1.6 * k], [X + (10.2 + 6.6 * bk) * k, Y + 1 * k], [X + (10.2 + 5 * bk) * k, Y + 2.2 * k], [X + 9 * k, Y + 3.2 * k], [X + 4 * k, Y + 5.2 * k], [X - 2, Y + 5.8 * k]]), K.BL, { line: false, flat: true }); x.globalAlpha = 1;
+        if (s.eyePatch) part(x, ell(X + 4.4 * k, Y - 1.9 * k, 2.6 * k, 1.2 * k, -0.2), K.BL, { line: false, flat: true }); } });
+      stroke(x, K.B[0], 0.5, [[X + (10.2 + 6.8 * bk) * k, Y + 0.8 * k], [X + 11 * k, Y + 1.5 * k], [X + 7.6 * k, Y + 1.1 * k], [X + 6 * k, Y + 0.2 * k]], 0.5);
+      dot(x, K.B[0], X + 1.6 * k, Y - 5.3 * k, 0.8 * k, 0.4 * k);
+      eye(x, X + 6.2 * k, Y - 0.9 * k, 0.95 * K.er * k, K.B[0], s.iris ?? '#3a2a1c'); });
+    return; }
   headAt(x, nx, ny, K.hk, () => dinoHead(x, K, { noTeeth: false, ...s, head: s.head ?? 'slim', pat: undefined, brow: undefined, crest: undefined }, nx - 2 * (s.hs ?? 1), ny - 0.4, ad));
 }
 
