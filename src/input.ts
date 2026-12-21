@@ -24,6 +24,8 @@ class InputHub {
   padHeld(a: Act) { for (const [k, v] of this.held) if (v === a && !k.startsWith('k:')) return true; return false; }
   down(src: string, a: Act) { if (!this.held.has(src)) { this.lastSrc.set(a, src); this.held.set(src, a); this.queue.push(a); this.repeatAt.set(a, performance.now() + 320); } }
   up(src: string) { this.held.delete(src); }
+  /** Let go of everything held on the touch pad (a finger lifted somewhere we did not see). */
+  releaseTouch(only?: (src: string) => boolean) { for (const k of [...this.held.keys()]) if (k.startsWith('t:') && (!only || only(k))) this.held.delete(k); }
   isHeld(a: Act) { for (const v of this.held.values()) if (v === a) return true; return false; }
   /** Called once per frame before scenes update. */
   update() {
@@ -66,10 +68,16 @@ export function buildTouchPad(root: HTMLElement) {
   root.querySelectorAll<HTMLButtonElement>('button').forEach(btn => {
     const a = btn.dataset.a as Act; const id = 't:' + a;
     btn.addEventListener('pointerdown', e => { e.preventDefault(); btn.setPointerCapture(e.pointerId); btn.classList.add('on'); Input.down(id, a); navigator.vibrate?.(8); });
-    const up = (e: Event) => { e.preventDefault(); btn.classList.remove('on'); Input.up(id); };
+    // 1.6.2: a lifted finger always lets go. On the arrows a slide may have moved the press to another arrow, so lifting releases all four.
+    const isDir = ['up', 'down', 'left', 'right'].includes(a);
+    const up = (e: Event) => { e.preventDefault(); btn.classList.remove('on'); Input.up(id); if (isDir) { Input.releaseTouch(k => ['t:up', 't:down', 't:left', 't:right'].includes(k)); root.querySelectorAll('.dpad button').forEach(b => b.classList.remove('on')); } };
     btn.addEventListener('pointerup', up); btn.addEventListener('pointercancel', up); btn.addEventListener('lostpointercapture', up);
     btn.addEventListener('contextmenu', e => e.preventDefault());
   });
+  // safety net: when no finger is left on the screen, or the page loses focus, nothing can still be held
+  const clearAll = () => { Input.releaseTouch(); root.querySelectorAll('button').forEach(b => b.classList.remove('on')); };
+  window.addEventListener('touchend', e => { if (e.touches.length === 0) clearAll(); }, { passive: true }); window.addEventListener('touchcancel', clearAll, { passive: true });
+  document.addEventListener('visibilitychange', clearAll); window.addEventListener('pagehide', clearAll); window.addEventListener('blur', clearAll);
   // sliding a finger across the D-pad changes direction
   const dpad = root.querySelector<HTMLElement>('.dpad')!;
   dpad.addEventListener('pointermove', e => {
