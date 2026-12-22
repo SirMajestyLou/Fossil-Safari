@@ -101,13 +101,14 @@ function pitcher(x: Ctx, st: number, s: Spec) { if (st < 2) return young(x, st, 
 /** Giant pitcher plant, second design: a full rosette of long strap leaves, each one ending in a tendril that carries a modest red-lipped pitcher, the way the real plant holds them. */
 function pitcher2(x: Ctx, st: number, s: Spec) { if (st < 2) return young(x, st, s); const PT = ramp('#9ab03a'), RD = ramp('#a02a34'), DK = LEAF.map((c, i) => LEAF[Math.max(0, i - 1)]);
   soil(x, 18, 74);
-  const pit = (tx: number, ty: number, k: number) => at(x, tx, ty, 0, k, () => { part(x, tubeLoop([[-4.6, 2], [-6, 12], [-4.6, 21], [1, 24], [5.6, 20], [6, 11], [4.6, 2]]), PT, { lw: 0.7 / k, soft: 1.2, fn: x => { for (let i = 0; i < 2; i++) stroke(x, RD[2], 2.4, [[-2.4 + i * 4.6, 6], [-3 + i * 5.4, 13], [-1.6 + i * 4, 22]], 0.95); } });
-    part(x, ell(0, 2, 5.8, 2.7), RD, { lw: 0.6 / k, fn: x => part(x, ell(0, 2.3, 3.6, 1.4), ['#1a0608', '#1a0608', '#2a0a0e', '#2a0a0e', '#3a0e14', '#3a0e14'], { line: false, flat: true }) });
-    part(x, tubeLoop([[-4.6, 0], [-2.6, -6.6], [4, -7.4], [6.6, -3], [3, -1]]), PT, { lw: 0.6 / k, fn: x => stroke(x, RD[2], 1.1, [[-2.6, -2], [1, -5.6], [4.6, -4]]) }); });
+  const BODY = ramp('#b8343c'), LIP = ['#7a8a14', '#a4b41e', '#c8d82e', '#e0ec52', '#f0f884', '#fbffc0'];
+  const pit = (tx: number, ty: number, k: number) => at(x, tx, ty, 0, k, () => { part(x, tubeLoop([[-4.4, 2], [-5, 9], [-6.6, 16], [-5, 23], [0.6, 26], [6, 22], [6.6, 15], [5, 9], [4.4, 2]]), BODY, { lw: 0.75 / k, soft: 1.3, fn: x => { x.globalAlpha = 0.9; stroke(x, '#f08a7a', 2.2, [[-2.6, 6], [-3.6, 14], [-2.6, 21]]); x.globalAlpha = 1; for (const [dx, dy] of [[2.6, 9], [1, 15], [3.6, 19], [-0.6, 22]] as const) dot(x, '#f4e070', dx, dy, 1.1); } });
+    part(x, ell(0, 2, 6.6, 3.4), LIP, { lw: 0.65 / k, fn: x => part(x, ell(0, 2.2, 4.8, 2), ['#1a0608', '#1a0608', '#2a0a0e', '#2a0a0e', '#3a0e14', '#3a0e14'], { line: false, flat: true }) });
+    part(x, tubeLoop([[-5, -0.4], [-4, -7.4], [3, -9], [7, -4.6], [3.6, -1.6]]), LEAF, { lw: 0.65 / k, fn: x => stroke(x, BODY[2], 1.4, [[-2.6, -3], [1, -6.4], [4.6, -4.6]]) }); });
   const S: Pt[] = [[46, 58], [44.6, 44], [47.4, 30], [44.6, 16], [47.4, 2], [46, -10]]; stroke(x, CL, 3.4, S); stroke(x, LIME[2], 2, S);
   const leaf = (by: number, d: number, k: number, l = 27) => { const a = d > 0 ? -0.24 : -2.9, tx = 46 + Math.cos(a) * l, ty = by + Math.sin(a) * l; blade(x, LEAF, 46, by, a, l, 4.8);
     const px = tx + d * 3.4, T: Pt[] = [[tx - d, ty], [px, ty - 1], [px + d * 1.6, ty + 3], [px, ty + 6]]; stroke(x, CL, 2.2, T); stroke(x, LIME[3], 1.1, T); pit(px, ty + 6 + 7.4 * k, k); };
-  leaf(42, 1, 0.64, 20); leaf(30, -1, 0.64, 28); leaf(18, 1, 0.64, 30); leaf(6, -1, 0.64, 19); leaf(-6, 1, 0.6, 21);
+  leaf(42, 1, 0.68, 21); leaf(30, -1, 0.68, 29); leaf(18, 1, 0.68, 31); leaf(6, -1, 0.68, 20); leaf(-6, 1, 0.64, 22);
   blade(x, LIME, 46, -10, -2.2, 10, 2.6); blade(x, LIME, 46, -10, -1.2, 8, 2.2); blade(x, DK, 46, 56, -2.95, 16, 3.6); blade(x, DK, 46, 56, -0.2, 14, 3.4); }
 
 /** Monkey puzzle: the dinosaur's tree. A ringed pillar of a trunk lifting an umbrella of upswept branches, every one sheathed in sharp overlapping scale leaves. */
@@ -176,14 +177,14 @@ function baobab2(x: Ctx, st: number, s: Spec) { if (st < 2) return young(x, st, 
   const limb = (R: string[], bx: number, by: number, a: number, l: number, w: number, d: number, bend: number) => { const mx = bx + Math.cos(a + bend) * l * 0.55, my = by + Math.sin(a + bend) * l * 0.55, ex = bx + Math.cos(a) * l, ey = by + Math.sin(a) * l;
     if (d > 0) { limb(R, ex, ey, a - 0.62 - bend * 0.5, l * 0.66, w * 0.62, d - 1, -bend); limb(R, ex, ey, a + 0.5 - bend * 0.5, l * 0.72, w * 0.66, d - 1, bend); } else if ((Math.round(ex) + Math.round(ey)) % 3 === 0) part(x, ell(ex, ey - 0.6, 2.9, 2.1), LIME, { lw: 0.5 });
     part(x, tube([[bx, by, w], [mx, my, w * 0.82], [ex, ey, w * 0.6]], 1, 1), R, { lw: 0.6 }); };
-  limb(FAR, 40, 14, -2.2, 15, 4, 2, 0.2); limb(FAR, 52, 14, -0.95, 15, 4, 2, -0.2);
-  limb(TR, 33, 18, -2.75, 17, 4.8, 2, 0.25); limb(TR, 59, 18, -0.4, 17, 4.8, 2, -0.25); limb(TR, 46, 12, -1.5, 15, 4.6, 2, 0.18);
-  part(x, tubeLoop([[26, 60], [24, 46], [26, 30], [31, 18], [40, 12], [52, 12], [61, 18], [66, 30], [68, 46], [66, 60], [46, 58.4]]), TR, { lw: 0.8, soft: 1.7, fn: x => { for (const P of [[[33, 60], [31, 40], [35, 18]], [[40, 60], [39, 36], [42, 14]], [[53, 60], [54, 36], [51, 14]], [[60, 60], [62, 40], [58, 18]]] as Pt[][]) stroke(x, TR[0], 1.5, P);
-    x.globalAlpha = 0.85; stroke(x, '#f0dccb', 2.6, [[28.6, 52], [28.6, 34], [33, 21]]); stroke(x, '#f0dccb', 1.3, [[36.6, 50], [36, 34]]); x.globalAlpha = 1; for (let i = 0; i < 7; i++) stroke(x, TR[1], 0.8, [[44 + (i % 2) * 2, 22 + i * 5], [47 + (i % 2) * 2, 23 + i * 5]]); } });
-  part(x, tubeLoop([[43.4, 50], [44.4, 38], [47, 32], [50, 38], [50.6, 50], [47, 52]]), ['#070504', '#0e0a08', '#16100c', '#1e1610', '#261c14', '#2e2218'], { lw: 0.6, flat: true });
-  for (const k of [-1, 1]) part(x, tube([[46 + k * 17, 55, 4.6], [46 + k * 26, 58.6, 3], [46 + k * 33, 60, 1.6]], 1, 1), TR, { lw: 0.6 });
-  for (const [fx, fy, l] of [[20, 14, 8], [73, 16, 9], [58, 4, 7]] as const) { line(x, CL, 1.6, fx, fy - l, fx, fy - 2); part(x, ell(fx, fy, 2.6, 4), FR, { lw: 0.55, fn: x => dot(x, FR[5], fx - 0.8, fy - 1.4, 0.7) }); }
-  for (let i = 0; i < 10; i++) { const gx = 6 + i * 9 + (i > 4 ? 2 : 0); if (gx > 22 && gx < 70) continue; for (const d of [-2, 0, 2]) { line(x, CL, 1.7, gx, 59.6, gx + d, 52.6 + Math.abs(d)); line(x, DRY[4], 0.9, gx, 59.6, gx + d, 52.6 + Math.abs(d)); } } }
+  limb(FAR, 41, 10, -2.2, 18, 3.6, 2, 0.2); limb(FAR, 51, 10, -0.95, 18, 3.6, 2, -0.2);
+  limb(TR, 37, 13, -2.7, 21, 4.2, 2, 0.25); limb(TR, 55, 13, -0.44, 21, 4.2, 2, -0.25); limb(TR, 46, 8, -1.5, 18, 4, 2, 0.18);
+  part(x, tubeLoop([[33, 60], [32, 46], [33, 30], [36, 16], [41, 8], [51, 8], [56, 16], [59, 30], [60, 46], [59, 60], [46, 58.4]]), TR, { lw: 0.8, soft: 1.7, fn: x => { for (const P of [[[37.6, 60], [36.6, 40], [39, 16]], [[42, 60], [41.4, 36], [43, 12]], [[51, 60], [51.6, 36], [49.6, 12]], [[55, 60], [56, 40], [53.6, 16]]] as Pt[][]) stroke(x, TR[0], 1.5, P);
+    x.globalAlpha = 0.85; stroke(x, '#f0dccb', 2.6, [[34.6, 52], [34.6, 34], [37.6, 19]]);  x.globalAlpha = 1; for (let i = 0; i < 7; i++) stroke(x, TR[1], 0.8, [[44 + (i % 2) * 2, 22 + i * 5], [47 + (i % 2) * 2, 23 + i * 5]]); } });
+  part(x, tubeLoop([[44.4, 51], [45, 42], [47, 37], [49, 42], [49.6, 51], [47, 52.6]]), ['#070504', '#0e0a08', '#16100c', '#1e1610', '#261c14', '#2e2218'], { lw: 0.6, flat: true });
+  for (const k of [-1, 1]) part(x, tube([[46 + k * 11, 55, 4], [46 + k * 19, 58.6, 2.6], [46 + k * 26, 60, 1.5]], 1, 1), TR, { lw: 0.6 });
+  for (const [fx, fy, l] of [[17, 12, 8], [76, 13, 9], [60, -2, 7]] as const) { line(x, CL, 1.6, fx, fy - l, fx, fy - 2); part(x, ell(fx, fy, 2.6, 4), FR, { lw: 0.55, fn: x => dot(x, FR[5], fx - 0.8, fy - 1.4, 0.7) }); }
+  for (let i = 0; i < 10; i++) { const gx = 6 + i * 9 + (i > 4 ? 2 : 0); if (gx > 26 && gx < 66) continue; for (const d of [-2, 0, 2]) { line(x, CL, 1.7, gx, 59.6, gx + d, 52.6 + Math.abs(d)); line(x, DRY[4], 0.9, gx, 59.6, gx + d, 52.6 + Math.abs(d)); } } }
 
 /** Honey fungus: the humongous fungus. A crowd of honey-gold caps bursting from a dead stump, joined underground by black bootlaces into one of the largest organisms on Earth. */
 function honey(x: Ctx, st: number, s: Spec) { if (st < 2) return young(x, st, s); const CAP = ramp('#d09a3a'), ST = ramp('#d8c090');
