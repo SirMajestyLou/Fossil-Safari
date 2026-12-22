@@ -393,7 +393,7 @@ function pandaSit(x: Ctx, st: number, s: Spec, mode: string) { const K0 = kit(st
   if (mode === 'f') { paw(72, 9, -0.9); roar(); cane(52, 57, 80, 55, 3.6); spray(80, 55, -0.2, 0.7); }
   void s; void st; void K; void poly;
 }
-const panda9 = (x: Ctx, st: number, s: Spec) => pandaSit(x, st, s, process.env.PANDA ?? 'a');
+const panda9 = (x: Ctx, st: number, s: Spec) => pandaSit(x, st, s, process.env.PANDA ?? 'a'); // 'a' (cane in jaws) is the pose the player chose; b to f are the other proposals, kept for reference
 
 /** Brown bear: the salmon run. Planted in a rushing river, shoulder hump high, head up with a big red sockeye salmon held crosswise in its jaws, tail still flapping. */
 function grizzly(x: Ctx, st: number, s: Spec) { const K = kit(st, s), RED = ['#5a0e10', '#8e1a1a', '#c02a24', '#dc4434', '#ec6a52', '#f8a088'], GRN = ['#1e3a1c', '#2e5a2a', '#44783a', '#5e9650', '#80b470', '#a8d098'];
