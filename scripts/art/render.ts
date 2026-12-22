@@ -14,10 +14,11 @@ import * as E from './plans-e';
 import * as F from './plans-f';
 import * as Gp from './plans-g';
 import * as Hp from './plans-h';
+import * as Ip from './plans-i';
 const PLANS: Record<string, (x: Ctx, st: number, s: any) => void> = {
   theropod: A.theropod, sauropod: A.sauropod, ornithopod: A.ornithopod, quadDino: A.quadDino, sprawler: A.sprawler,
   mammal: B.mammal, bird: B.bird, pterosaur: B.pterosaur, bat: B.bat, marine: B.marine, fish: B.fish,
-  arthropod: C.arthropod, plant: C.plant, ...D.PLANS, ...E.PLANS, ...F.PLANS, ...Gp.PLANS, ...Hp.PLANS,
+  arthropod: C.arthropod, plant: C.plant, ...D.PLANS, ...E.PLANS, ...F.PLANS, ...Gp.PLANS, ...Hp.PLANS, ...Ip.PLANS,
 };
 export const hasSpec = (id: string) => !!SPEC[id] && !!PLANS[SPEC[id].p];
 /** The spec for one life stage: the species' own spec, then its look for all stages, then that stage's own changes. */
