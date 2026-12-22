@@ -62,6 +62,16 @@ if os.environ.get('SHEET')=='2': MOUTHS=[
  ('4  Torn fin, scars, blood',TORN,{**FANG,**SCAR,28:"WWKWRWKWRWKWRWK......",31:"WWWRWKWRWKWK.........",32:"WWWWRWWWRWW..........",33:"SSWWRWWSSS...........",34:"SSSSR................"}),
  ('5  Tall blade fin, wide and bloody',BLADE,{**WIDE,28:"WWKWRWKWRWKWKWK......",33:"WWWRWKWRWKW..........",34:"WWWWRWWWWW...........",35:"SSWWRWWSS............",36:"SSSSR................"}),
  ('6  Hooked fin, scars, fangs',HOOK,{**FANG,**SCAR})]
+elif os.environ.get('SHEET')=='3':
+    FIN=[(42.6,21.6),(38.8,14.4),(36.8,10),(34.6,9.6),(35.2,13),(34.2,17.5),(31.4,23)]
+    NICK=[(42.6,21.6),(38.8,14.4),(36.8,10),(34.6,9.6),(35.2,12.4),(34,13.6),(35,15.4),(34.2,17.5),(31.4,23)]
+    B4={**FANG,28:"WWKWRWKWRWKWRWK......",31:"WWWRWKWRWKWK.........",32:"WWWWRWWWRWW..........",33:"SSWWRWWSSS...........",34:"SSSSR................"}
+    MOUTHS=[('1  Your pick, smaller fin',FIN,{**B4,**SCAR}),
+     ('2  Same, one nick in the fin',NICK,{**B4,**SCAR}),
+     ('3  More blood, two drips',FIN,{**B4,**SCAR,28:"WWKWRWRWRWRWRWK......",30:"WWKRRRRRRRRRK........",31:"WWWRWRWRWRWK.........",33:"SSWWRWWSRS...........",34:"SSSSR...R............",35:"SS..R................"}),
+     ('4  Less blood, one streak',FIN,{**FANG,28:"WWKWKWRWKWKWKWK......",31:"WWWKWRWKWKWK.........",32:"WWWWWRWWWWW..........",33:"SSWWWRWSSS..........."}),
+     ('5  Fangs and scars, no blood',FIN,{**FANG,**SCAR}),
+     ('6  Wider gape, blood, scars',NICK,{**WIDE,**SCAR,28:"WWKWRWKWRWKWRWK......",33:"WWWRWKWRWKW..........",34:"WWWWRWWWRW...........",35:"SSWWRWWSS............",36:"SSSSR................"})]
 else: MOUTHS=[(a,None,b) for a,b in MOUTHS]
 if __name__=='__main__' and os.environ.get('SHEET'):
     from PIL import ImageDraw, ImageFont
