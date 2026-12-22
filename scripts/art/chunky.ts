@@ -3,6 +3,14 @@
 import { createCanvas, type Canvas } from '@napi-rs/canvas';
 import { speciesSprite } from './render';
 
+/** Pixel touch-ups for the full-grown sprite: [row, first column, one character per pixel]. '.' clears a pixel, ' ' leaves it alone.
+ *  Great white shark (2026-12-22, after several tries at the jaws): a small mouth, three pixels across, with single white teeth set against the dark. */
+const TOUCH: Record<string, { pal: Record<string, string>; rows: [number, number, string][] }> = {
+  'great-white-shark': { pal: { W: '#f8ffff', M: '#390304', I: '#d0e7ef', F: '#a7b8c6', C: '#545e65', D: '#7f8e9b', E: '#1a334b' }, rows: [
+    [10, 56, 'CIF.....'], [11, 55, 'CWMIF....'], [12, 55, 'CMMWIF...'], [13, 54, 'CWMMIF....'], [14, 53, 'CMMWIF.....'], [15, 53, 'CWMMIF.....'], [16, 52, 'CMMWIF......'],
+    [17, 52, 'CWMIIF......'], [18, 51, 'DIIIIFE.....'], [19, 55, 'IFE.....'], [20, 56, 'DE......'], [22, 49, 'W'] ] },
+};
+
 export function chunky(id: string, st = 2, N = 64, K = 14): { data: Uint8ClampedArray; n: number } {
   const B = Math.ceil(256 / N), SRC = N * B, src = (speciesSprite(id, st, SRC) as any).getContext('2d').getImageData(0, 0, SRC, SRC).data;
   const grade = (r: number, g: number, b: number) => { const l = 0.3 * r + 0.59 * g + 0.11 * b, s = 1.3; return [l + (r - l) * s, l + (g - l) * s, l + (b - l) * s].map(v => Math.max(0, Math.min(255, (v - 128) * 1.12 + 128))); };
@@ -21,6 +29,9 @@ export function chunky(id: string, st = 2, N = 64, K = 14): { data: Uint8Clamped
     for (let j = 0; j < B; j++) for (let i = 0; i < B; i++) { const k = ((y * B + j) * SRC + x * B + i) * 4; if (src[k + 3] < 128) continue; a++; votes[near(grade(src[k], src[k + 1], src[k + 2]))]++; }
     if (a < B * B * 0.45) continue; let bi = 0; for (let i = 1; i < K; i++) if (votes[i] > votes[bi]) bi = i;
     const c = cen[bi], o = (y * N + x) * 4; on[y * N + x] = 1; out[o] = c[0]; out[o + 1] = c[1]; out[o + 2] = c[2]; out[o + 3] = 255; }
+  // hand-set pixels: a few features are too small for the drawing to land cleanly on the 64px grid (the shark's teeth), so they are placed pixel by pixel
+  if (N === 64 && st === 2 && TOUCH[id]) for (const [y, x0, row] of TOUCH[id].rows) for (let i = 0; i < row.length; i++) { const ch = row[i], x = x0 + i, o = (y * N + x) * 4; if (ch === ' ' || x >= N) continue;
+    if (ch === '.') { on[y * N + x] = 0; out[o + 3] = 0; continue; } const c = TOUCH[id].pal[ch]; on[y * N + x] = 1; out[o] = parseInt(c.slice(1, 3), 16); out[o + 1] = parseInt(c.slice(3, 5), 16); out[o + 2] = parseInt(c.slice(5, 7), 16); out[o + 3] = 255; }
   // scenery pixels (ground, logs, water) carry alpha 254 instead of 255: invisible, and it tells the game's rare-colour painter to leave them alone
   { const idd = (speciesSprite(id, st, SRC, true) as any).getContext('2d').getImageData(0, 0, SRC, SRC).data;
     for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { if (!on[y * N + x]) continue; let pr = 0, bo = 0;
