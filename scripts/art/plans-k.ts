@@ -350,7 +350,7 @@ function panda8(x: Ctx, st: number, s: Spec) { const K0 = kit(st, s);
 }
 
 /** Giant panda, version nine: the same solid bear, sat down. Facing you on its rock, broad white belly, black legs out in front with the soles showing, black arms from the shoulder yoke, bamboo cane clamped in its jaws and steadied with one paw. */
-function panda9(x: Ctx, st: number, s: Spec) { const K0 = kit(st, s);
+function pandaSit(x: Ctx, st: number, s: Spec, mode: string) { const K0 = kit(st, s);
   const BK = ['#040405', '#0e0e12', '#1c1c22', '#2e2e38', '#464650', '#666672'], BF = ['#020203', '#060608', '#0c0c10', '#141418', '#1c1c22', '#26262e'], WH = ['#565a62', '#8e9298', '#bcbec2', '#dcdcda', '#f2f1ec', '#ffffff'], WD = ['#44484e', '#70747a', '#989a9e', '#b8b8b6', '#d0cfca', '#e4e3de'], BAM = ['#1e4a14', '#30701e', '#48962c', '#66b440', '#8ccc5e', '#b8e48c'], RK = ['#3a3c40', '#585a5e', '#787a7c', '#989a9a', '#b4b6b4', '#d0d2ce'];
   const K: Kit = { ...K0, B: WH, D: WD, BL: WH };
   const cane = (x0: number, y0: number, x1: number, y1: number, w: number) => { const L = Math.hypot(x1 - x0, y1 - y0), n = Math.max(2, Math.round(L / 9)), ux = (x1 - x0) / L, uy = (y1 - y0) / L, nx = -uy, ny = ux;
@@ -368,20 +368,26 @@ function panda9(x: Ctx, st: number, s: Spec) { const K0 = kit(st, s);
   for (const k of [-1, 1]) { const X = (v: number) => 44 + k * v;                                                                                // hind legs, soles to the viewer
     part(x, tube([[X(11), 52, 7.6], [X(19), 56, 6.6], [X(25), 55, 6]], 1, 0.8), BK, { lw: 0.65, fn: x => { hair(x); stroke(x, BK[5], 1.6, [[X(9), 47.6], [X(18), 50.6], [X(24), 50]]); x.globalAlpha = 1; } });
     part(x, ell(X(27), 53, 5, 6.2), BK, { lw: 0.65 }); part(x, ell(X(27), 54.6, 2.9, 3.2), PAD, { line: false }); for (let i = 0; i < 3; i++) dot(x, PAD[4], X(27) - 2.6 + i * 2.6, 49.4 + Math.abs(i - 1) * 0.7, 1.15); }
-  part(x, tube([[31, 29, 6.8], [26, 38, 6], [29, 47, 5.4]], 1, 0.9), BK, { lw: 0.65, fn: x => { hair(x); line(x, BK[5], 1.6, 27, 31, 23.6, 40); x.globalAlpha = 1; } });   // arm resting on the knee
-  for (let i = 0; i < 3; i++) tri(x, '#f4eedc', 27.6 + i * 1.9, 51, 28.8 + i * 1.9, 51, 28.6 + i * 2, 53.6);
-  part(x, tube([[57, 29, 6.8], [64, 36, 5.8], [68, 28, 5.2]], 1, 0.9), BK, { lw: 0.65, fn: x => { hair(x); line(x, BK[5], 1.6, 61, 30, 66.6, 37); x.globalAlpha = 1; } });  // arm lifting the cane
-      at(x, 44, 9, 0, 1, () => { const EYE = [0, 0];
+  const arm = (P: TubePt[], hl: [number, number, number, number]) => part(x, tube(P, 1, 0.9), BK, { lw: 0.65, fn: x => { hair(x); line(x, BK[5], 1.6, hl[0], hl[1], hl[2], hl[3]); x.globalAlpha = 1; } });
+  const paw = (px: number, py: number, a: number) => { part(x, ell(px, py, 4.6, 4.2), BF, { lw: 0.6 }); at(x, px, py, a, 1, () => { for (let i = -1; i <= 1; i++) tri(x, '#f4eedc', 3, i * 2 - 0.7, 3, i * 2 + 0.7, 6.4, i * 2.3); }); };
+  if (mode === 'a') { arm([[31, 29, 6.8], [26, 38, 6], [29, 47, 5.4]], [27, 31, 23.6, 40]); paw(30, 49, 1.3); arm([[57, 29, 6.8], [64, 36, 5.8], [68, 28, 5.2]], [61, 30, 66.6, 37]); }
+  if (mode === 'c') { arm([[31, 29, 6.8], [22, 27, 6], [17, 16, 5.4]], [28, 25, 20, 23]); arm([[57, 29, 6.8], [66, 27, 6], [71, 16, 5.4]], [60, 25, 68, 23]); }
+      at(x, 44, 9, 0, 1, () => { const EYE = [0, 0], EW = mode === 'a' ? 1.5 : 1.9;
         for (const k of [-1, 1]) part(x, ell(k * 11.2, -10.4, 4.4, 4.2), BK, { lw: 0.6 });
         part(x, tubeLoop([[-14.6, 0], [-13, -8], [-6, -12.6], [6, -12.6], [13, -8], [14.6, 0], [11.6, 8.6], [0, 12.4], [-11.6, 8.6]]), WH, { lw: 0.75, soft: 1.5 });
-        for (const k of [-1, 1]) { at(x, k * 5.8, -1.6, k * -0.55, 1, () => part(x, ell(0, 0, 3.3, 4.8), BF, { line: false, flat: true })); x.fillStyle = '#ffffff'; x.fillRect(k * 5.6 - 0.75 + EYE[k < 0 ? 0 : 1], -3.6, 1.5, 1.7);  }
+        for (const k of [-1, 1]) { at(x, k * 5.8, -1.6, k * -0.55, 1, () => part(x, ell(0, 0, 3.3, 4.8), BF, { line: false, flat: true })); x.fillStyle = '#ffffff'; x.fillRect(k * 5.6 - EW / 2 + EYE[k < 0 ? 0 : 1], -3.6, EW, 1.7);  }
         part(x, ell(0, 4.6, 5.6, 4), ['#a0a29c', '#c4c6c0', '#dcddd6', '#eeeee8', '#f8f8f2', '#ffffff'], { line: false });
         part(x, ell(0, 2.6, 2.7, 1.8), BF, { line: false, flat: true }); line(x, '#101014', 0.9, 0, 4.2, 0, 5.8);
         for (const k of [-1, 1]) tri(x, '#fffdf4', k * 4.2, 6.4, k * 2.2, 6.6, k * 3.2, 9.2); });
-  cane(34, 19, 72, 24, 4); spray(72, 24, 0.1, 0.85); leaf(34, 19, 2.9, 0.8);
-  part(x, ell(68.6, 25, 4.6, 4.2), BF, { lw: 0.6 }); for (let i = 0; i < 3; i++) tri(x, '#f4eedc', 66 + i * 1.9, 21.6, 67.2 + i * 1.9, 21.6, 67 + i * 1.9, 19);
+  if (mode === 'a') { cane(34, 19, 72, 24, 4); spray(72, 24, 0.1, 0.85); leaf(34, 19, 2.9, 0.8); paw(68.6, 25, -1.4); }
+  if (mode === 'b') { cane(25, 56, 45, 21, 4); spray(25, 56, 2.4, 0.8); for (const [sx, sy] of [[47, 17], [49, 20], [44, 16]] as const) line(x, '#e4f0a0', 1, 45.6, 20, sx, sy);
+    arm([[31, 29, 6.8], [26, 38, 6], [31, 45, 5.4]], [27, 31, 23.6, 40]); paw(32, 46, 0.4); arm([[57, 30, 6.8], [59, 40, 6], [44, 33, 5.4]], [60, 32, 62, 41]); paw(42, 32, 3.4); }
+  if (mode === 'c') { paw(16, 13, -1.7); paw(72, 13, -1.4);
+    part(x, tubeLoop([[39, 15.6], [44, 14.6], [49, 15.6], [48, 20.6], [44, 21.6], [40, 20.6]]), ['#140406', '#1c0608', '#24080a', '#2c0a0c', '#340c10', '#3c1014'], { lw: 0.5, flat: true }); for (const k of [-1, 1]) { tri(x, '#fffdf4', 44 + k * 4, 15.6, 44 + k * 2, 15.4, 44 + k * 3, 18.6); tri(x, '#fffdf4', 44 + k * 3.4, 20.8, 44 + k * 1.6, 21, 44 + k * 2.4, 18.4); } stroke(x, '#d8707a', 1.2, [[42, 20], [44, 20.6], [46, 20]]);
+    cane(52, 57, 80, 55, 3.6); spray(80, 55, -0.2, 0.7); }
   void s; void st; void K; void poly;
 }
+const panda9 = (x: Ctx, st: number, s: Spec) => pandaSit(x, st, s, process.env.PANDA ?? 'a');
 
 /** Brown bear: the salmon run. Planted in a rushing river, shoulder hump high, head up with a big red sockeye salmon held crosswise in its jaws, tail still flapping. */
 function grizzly(x: Ctx, st: number, s: Spec) { const K = kit(st, s), RED = ['#5a0e10', '#8e1a1a', '#c02a24', '#dc4434', '#ec6a52', '#f8a088'], GRN = ['#1e3a1c', '#2e5a2a', '#44783a', '#5e9650', '#80b470', '#a8d098'];
