@@ -417,19 +417,21 @@ function komodo5(x: Ctx, st: number, s: Spec) {
   const K = kit(st, s), sk = (x: Ctx) => { pattern(x, K, 'scales', -4, 0, 116, 66, 3); const r = rng(8); for (let i = 0; i < 110; i++) { x.globalAlpha = 0.75; dot(x, r() < 0.5 ? K.B[5] : K.B[0], r() * 108, 20 + r() * 40, 0.75); } x.globalAlpha = 1; };
   const leg = (P: TubePt[], R: string[]) => { const e = P[P.length - 1]; part(x, tube(P, 0.5, 0.6), R, { lw: 0.6, fn: sk }); part(x, ell(e[0] + 2.6, 58.4, 5, 2), R, { lw: 0.5 }); for (let i = 0; i < 4; i++) tri(x, '#0e0a08', e[0] + i * 2 - 0.6, 57.6, e[0] + i * 2 + 1, 57.8, e[0] + i * 2 + 3, 60.4); };
   leg([[36, 44, 5], [44, 49, 4], [41, 55, 3.2]], K.D); leg([[66, 42, 4.6], [73, 47, 3.8], [76, 54.6, 3]], K.D);
-  const spine: TubePt[] = [[30, 22, 1.3], [22, 21, 2.6], [14, 24, 3.8], [9, 31, 5], [10, 40, 6.2], [17, 46, 7.4], [27, 46.6, 9], [37, 43.6, 11.4], [48, 41, 12.4], [58, 39.6, 11], [66, 36, 8.6], [72, 31, 6.8], [76, 26, 5.8]];
+  const spine: TubePt[] = [[30, 22, 1.3], [22, 21, 2.6], [14, 24, 3.8], [9, 31, 5], [10, 40, 6.2], [17, 46, 7.4], [27, 46.6, 9], [37, 43.6, 11.4], [48, 41, 12.4], [58, 38.6, 11], [66, 33, 8.8], [71, 26, 7], [74, 19.6, 6]];
   part(x, tube(spine, 0.6, 0.6), K.B, { soft: 1.3, fn: x => { x.globalAlpha = 0.8; part(x, tube(spine.slice(5).map(p => [p[0] + 1, p[1] + p[2] * 0.7, p[2] * 0.42] as TubePt), 0.5, 0.6), K.BL, { line: false, flat: true }); x.globalAlpha = 0.5; part(x, tube(spine.map(p => [p[0], p[1] - p[2] * 0.62, p[2] * 0.4] as TubePt), 0.5, 0.6), K.D, { line: false, flat: true }); x.globalAlpha = 1; sk(x);
-    for (let i = 0; i < 5; i++) stroke(x, K.B[0], 0.9, [[62 + i * 2.4, 44 - i * 3], [66 + i * 2.2, 43.6 - i * 3.2], [69.6 + i * 2, 40 - i * 3.2]], 0.8); } });     // loose neck folds
-  x.save(); x.translate(77, 24.6); x.rotate(-0.04); x.scale(0.86, 0.86);
-  x.save(); x.rotate(0.16);
+    for (let i = 0; i < 5; i++) stroke(x, K.B[0], 0.9, [[61 + i * 2, 42 - i * 4], [65.4 + i * 1.9, 41.6 - i * 4.2], [69 + i * 1.7, 38 - i * 4.2]], 0.8); } });     // loose neck folds
+  x.save(); x.translate(75, 17.6); x.rotate(-0.16); x.scale(0.9, 0.9);
+  part(x, poly([[3, 1.6], [25, 0.6], [22, 8], [5, 5.6]]), ['#140406', '#1c0608', '#24080a', '#2c0a0c', '#340c10', '#3c1014'], { line: false, flat: true });
+  x.save(); x.rotate(0.34);
   part(x, tubeLoop([[-1, 1.6], [10, 2.2], [22, 2], [24.6, 3], [22, 5], [11, 6.2], [1, 6.4]]), K.BL, { lw: 0.7, fn: sk });
   x.restore();
   part(x, tubeLoop([[-4, -4.4], [2, -6.4], [9, -6], [17, -4.2], [24, -2.6], [27.6, -0.6], [27, 1.6], [20, 2], [10, 2.4], [2, 3.6], [-4, 3]]), K.B, { lw: 0.7, fn: sk });
-  stroke(x, '#0e0a08', 1.1, [[27, 1.6], [18, 2.1], [8, 2.6]]);
-  for (const [a, b] of [[36, 0.6], [35.4, 7.6]] as const) { line(x, '#6a4a04', 2.6, 26, 3, 31.6, 4); line(x, '#f8d430', 1.9, 26, 3, 31.6, 4); line(x, '#6a4a04', 2.3, 31.6, 4, a, b); line(x, '#f8d430', 1.6, 31.6, 4, a, b); }
+  for (let i = 0; i < 6; i++) tri(x, '#fbf7ea', 12 + i * 2.3 - 0.8, 2.2 - i * 0.08, 12 + i * 2.3 + 0.8, 2.2 - i * 0.08, 12 + i * 2.3, 4 - i * 0.08);
+  for (const dx of [14, 20]) line(x, '#d8ecf4', 0.8, dx, 3.6, dx + 0.8, 8.6);
+  for (const [a, b] of [[38, 2.6], [37, 9.6]] as const) { line(x, '#6a4a04', 2.6, 22, 4.6, 31.6, 5.4); line(x, '#f8d430', 1.9, 22, 4.6, 31.6, 5.4); line(x, '#6a4a04', 2.3, 31.6, 5.4, a, b); line(x, '#f8d430', 1.6, 31.6, 5.4, a, b); }
   dot(x, '#0c0a08', 25, -0.9, 0.9, 0.7); stroke(x, K.B[0], 1.6, [[5, -4.2], [9.4, -4.8], [13.4, -3.2]]); dot(x, '#0c0a08', 9.4, -2.2, 2.4, 2.2); dot(x, '#f0b020', 9.4, -2.2, 1.5, 1.4);
   x.restore();
-  leg([[31, 47, 8], [40, 51.6, 6], [35, 55.6, 4.8]], K.B); leg([[60, 44, 7.2], [67, 49.6, 5.6], [68, 55.6, 4.6]], K.B);
+  leg([[31, 47, 8], [40, 51.6, 6], [35, 55.6, 4.8]], K.B); { const P: TubePt[] = [[60, 43, 7.2], [69, 45, 5.6], [75, 50, 4.6]]; part(x, tube(P, 0.5, 0.6), K.B, { lw: 0.6, fn: sk }); part(x, ell(78.6, 51.6, 4.6, 2.4, 0.5), K.B, { lw: 0.5 }); for (let i = 0; i < 4; i++) tri(x, '#0e0a08', 79 + i * 1.3, 50 + i * 1.1, 80 + i * 1.3, 49.4 + i * 1.1, 83.6 + i * 0.6, 53.4 + i * 1.3); }   // foreleg lifted mid-step, claws spread
 }
 
 /** Galápagos giant tortoise, version two: bolder plates, a clear face, and a mouthful of leaves. */
