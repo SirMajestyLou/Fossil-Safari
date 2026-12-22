@@ -62,16 +62,17 @@ function deathCap(x: Ctx, st: number, s: Spec) { if (st < 2) return young(x, st,
     part(x, tubeLoop([[-18, -33], [-16, -41], [-8, -47], [0, -48.6], [8, -47], [16, -41], [18, -33], [0, -31.6]]), CAP, { lw: 0.7, soft: 1.4, fn: x => { x.globalAlpha = 0.5; for (let i = -5; i <= 5; i++) line(x, CAP[0], 0.7, i * 0.6, -48, i * 3.4, -33); x.globalAlpha = 0.8; stroke(x, '#e8f0b0', 2.2, [[-10, -42], [-3, -46], [5, -46]]); x.globalAlpha = 1; } }); });
   one(40, 59, 1, 0); one(66, 59.6, 0.48, 0.22); }
 
-/** Zombie-ant fungus: the puppet master. A carpenter ant locked by its jaws to the edge of a leaf, the fungus stalk burst from the back of its head and raining spores. */
-function zombieAnt(x: Ctx, st: number, s: Spec) { if (st < 2) return young(x, st, s); const ANT = ramp('#7a2a16'), ST = ramp('#e8e0c8'), HD = ramp('#d8703a');
+/** Zombie-ant fungus: the puppet master. A dead carpenter ant, eye shut, still locked by its jaws to the edge of a leaf, white fungus pushing out at its joints and the stalk burst from the back of its head and raining spores. */
+function zombieAnt(x: Ctx, st: number, s: Spec) { if (st < 2) return young(x, st, s); const ANT = ramp('#6e3220'), ST = ramp('#e8e0c8'), HD = ramp('#d8703a');
   part(x, tubeLoop([[-2, 60], [10, 53], [40, 51], [66, 53], [82, 58], [66, 64], [30, 65], [8, 64]]), LEAF, { lw: 0.7, soft: 1.2, fn: x => { stroke(x, LEAF[5], 1.3, [[0, 59], [40, 57], [80, 58]]); for (let i = 0; i < 8; i++) { line(x, LEAF[0], 0.8, 8 + i * 9, 58, 14 + i * 9, 52); line(x, LEAF[0], 0.8, 8 + i * 9, 59, 13 + i * 9, 64); } } });
   const leg = (P: Pt[], far: boolean) => { stroke(x, CL, 3.6, P); stroke(x, ANT[far ? 1 : 3], 2, P); };
   leg([[40, 42], [32, 30], [26, 53]], true); leg([[44, 42], [46, 30], [50, 53]], true); leg([[48, 42], [58, 32], [66, 50]], true);
   part(x, ell(20, 38, 13, 9.6, -0.12), ANT, { lw: 0.75, soft: 1.4, fn: x => { for (let i = 0; i < 4; i++) stroke(x, ANT[0], 1.3, [[12 + i * 5.4, 30], [10.6 + i * 5.4, 38], [12 + i * 5.4, 47]]); x.globalAlpha = 0.85; stroke(x, '#f0a070', 1.9, [[12, 33], [20, 30], [28, 32]]); x.globalAlpha = 1; } });
   part(x, ell(33.4, 41, 2.9, 2.6), ANT, { lw: 0.55 }); part(x, tubeLoop([[35, 40], [40, 34], [48, 35], [52, 41], [48, 46], [40, 46]]), ANT, { lw: 0.7, fn: x => { x.globalAlpha = 0.8; stroke(x, '#f0a070', 1.5, [[39, 37], [46, 37]]); x.globalAlpha = 1; } });
-  part(x, tubeLoop([[52, 38], [58, 33], [66, 35], [69, 42], [66, 49], [58, 49], [53, 45]]), ANT, { lw: 0.75, soft: 1.2 }); part(x, ell(62, 40, 2.6, 2.9), ['#e8e0d0', '#f0e8da', '#f6f0e4', '#faf6ee', '#fdfbf6', '#ffffff'], { lw: 0.5 }); dot(x, CL, 62.6, 40.4, 1.3);
-  tri(x, CL, 64, 47, 70, 46, 69, 54.6); tri(x, CL, 60, 48, 64, 48, 65, 54.6); for (const P of [[[66, 35], [74, 30], [80, 36]], [[64, 34], [70, 26], [78, 26]]] as Pt[][]) { stroke(x, CL, 2.2, P); stroke(x, ANT[3], 1, P); }
+  part(x, tubeLoop([[52, 38], [58, 33], [66, 35], [69, 42], [66, 49], [58, 49], [53, 45]]), ANT, { lw: 0.75, soft: 1.2 }); part(x, ell(62, 40, 2.9, 2.6), ANT.map((c, i) => ANT[Math.max(0, i - 2)]), { lw: 0.5 }); stroke(x, CL, 1.5, [[59.4, 40], [62, 41.6], [64.6, 40]]);
+  tri(x, CL, 64, 47, 70, 46, 69, 54.6); tri(x, CL, 60, 48, 64, 48, 65, 54.6); for (const P of [[[66, 36], [74, 36], [78, 46]], [[64, 35], [72, 31], [77, 39]]] as Pt[][]) { stroke(x, CL, 2.2, P); stroke(x, ANT[3], 1, P); }
   leg([[38, 44], [28, 34], [20, 54]], false); leg([[44, 45], [42, 33], [42, 54]], false); leg([[49, 44], [56, 36], [60, 53]], false);
+  for (const [fx, fy] of [[33.4, 39], [28, 34], [42, 33], [56, 36], [50, 45]] as const) { dot(x, CL, fx, fy, 1.6); dot(x, '#f2ecd8', fx, fy, 1); }
   part(x, tube([[55, 35, 2], [50, 20, 1.7], [54, 6, 1.5], [60, -4, 1.4]], 1, 1), ST, { lw: 0.6 }); part(x, ell(56.6, 2, 4.2, 6, 0.5), HD, { lw: 0.7, fn: x => { for (let i = 0; i < 8; i++) dot(x, HD[0], 54 + (i % 3) * 2, -2 + i * 1.1, 0.6); x.globalAlpha = 0.85; stroke(x, '#fbd0a0', 1.2, [[54.6, -1], [56, -3]]); x.globalAlpha = 1; } });
   const r = rng(5); for (let i = 0; i < 12; i++) { const px = 62 + r() * 22, py = -4 + r() * 24; dot(x, CL, px, py, 1.5); dot(x, '#f8e8a0', px, py, 0.9); } }
 
