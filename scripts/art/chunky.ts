@@ -21,6 +21,11 @@ export function chunky(id: string, st = 2, N = 64, K = 14): { data: Uint8Clamped
     for (let j = 0; j < B; j++) for (let i = 0; i < B; i++) { const k = ((y * B + j) * SRC + x * B + i) * 4; if (src[k + 3] < 128) continue; a++; votes[near(grade(src[k], src[k + 1], src[k + 2]))]++; }
     if (a < B * B * 0.45) continue; let bi = 0; for (let i = 1; i < K; i++) if (votes[i] > votes[bi]) bi = i;
     const c = cen[bi], o = (y * N + x) * 4; on[y * N + x] = 1; out[o] = c[0]; out[o + 1] = c[1]; out[o + 2] = c[2]; out[o + 3] = 255; }
+  // scenery pixels (ground, logs, water) carry alpha 254 instead of 255: invisible, and it tells the game's rare-colour painter to leave them alone
+  { const idd = (speciesSprite(id, st, SRC, true) as any).getContext('2d').getImageData(0, 0, SRC, SRC).data;
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { if (!on[y * N + x]) continue; let pr = 0, bo = 0;
+      for (let j = 0; j < B; j++) for (let i = 0; i < B; i++) { const k = ((y * B + j) * SRC + x * B + i) * 4; if (idd[k + 3] < 128) continue; if ((idd[k] + idd[k + 2]) / 2 - idd[k + 1] > 60) pr++; else bo++; }
+      if (pr > bo) out[(y * N + x) * 4 + 3] = 254; } }
   // one-pixel black outline
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const i = y * N + x; if (on[i]) continue;
     if ((x > 0 && on[i - 1]) || (x < N - 1 && on[i + 1]) || (y > 0 && on[i - N]) || (y < N - 1 && on[i + N])) { out[i * 4] = 16; out[i * 4 + 1] = 10; out[i * 4 + 2] = 20; out[i * 4 + 3] = 255; } }

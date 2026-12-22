@@ -2,13 +2,14 @@
 // seedlings and saplings keep their own earlier drawings (a sprout, then a young plant), so the three stages still read as growth.
 import type { Ctx } from './lib';
 import { rng } from './lib';
-import { tube, ell, tubeLoop, part, stroke, line, dot, tri, ramp, type TubePt, type Pt } from './geom';
+import { tube, ell, tubeLoop, part, stroke, line, dot, tri, ramp, type TubePt, type Pt, props, prop } from './geom';
 import type { Spec } from './plans-a';
 import { plant } from './plans-c';
 import { PLANS as HP } from './plans-h';
 
 const CL = '#0c0806';
 const SOIL = ['#2a1c10', '#463020', '#624630', '#7e5e42', '#987856', '#b2926c'], SAND = ['#8a7448', '#a89060', '#c4ac7c', '#dcc898', '#ecdcb4', '#f8eed0'], ROCK = ['#2e3034', '#484a4e', '#66686a', '#868886', '#a4a6a2', '#c2c4be'];
+props(SOIL, SAND, ROCK, ['#1c140c', '#30231a', '#463426', '#5e4834', '#785e46', '#927858'], ['#6a4a1c', '#8a6426', '#aa8232', '#c8a044', '#e0bc5e', '#f2d884'], ['#6a4a22', '#8a6430', '#a88040', '#c09a56', '#d4b272', '#e6ca92']);
 const LEAF = ['#123016', '#1e4a20', '#2e6a2c', '#449040', '#66b25c', '#92d284'], LIME = ['#2a5a14', '#44801e', '#62a82c', '#86c844', '#aee068', '#d4f49a'], BARK = ['#1c140c', '#30231a', '#463426', '#5e4834', '#785e46', '#927858'], WHT = ['#8a8674', '#b4b09c', '#d4d0bc', '#e8e6d6', '#f6f4ea', '#ffffff'];
 const at = (x: Ctx, hx: number, hy: number, a: number, k: number, fn: () => void) => { x.save(); x.translate(hx, hy); x.rotate(a); x.scale(k, k); fn(); x.restore(); };
 const soil = (x: Ctx, x0: number, x1: number, R = SOIL) => part(x, tubeLoop([[x0, 65], [x0 + 3, 59.4], [(x0 + x1) / 2, 57.6], [x1 - 3, 59.4], [x1, 65]]), R, { lw: 0.55 });
@@ -64,7 +65,7 @@ function deathCap(x: Ctx, st: number, s: Spec) { if (st < 2) return young(x, st,
 
 /** Zombie-ant fungus: the puppet master. A dead carpenter ant, eye shut, still locked by its jaws to the edge of a leaf, white fungus pushing out at its joints and the stalk burst from the back of its head and raining spores. */
 function zombieAnt(x: Ctx, st: number, s: Spec) { if (st < 2) return young(x, st, s); const ANT = ramp('#6e3220'), ST = ramp('#e8e0c8'), HD = ramp('#d8703a');
-  part(x, tubeLoop([[-2, 60], [10, 53], [40, 51], [66, 53], [82, 58], [66, 64], [30, 65], [8, 64]]), LEAF, { lw: 0.7, soft: 1.2, fn: x => { stroke(x, LEAF[5], 1.3, [[0, 59], [40, 57], [80, 58]]); for (let i = 0; i < 8; i++) { line(x, LEAF[0], 0.8, 8 + i * 9, 58, 14 + i * 9, 52); line(x, LEAF[0], 0.8, 8 + i * 9, 59, 13 + i * 9, 64); } } });
+  prop(() => part(x, tubeLoop([[-2, 60], [10, 53], [40, 51], [66, 53], [82, 58], [66, 64], [30, 65], [8, 64]]), LEAF, { lw: 0.7, soft: 1.2, fn: x => { stroke(x, LEAF[5], 1.3, [[0, 59], [40, 57], [80, 58]]); for (let i = 0; i < 8; i++) { line(x, LEAF[0], 0.8, 8 + i * 9, 58, 14 + i * 9, 52); line(x, LEAF[0], 0.8, 8 + i * 9, 59, 13 + i * 9, 64); } } }));
   const leg = (P: Pt[], far: boolean) => { stroke(x, CL, 3.6, P); stroke(x, ANT[far ? 1 : 3], 2, P); };
   leg([[40, 42], [32, 30], [26, 53]], true); leg([[44, 42], [46, 30], [50, 53]], true); leg([[48, 42], [58, 32], [66, 50]], true);
   part(x, ell(20, 38, 13, 9.6, -0.12), ANT, { lw: 0.75, soft: 1.4, fn: x => { for (let i = 0; i < 4; i++) stroke(x, ANT[0], 1.3, [[12 + i * 5.4, 30], [10.6 + i * 5.4, 38], [12 + i * 5.4, 47]]); x.globalAlpha = 0.85; stroke(x, '#f0a070', 1.9, [[12, 33], [20, 30], [28, 32]]); x.globalAlpha = 1; } });
@@ -210,7 +211,7 @@ function flytrap(x: Ctx, st: number, s: Spec) { if (st < 2) return young(x, st, 
 
 /** Chameleon: the rarest of all. Gripping a branch with pincer feet and a coiled tail, one turret eye swivelled back at you, and the tongue fired out further than its own body to hit a fly. */
 function chameleon(x: Ctx, st: number, s: Spec) { if (st < 2) return young(x, st, s); const GR = ramp('#3aa83e'), YL = '#f0d83a', TQ = '#2ad0c0';
-  part(x, tube([[-4, 50, 2.6], [30, 47, 3.2], [64, 50, 2.6], [78, 46, 1.8]], 1, 1), BARK, { lw: 0.6, fn: x => { for (let i = 0; i < 8; i++) stroke(x, BARK[0], 0.8, [[i * 10, 46], [4 + i * 10, 49], [1 + i * 10, 52]]); } }); blade(x, LEAF, 70, 48, -0.9, 10, 3); blade(x, LEAF, 8, 49, -2.1, 9, 2.8);
+  part(x, tube([[-4, 50, 2.6], [30, 47, 3.2], [64, 50, 2.6], [78, 46, 1.8]], 1, 1), BARK, { lw: 0.6, fn: x => { for (let i = 0; i < 8; i++) stroke(x, BARK[0], 0.8, [[i * 10, 46], [4 + i * 10, 49], [1 + i * 10, 52]]); } }); prop(() => { blade(x, LEAF, 70, 48, -0.9, 10, 3); blade(x, LEAF, 8, 49, -2.1, 9, 2.8); });
   const sp: Pt[] = []; for (let t = 0; t < 8.4; t += 0.35) sp.push([10 + Math.cos(t + 1.2) * (9 - t * 0.95), 40 + Math.sin(t + 1.2) * (9 - t * 0.95)]); stroke(x, CL, 5.4, [[22, 36], ...sp]); stroke(x, GR[2], 3.8, [[22, 36], ...sp]); stroke(x, YL, 1, [[22, 35], ...sp.slice(0, 12)]);
   for (const [hx, kx, fx, far] of [[28, 26, 30, true], [50, 54, 52, true]] as const) { stroke(x, CL, 4.4, [[hx, 38], [kx, 44], [fx, 47]]); stroke(x, GR[far ? 1 : 3], 3, [[hx, 38], [kx, 44], [fx, 47]]); }
   part(x, tubeLoop([[20, 38], [22, 26], [32, 17], [46, 16], [56, 22], [58, 34], [52, 42], [36, 44], [24, 42]]), GR, { lw: 0.75, soft: 1.5, fn: x => { for (let i = 0; i < 6; i++) stroke(x, '#1a6a2a', 2, [[25 + i * 5.6, 18], [27 + i * 5.6, 30], [25 + i * 5.6, 44]], 0.85); stroke(x, YL, 1.9, [[22, 34], [36, 33], [56, 30]], 0.95); const r = rng(6); for (let i = 0; i < 24; i++) dot(x, i % 2 ? TQ : YL, 22 + r() * 34, 18 + r() * 24, 0.8); } });

@@ -3,13 +3,14 @@
 // a toothed head drawn in its own turned and scaled space) and a painter per animal. All face right; ground is y = 60.
 import type { Ctx } from './lib';
 import { rng } from './lib';
-import { tube, poly, ell, tubeLoop, part, clipTo, stroke, line, dot, tri, ramp, type TubePt, type Pt } from './geom';
+import { tube, poly, ell, tubeLoop, part, clipTo, stroke, line, dot, tri, ramp, type TubePt, type Pt, props, prop } from './geom';
 import { kit, pattern, type Spec, type Kit } from './plans-a';
 import { claws } from './plans-j';
 import { surface } from './plans-k';
 
 const CL = '#0c0806', GAPE = ['#140406', '#1c0608', '#24080a', '#2c0a0c', '#340c10', '#3c1014'], TONGUE = ['#8a5a4a', '#b07a66', '#c8927c', '#d8a690', '#e4b8a4', '#f0ccba'];
 const ROCK = ['#2e2a26', '#5a544c', '#7e786e', '#a09a8e', '#beb8aa', '#d8d2c4'], DUST = ['#8a7450', '#a89068', '#c4ac84', '#d8c4a0', '#e8dabc', '#f6eeda'];
+props(ROCK, DUST); void prop;
 const at = (x: Ctx, hx: number, hy: number, a: number, k: number, fn: () => void) => { x.save(); x.translate(hx, hy); x.rotate(a); x.scale(k, k); fn(); x.restore(); };
 type Mark = (x: Ctx) => void;
 
@@ -87,7 +88,7 @@ function giga(x: Ctx, st: number, s: Spec) { const K = kit(st, s);
 
 /** Carnotaurus: the sprint. The fastest big hunter at full stretch, both feet off the ground, bull horns over a short deep face. */
 function carno(x: Ctx, st: number, s: Spec) { const K = kit(st, s);
-  dust(x, [[8, 57, 3.4], [15, 58, 2.6], [3, 58.4, 2]]);
+  // (3.0.3) no dust puff behind the runner: it read as a stray shape
   dino(x, K, { spine: [[2, 27, 1.1], [14, 28, 3], [26, 29, 5.6], [38, 30, 8.4], [50, 29, 8.2], [58, 26, 6.4], [63, 22, 5.4]],
     mark: x => { stroke(x, K.A[0], 5, [[2, 24], [26, 23], [50, 21], [64, 17]], 0.6); specks(x, K.A[0], 0.85, 6, 60, 4, 22, 66, 34, 1.1); for (let i = 0; i < 9; i++) dot(x, K.BL[5], 10 + i * 6, 25.6 - Math.sin(i * 0.4) * 1.6, 1); },
     nl: { p: [[40, 33, 7.2], [51, 37, 4.6], [53, 46, 2.5], [59, 52, 2.2]], foot: [60, 53.4, 0.5] }, fl: { p: [[36, 33, 6.8], [28, 40, 4.4], [20, 45, 2.5], [14, 51, 2.1]], foot: [13, 53, 1] },
@@ -143,7 +144,7 @@ function utah(x: Ctx, st: number, s: Spec) { const K = kit(st, s), F = ramp('#16
 
 /** Gallimimus: the runner. Ostrich-built, long neck held high, small beaked head, legs at full stride, a dust trail behind. */
 function galli(x: Ctx, st: number, s: Spec) { const K = kit(st, s), F = ramp('#2e2420');
-  dust(x, [[6, 56, 3.2], [14, 58, 2.4]]);
+  // (3.0.3) no dust puff behind the runner: it read as a stray shape
   dino(x, K, { spine: [[3, 24, 1], [14, 27, 2.4], [25, 30, 4.8], [35, 31, 7.4], [44, 29, 7], [50, 22, 3.9], [53, 14, 3.1], [56, 8, 2.7]], fur: true, belly: 0.75, cap: 1,
     mark: x => { stroke(x, F[1], 5, [[4, 22], [26, 25], [44, 23], [49, 17], [55, 5]], 0.7); stroke(x, '#c86a4a', 2.4, [[50, 24], [54, 14], [57, 9]], 0.8); },
     mid: () => plume(x, F, [[44, 28], [36, 30], [29, 36], [31, 41], [39, 38], [46, 33]], 7, 45, 29),
@@ -157,6 +158,7 @@ function galli(x: Ctx, st: number, s: Spec) { const K = kit(st, s), F = ramp('#2
 /** a pillar leg for the heavy plant-eaters, ending in a padded foot with nails */
 const C = (hx: number, hy: number, fx: number, w: number): DLeg => ({ p: [[hx, hy, w * 1.5], [(hx + fx) / 2 + 0.8, (hy + 56) / 2, w * 1.08], [fx, 56, w]], pad: true });
 const KER = ['#2a2218', '#4a3c2a', '#6a5a40', '#8a7858', '#a89474', '#c4b090'], IV = ['#5a4a34', '#9a8a6c', '#cdbf9e', '#e6dcc2', '#f4eedc', '#fffcf2'], LEAF = ['#16361a', '#225226', '#327034', '#488e46', '#66ac60', '#8cc884'], BARK = ramp('#5a4028'), MUD = ['#2a1e12', '#4a3620', '#6a5030', '#8a6a42', '#a88658', '#c4a474'];
+props(LEAF, BARK, MUD);
 /** the small head of a long-necked giant */
 const sHead = (x: Ctx, K: Kit, hx: number, hy: number, a: number, k: number, crest = false) => at(x, hx, hy, a, k, () => { if (crest) part(x, ell(3.4, -3.2, 3.2, 2.6), K.B, { lw: 0.5 });
   part(x, tubeLoop([[-3, -2.6], [2, -3.4], [7, -2.4], [10.6, -0.6], [10.6, 1.2], [6, 2.4], [-1, 2.8], [-3.6, 0.4]]), K.B, { lw: 0.55 }); stroke(x, CL, 0.55, [[10.4, 0.8], [4, 1.4]]); dot(x, CL, 3, -0.8, 1.3, 1.2); dot(x, '#e8c050', 3, -0.8, 0.7); dot(x, CL, 3.2, -0.8, 0.35); dot(x, CL, 8.8, -0.8, 0.45); });
@@ -171,7 +173,7 @@ const spike = (x: Ctx, R: string[], bx: number, by: number, w: number, tx: numbe
 
 /** Pachycephalosaurus: the ram. Braced on its back leg, body straight as a beam, the thick bone dome lowered and driven forward. */
 function pachy(x: Ctx, st: number, s: Spec) { const K = kit(st, s), DOME = ramp('#d8703a');
-  dust(x, [[9, 57, 3.2], [17, 58.4, 2.4], [3, 58.6, 1.8]]);
+  // (3.0.3) no dust puff behind the runner: it read as a stray shape
   dino(x, K, { spine: [[3, 20, 1.1], [14, 24, 2.8], [26, 28, 5.2], [37, 31, 7.8], [48, 33, 7.4], [56, 36, 5.2], [62, 40, 4.4]],
     mark: x => { stroke(x, K.A[0], 4.4, [[3, 17], [26, 22], [48, 26], [62, 35]], 0.6); bars(x, K.A[0], 0.7, 4, 60, 12, 14, 34, 1.2, 1.6); },
     nl: TL(39, 35, 46, 3.5), fl: { p: [[35, 35, 6.2], [28, 44, 3.9], [21, 49, 2.3], [15, 54, 2]], foot: [14, 56, 0.9] },
@@ -230,7 +232,7 @@ function anky(x: Ctx, st: number, s: Spec) { const K = kit(st, s), S: TubePt[] =
 
 /** Triceratops: the charge. Head down, three horns levelled, the great frill raised behind them like a shield, dust rolling off its heels. */
 function trike(x: Ctx, st: number, s: Spec) { const K = kit(st, s), FR = ramp('#c85a26');
-  dust(x, [[5, 56, 3.8], [12, 58.2, 2.8], [-1, 58.4, 2.2]]);
+  // (3.0.3) no dust puff behind the runner: it read as a stray shape
   dino(x, K, { spine: [[3, 30, 1.4], [12, 33, 4.2], [22, 33, 8.4], [34, 31, 12], [46, 32, 11.8], [56, 36, 8.8], [62, 40, 6.8]], belly: 0.45,
     mark: x => { specks(x, K.B[0], 0.6, 5, 46, 8, 20, 62, 44, 1.3); stroke(x, '#ecd8a4', 2.6, [[18, 42], [36, 44], [54, 44]], 0.6); stroke(x, K.B[0], 1.2, [[46, 22], [43, 32], [46, 42]], 0.6); },
     nl: { p: [[30, 38, 7.4], [26, 47, 5.2], [22, 56, 4.4]], pad: true }, fl: C(34, 38, 36, 4.6), na: { p: [[52, 40, 6.6], [57, 49, 5], [60, 56, 4.2]], pad: true }, fa: C(48, 40, 49, 4.2) },

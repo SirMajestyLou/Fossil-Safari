@@ -2,13 +2,16 @@
 // five different animals. All face right; ground is y = 60.
 import type { Ctx } from './lib';
 import { rng } from './lib';
-import { tube, poly, ell, tubeLoop, part, clipTo, stroke, line, dot, tri, type TubePt, type Pt } from './geom';
+import { tube, poly, ell, tubeLoop, part, clipTo, stroke, line, dot, tri, type TubePt, type Pt, props, prop } from './geom';
 import { kit, pattern, type Spec, type Kit } from './plans-a';
 import { quad, H, Fo, claws } from './plans-j';
 
 const CL = '#0c0806', GAPE = ['#140406', '#1c0608', '#24080a', '#2c0a0c', '#340c10', '#3c1014'], TONGUE = ['#8a5a4a', '#b07a66', '#c8927c', '#d8a690', '#e4b8a4', '#f0ccba'];
 const WATER = ['#0e2c4a', '#1c4c78', '#2c6ea0', '#4a94c4', '#86c0e0', '#c8e6f6'], FOAM = ['#6aa2c4', '#8ec0dc', '#b4daee', '#d4ecf8', '#eaf6fc', '#ffffff'];
 const LIMB = ['#2e2a26', '#5a544c', '#7e786e', '#a09a8e', '#beb8aa', '#d8d2c4'], MUD = ['#2a1e12', '#4a3620', '#6a5030', '#8a6a42', '#a88658', '#c4a474'], REED = ['#1e3a14', '#30581e', '#447a2a', '#5c9a3a', '#7cb854', '#a4d47c'];
+props(WATER, FOAM, LIMB, MUD, REED); void prop;
+props(['#1e4a14', '#30701e', '#48962c', '#66b440', '#8ccc5e', '#b8e48c'], ['#3a3c40', '#585a5e', '#787a7c', '#989a9a', '#b4b6b4', '#d0d2ce']);
+props(['#1e5a8a', '#3a82b4', '#62a8d4', '#96cbea', '#c6e6f6', '#eaf8fe'], ['#9cc4dc', '#c4e0f0', '#e0f0f8', '#f2fafd', '#ffffff', '#ffffff'], ['#040c16', '#081624', '#0c2034', '#102c46', '#163a5a', '#1e4c72'], ['#6a6250', '#a09880', '#c8c0a8', '#e2dcc8', '#f2eee0', '#ffffff']);
 const at = (x: Ctx, hx: number, hy: number, a: number, k: number, fn: () => void) => { x.save(); x.translate(hx, hy); x.rotate(a); x.scale(k, k); fn(); x.restore(); };
 
 /** unit normal on the animal's back at spine point i (points away from the belly) */
@@ -232,7 +235,7 @@ const pawClaws = (x: Ctx, L: readonly (readonly [number, number])[]) => { for (c
 
 /** Cave bear, version two: the charge. A hump-shouldered giant at full gallop, forelegs reaching, hind legs driving, head low with a snarl, dust and old bones flying behind. */
 function caveBear2(x: Ctx, st: number, s: Spec) { const K = kit(st, s), DU = ['#8a7450', '#a89068', '#c4ac84', '#d8c4a0', '#e8dabc', '#f6eeda'];
-  for (const [dx, dy, r] of [[4, 55, 4.2], [11, 57.4, 3.2], [-2, 58, 2.6], [20, 58.6, 2.2]] as const) part(x, ell(dx, dy, r, r * 0.8), DU, { lw: 0.4 });
+  void DU; // (3.0.3) no dust puff behind the charging bear: it read as a stray shape
   quad(x, K, { spine: [[19, 33, 10.6], [30, 30, 12.8], [43, 27, 13.4], [55, 24, 15], [63, 28, 12], [69, 33, 9.4]], pawR: 4.8, belly: 0.25,
     mark: x => { x.globalAlpha = 0.55; part(x, tube([[22, 23, 3.6], [40, 16, 4.6], [56, 11, 5.2], [66, 18, 4]], 1, 1), K.D, { line: false, flat: true }); stroke(x, K.B[0], 1.3, [[50, 16], [46, 27], [50, 38]]); stroke(x, K.B[0], 1.3, [[30, 21], [25, 31], [28, 41]]); stroke(x, K.B[0], 1.1, [[60, 18], [57, 28]]); x.globalAlpha = 1; },
     tail: [[10, 30, 3.2], [7, 33, 2.4]], tailCap: 1.2,

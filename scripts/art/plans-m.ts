@@ -3,7 +3,7 @@
 // painter per animal that adds its own fins, flukes, head and props. All face right; the frame fits itself to the drawing.
 import type { Ctx } from './lib';
 import { rng } from './lib';
-import { tube, poly, ell, tubeLoop, part, clipTo, stroke, line, dot, tri, ramp, type TubePt, type Pt } from './geom';
+import { tube, poly, ell, tubeLoop, part, clipTo, stroke, line, dot, tri, ramp, type TubePt, type Pt, props, prop } from './geom';
 import { kit, type Spec, type Kit } from './plans-a';
 import { surface } from './plans-k';
 import { dHead } from './plans-l';
@@ -31,6 +31,7 @@ const fluke = (x: Ctx, R: string[], tx: number, ty: number, a: number, k = 1) =>
 const sharkTail = (x: Ctx, R: string[], tx: number, ty: number, a: number, k = 1) => at(x, tx, ty, a, k, () => part(x, tubeLoop([[2, -1.8], [-6, -13], [-9.6, -13.6], [-5, -1], [-8, 8], [-5.4, 8.6], [2, 1.8]]), R, { lw: 0.6 }));
 const eyeDot = (x: Ctx, ex: number, ey: number, r = 1.3, iris = '#1a1410') => { dot(x, CL, ex, ey, r + 0.4); dot(x, iris, ex, ey, r * 0.8); dot(x, '#ffffff', ex + r * 0.3, ey - r * 0.3, r * 0.3); };
 const GOLD = ['#6a4a0c', '#a07414', '#d09c1e', '#ecc23a', '#f8dc70', '#fff0b0'];
+props(['#22262a', '#3c4248', '#585e66', '#747a82', '#9298a0', '#b2b8be'], ['#3a82b4', '#62a8d4', '#96cbea', '#c6e6f6', '#eaf8fe', '#ffffff'], ['#a48a58', '#c4a870', '#dcc48c', '#ecd8a8', '#f6e8c4', '#fff6de']); void prop;
 const littleFish = (x: Ctx, fx: number, fy: number, a: number, k = 1) => at(x, fx, fy, a, k, () => { part(x, tubeLoop([[-4, 0], [-6.4, -2], [-5.6, 0], [-6.4, 2]]), GOLD, { lw: 0.4 }); part(x, tubeLoop([[-4.4, 0], [0, -1.7], [3.6, 0], [0, 1.7]]), GOLD, { lw: 0.45 }); dot(x, CL, 2, -0.3, 0.45); });
 
 // ---------------------------------------------------------------- whales

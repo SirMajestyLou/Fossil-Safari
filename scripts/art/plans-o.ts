@@ -3,7 +3,7 @@
 // All face right; ground is y = 60.
 import type { Ctx } from './lib';
 import { rng } from './lib';
-import { tube, poly, ell, tubeLoop, part, stroke, line, dot, tri, ramp, type TubePt, type Pt } from './geom';
+import { tube, poly, ell, tubeLoop, part, stroke, line, dot, tri, ramp, type TubePt, type Pt, props, prop } from './geom';
 import { kit, pattern, type Spec, type Kit } from './plans-a';
 import { quad, H, Fo, claws } from './plans-j';
 import { surface, bearHead } from './plans-k';
@@ -11,6 +11,7 @@ import { surface, bearHead } from './plans-k';
 const CL = '#0c0806', GAPE = ['#140406', '#1c0608', '#24080a', '#2c0a0c', '#340c10', '#3c1014'];
 const IV = ['#5a4a34', '#9a8a6c', '#cdbf9e', '#e6dcc2', '#f4eedc', '#fffcf2'], HORN = ['#120e0a', '#221a12', '#34281c', '#4a3a28', '#645038', '#806a4c'], HOOF = ['#0a0806', '#16120e', '#241e18', '#342c24', '#463c32', '#5a4e42'];
 const SNOW = ['#9cc4dc', '#c4e0f0', '#e0f0f8', '#f2fafd', '#ffffff', '#ffffff'], DUST = ['#8a7450', '#a89068', '#c4ac84', '#d8c4a0', '#e8dabc', '#f6eeda'], SAND = ['#a48a58', '#c4a870', '#dcc48c', '#ecd8a8', '#f6e8c4', '#fff6de'], LEAF = ['#16361a', '#225226', '#327034', '#488e46', '#66ac60', '#8cc884'], BARK = ['#1c140c', '#30231a', '#463426', '#5e4834', '#785e46', '#927858'];
+props(SNOW, DUST, SAND, LEAF, BARK); void prop;
 const at = (x: Ctx, hx: number, hy: number, a: number, k: number, fn: () => void) => { x.save(); x.translate(hx, hy); x.rotate(a); x.scale(k, k); fn(); x.restore(); };
 const hoofs = (x: Ctx, L: readonly number[]) => { for (const fx of L) part(x, poly([[fx - 2.4, 60], [fx - 1.8, 56.4], [fx + 2.8, 56.4], [fx + 3.4, 60]]), HOOF, { lw: 0.5 }); };
 const dust = (x: Ctx, L: readonly (readonly [number, number, number])[], R = DUST) => { for (const [dx, dy, r] of L) part(x, ell(dx, dy, r, r * 0.8), R, { lw: 0.4 }); };
@@ -47,17 +48,34 @@ const rhinoHead = (x: Ctx, K: Kit, hx: number, hy: number, a: number, k: number,
 
 /** Wild boar: the charge. Head down, tusks up, a ridge of bristles standing along its back, dirt flying off its heels. */
 function boar(x: Ctx, st: number, s: Spec) { const K = kit(st, s);
-  dust(x, [[8, 56, 3.6], [15, 58.4, 2.6], [2, 58.6, 2]]);
   quad(x, K, { spine: [[20, 37, 8.8], [30, 34, 10.8], [42, 32, 11.6], [53, 33, 11.2], [61, 36, 9.2], [67, 40, 7.2]], pawR: 2.4, belly: 0.3,
     pre: () => { for (let i = 0; i < 16; i++) spike(x, K.D, 24 + i * 2.6, 26 - Math.sin(i / 15 * 3.14) * 3, 1.5, 22 + i * 2.6, 17.6 - Math.sin(i / 15 * 3.14) * 4.6); },
     mark: x => { stroke(x, K.B[0], 5, [[22, 30], [42, 22], [62, 28]], 0.55); shag(x, K.B[0], 4, 16, 22, 70, 46, 120, 4); shag(x, K.BL[4], 6, 30, 34, 64, 46, 40, 3); },
     tail: [[12, 34, 1.3], [9, 30, 1], [7, 26, 1.7]], tailCap: 1,
-    fh: { p: [[28, 42, 5.4], [22, 49, 3.2], [15, 54, 2.2]], paw: [13, 56, 0.8] }, ff: { p: [[60, 43, 5], [67, 50, 3], [73, 54, 2.2]], paw: [75, 55.6, 0.2] }, nh: H(23, 43, 20, 3.5), nf: Fo(55, 44, 58, 3.4) },
+    fh: { p: [[28, 42, 5.4], [25, 50, 3.2], [27.6, 56, 2.3]], paw: [28.6, 58.6, 0] }, ff: { p: [[60, 43, 5], [67, 50, 3], [73, 54, 2.2]], paw: [75, 55.6, 0.2] }, nh: H(23, 43, 20, 3.5), nf: Fo(55, 44, 58, 3.4) },
     () => { hoofs(x, [20.6, 58.6]); at(x, 69, 42, 0.32, 1.02, () => { part(x, tubeLoop([[-1, -6], [-3.6, -13], [1, -12.6], [3, -6.6]]), K.D, { lw: 0.45 });
       part(x, tubeLoop([[-5, -6], [2, -7.4], [9, -5], [15, -2.4], [19.6, -1], [20.6, 2.8], [17, 4.6], [9, 5.2], [0, 6.2], [-6, 2]]), K.B, { lw: 0.65, fn: x => { pattern(x, K, 'fur', -8, -10, 40, 20, 9); shag(x, K.B[0], 3, -6, -8, 14, 4, 30, 3); } });
       part(x, ell(20.4, 0.9, 1.7, 2.7), ['#5a3a34', '#7a5248', '#9a6c60', '#b8887a', '#d0a496', '#e4c0b4'], { lw: 0.5 }); dot(x, CL, 20.6, 0.2, 0.45); dot(x, CL, 20.6, 1.8, 0.45);
       spike(x, IV, 13.4, 4, 1.4, 16, -3.6, -1.6); spike(x, IV, 10, 4.4, 1.2, 11.6, -1.6, -1.2);
       part(x, tubeLoop([[-3.6, -5.6], [-7, -13], [-2.4, -13.6], [0.6, -6.6]]), K.B, { lw: 0.5 }); dot(x, CL, 5.6, -2.6, 1.2); dot(x, '#b8321c', 5.6, -2.6, 0.7); stroke(x, CL, 1, [[3.4, -4.4], [6, -4.6], [8, -3.4]]); }); }); }
+
+/** Wild boar, second design: the stand-off. Four hooves planted, the great shoulder hump bristling, wedge head lowered and tusks up, on a forest floor of leaves. Piglets wear their pale stripes. */
+function boar2(x: Ctx, st: number, s: Spec) { const K = kit(st, s), SN = ['#5a3a34', '#7a5248', '#9a6c60', '#b8887a', '#d0a496', '#e4c0b4'], LF = ['#5a3212', '#7a4a1c', '#9a6426', '#b88034', '#d09c4c', '#e4b86c'];
+  ground(x, ['#2a1c10', '#463020', '#624630', '#7e5e42', '#987856', '#b2926c'], 4, 90, 58); for (const [lx, a] of [[10, 0.3], [34, -0.2], [62, 0.2], [80, -0.3]] as const) at(x, lx, 60, a, 1, () => part(x, tubeLoop([[-4, 0], [0, -2], [4, 0], [0, 2]]), LF, { lw: 0.45 }));
+  const leg = (P: TubePt[], R: string[], hx: number) => { part(x, tube(P, 0.5, 0.5), R, { lw: 0.6 }); part(x, poly([[hx - 2.6, 59.6], [hx - 2, 55.6], [hx + 2.8, 55.6], [hx + 3.4, 59.6]]), HOOF, { lw: 0.5 }); };
+  leg([[25, 44, 5], [27, 51, 3], [26, 57, 2.4]], K.D, 26); leg([[53, 44, 5], [56, 51, 3], [57, 57, 2.4]], K.D, 57.4);
+  part(x, tube([[13.6, 33, 1.6], [10.6, 38, 1.3], [10, 44, 1.1]], 1, 1), K.B, { lw: 0.5 }); part(x, ell(10, 46, 1.7, 2.6), K.D, { lw: 0.45 });
+  for (let i = 0; i < 13; i++) { const t = i / 12, bx = 22 + t * 34, by = 27 - Math.sin(t * 2.6 + 0.3) * 7; spike(x, K.D, bx, by + 2, 1.7, bx - 2.6, by - 5 - Math.sin(t * 3.14) * 3); }
+  part(x, tubeLoop([[13, 40], [15, 32], [22, 27], [34, 22], [46, 18.6], [56, 21], [60, 30], [59, 42], [52, 49], [38, 51], [24, 49], [15, 46]]), K.B, { lw: 0.8, soft: 1.6, fn: x => { pattern(x, K, 'fur', 8, 14, 60, 42, 5); shag(x, K.B[0], 4, 34, 20, 60, 40, 70, 5); shag(x, K.BL[4], 6, 20, 40, 54, 50, 36, 3);
+    x.globalAlpha = 0.8; stroke(x, K.B[5], 2.2, [[20, 32], [32, 27], [44, 23]]); x.globalAlpha = 0.6; stroke(x, K.B[0], 1.6, [[44, 24], [41, 36], [45, 48]]); x.globalAlpha = 1;
+    if (st === 0) for (let i = 0; i < 3; i++) stroke(x, '#f4e2b4', 2.2, [[16, 31 + i * 6], [34, 27 + i * 6.4], [56, 27 + i * 6.6]], 0.95); } });
+  leg([[21, 43, 5.8], [16.6, 50, 3.4], [19, 54, 2.7], [19, 57.4, 2.6]], K.B, 19.4); leg([[48, 45, 5.6], [48, 52, 3.3], [47.4, 57.4, 2.6]], K.B, 47.8);
+  part(x, tubeLoop([[52, 21], [49.6, 11], [55.6, 14], [58, 22]]), K.D, { lw: 0.55 });
+  part(x, tubeLoop([[52, 23], [61, 23], [70, 29], [78, 37], [82.6, 41], [83.6, 46.4], [79, 49.6], [70, 49], [60, 48], [53, 42]]), K.B, { lw: 0.8, soft: 1.3, fn: x => { shag(x, K.B[0], 3, 52, 24, 70, 44, 30, 3); x.globalAlpha = 0.85; stroke(x, K.BL[4], 2, [[62, 44], [70, 46], [78, 46.6]]); stroke(x, K.B[5], 1.4, [[62, 26], [70, 31], [77, 38]]); x.globalAlpha = 1; } });
+  part(x, ell(83, 44, 2.2, 3.4, 0.1), SN, { lw: 0.6 }); dot(x, CL, 83.6, 43, 0.6); dot(x, CL, 83.6, 45.4, 0.6); stroke(x, CL, 1, [[80, 49], [72, 48.4], [66, 46]]);
+  if (st > 0) { spike(x, IV, 74, 48.6, 1.8, 77.6, 38.6, -2); spike(x, IV, 69.6, 48, 1.3, 71, 43, -1.2); }
+  part(x, tubeLoop([[55, 22], [56, 10.6], [61.6, 15], [61, 24]]), K.B, { lw: 0.6, fn: x => stroke(x, SN[2], 1.3, [[57.6, 20], [58.4, 14.6]]) });
+  x.fillStyle = CL; x.fillRect(65, 32.4, 3.2, 3); x.fillStyle = '#e8a02a'; x.fillRect(66.5, 32.4, 1.7, 1.6); stroke(x, CL, 1.2, [[63.6, 31], [67, 30.4], [70, 32.4]]); }
 
 /** Wolverine: the stand. Small, broad and furious on a snowy rock, back arched, teeth bared, the pale band down its flank bright against dark fur. */
 function wolverine(x: Ctx, st: number, s: Spec) { const K = kit(st, s);
@@ -81,7 +99,7 @@ function camel(x: Ctx, st: number, s: Spec) { const K = kit(st, s);
 
 /** Red kangaroo: the bound. Mid-leap at full stretch, great hind feet trailing, thick tail out behind as a balance, small arms tucked. */
 function roo(x: Ctx, st: number, s: Spec) { const K = kit(st, s), WH = ['#a89a84', '#c8baa2', '#e0d4be', '#f0e6d4', '#f8f2e6', '#fffaf2'];
-  dust(x, [[4, 58, 3.2], [11, 59.6, 2.4]]);
+  // (3.0.3) no dust puff behind the runner: it read as a stray shape
   part(x, tube([[30, 36, 5.4], [18, 42, 4.6], [6, 46, 3.2], [-4, 46, 2], [-10, 43, 1.2]], 1, 0.8), K.B, { lw: 0.6, fn: x => pattern(x, K, 'fur', -12, 30, 50, 24, 4) });
   for (const [far, dx, dy] of [[true, 3, -2], [false, 0, 0]] as const) { const R = far ? K.D : K.B; part(x, tube([[34 + dx, 38 + dy, 7.6], [25 + dx, 46 + dy, 4.8], [32 + dx, 52 + dy, 2.8], [22 + dx, 55 + dy, 2.4], [10 + dx, 58 + dy, 1.9]], 1, 0.8), R, { lw: 0.6 }); tri(x, CL, 10 + dx, 57 + dy, 10 + dx, 59 + dy, 6 + dx, 59.4 + dy); }
   part(x, tube([[30, 36, 7.4], [38, 32, 9.4], [48, 27, 8.2], [56, 21, 6], [61, 15, 4.6]], 1, 0.8), K.B, { soft: 1.3, lw: 0.65, fn: x => { x.globalAlpha = 0.95; part(x, tube([[36, 40, 4], [46, 35, 4.6], [55, 27, 3.6], [60, 20, 2.6]], 1, 1), WH, { line: false, flat: true }); x.globalAlpha = 1; pattern(x, K, 'fur', 20, 8, 50, 40, 3); stroke(x, K.B[0], 1, [[40, 26], [37, 34]], 0.6); } });
@@ -257,7 +275,7 @@ function woolly(x: Ctx, st: number, s: Spec) { const K = kit(st, s);
 
 /** White rhinoceros: the trot. Two and a half tonnes moving light on its feet, tail curled up, armour folds creasing, the long front horn held like a lance. */
 function rhino(x: Ctx, st: number, s: Spec) { const K = kit(st, s);
-  dust(x, [[6, 57, 3.6], [13, 59, 2.6], [0, 59, 2]]);
+  // (3.0.3) no dust puff behind the runner: it read as a stray shape
   quad(x, K, { spine: [[18, 34, 10], [30, 31, 12.6], [42, 30, 13], [53, 28, 13.6], [61, 32, 11], [67, 37, 8.8]], pawR: 4.2, belly: 0.3, fur: false,
     mark: x => { for (const P of [[[48, 16], [45, 30], [49, 44]], [[30, 20], [26, 32], [29, 44]], [[38, 18], [37, 30]], [[58, 20], [60, 30], [57, 40]]] as Pt[][]) stroke(x, K.B[0], 1.2, P, 0.7); wrinkles(x, K.B[0], 5, 14, 16, 70, 48, 70); },
     tail: [[10, 30, 1.7], [6, 24, 1.3], [8, 18, 1.9]], tailCap: 1,
@@ -277,3 +295,4 @@ function hippo(x: Ctx, st: number, s: Spec) { const K = kit(st, s), PAL = ['#3a1
 
 export const PLANS: Record<string, (x: Ctx, st: number, s: Spec) => void> = { boar, wolverine, camel, roo, buffalo, elk, bison, moose, giraffe, gorilla, giganto, megaSloth: sloth, glypto, mammoth, mastodon, elephant, woolly, rhino, hippo };
 void [SAND, Fo];
+void [boar2];

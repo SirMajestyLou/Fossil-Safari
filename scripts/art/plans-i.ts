@@ -3,13 +3,15 @@
 // keep their earlier sprout and bud stages. All face right; the ground is y = 60, swimmers are centred near y = 36.
 import type { Ctx } from './lib';
 import { rng } from './lib';
-import { tube, poly, ell, tubeLoop, part, stroke, eye, line, dot, tri, ramp, dark, type TubePt, type Pt } from './geom';
+import { tube, poly, ell, tubeLoop, part, stroke, eye, line, dot, tri, ramp, dark, type TubePt, type Pt, props, prop } from './geom';
 import { kit, pattern, type Spec } from './plans-a';
 import { plant } from './plans-c';
 import { PLANS as HP } from './plans-h';
 
 const BONE = ['#3a3226', '#6a5e48', '#978a6c', '#b8ab8a', '#d4c9a8', '#ece4c8'];
 const SOIL = ['#2a1c10', '#4a3620', '#6a5030', '#86683e', '#a08250', '#b89c68'];
+props(SOIL); void prop;
+props(ramp('#6a4a30'), ['#3a2a1a', '#6a5236', '#94774e', '#b89868', '#d0b488', '#e6cfa8'], ['#24321a', '#3e5a2a', '#58803a', '#70a04a', '#8ab860', '#a4cc7c']);
 const BARK = ramp('#6a4a30');
 const MOUTH = ['#2a0e10', '#3e1416', '#5a1e20', '#70282a', '#8a3436', '#a04446'];
 const rays = (x: Ctx, c: string, from: Pt, P: Pt[], w = 0.4) => { for (const p of P) line(x, c, w, from[0], from[1], p[0], p[1]); };

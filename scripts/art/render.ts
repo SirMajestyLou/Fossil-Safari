@@ -23,6 +23,7 @@ import * as Np from './plans-n';
 import * as Op from './plans-o';
 import * as Pp from './plans-p';
 import * as Qp from './plans-q';
+import { ID } from './geom';
 const PLANS: Record<string, (x: Ctx, st: number, s: any) => void> = {
   theropod: A.theropod, sauropod: A.sauropod, ornithopod: A.ornithopod, quadDino: A.quadDino, sprawler: A.sprawler,
   mammal: B.mammal, bird: B.bird, pterosaur: B.pterosaur, bat: B.bat, marine: B.marine, fish: B.fish,
@@ -102,13 +103,15 @@ function contour(src: Canvas, r: number, col: string, alpha: number) {
   ox.globalAlpha = 1; ox.drawImage(src as never, 0, 0); return out;
 }
 /** Sprite facing right; the adult fills the frame, younger stages are smaller, feet near the bottom edge (PAD above it). */
-export function speciesSprite(id: string, st: number, size: number) {
+export function speciesSprite(id: string, st: number, size: number, idMode = false) {
   const pad = PAD * size / 256, inner = size - pad * 2;
   const [ax0, ay0, ax1, ay1] = measure(id, 2), aw = ax1 - ax0, ah = ay1 - ay0;
   const [x0, y0, x1, y1] = measure(id, st), bw = x1 - x0, bh = y1 - y0;
   const k = Math.min(inner / Math.max(aw, ah) * STAGE_SCALE[st], inner / Math.max(bw, bh));
   const big = createCanvas(size * SS, size * SS), x = big.getContext('2d') as unknown as Ctx;
-  x.scale(SS, SS); x.translate((size - bw * k) / 2 - x0 * k, size - pad - bh * k - y0 * k); x.scale(k, k); x.lineJoin = 'round'; drawSpecies(x, id, st);
+  x.scale(SS, SS); x.translate((size - bw * k) / 2 - x0 * k, size - pad - bh * k - y0 * k); x.scale(k, k); x.lineJoin = 'round';
+  if (idMode) { ID.on = true; ID.depth = 0; ID.prop = 0; try { drawSpecies(x, id, st, true); } finally { ID.on = false; } const o = createCanvas(size, size), g = o.getContext('2d'); g.imageSmoothingEnabled = true; g.drawImage(big as never, 0, 0, size, size); return o; }
+  drawSpecies(x, id, st);
   light(big, (process.env.NOSKIN ? 'none' : skinOf(id)), 1 + (id.length * 31 + id.charCodeAt(0) * 7 + id.charCodeAt(id.length - 1)) % 997, GRAIN[st]);
   const lined = contour(big, size * SS / 256 * 1.0, '#140d08', 0.3);
   const out = createCanvas(size, size), o = out.getContext('2d'); o.imageSmoothingEnabled = true; o.imageSmoothingQuality = 'high'; o.drawImage(lined as never, 0, 0, size, size);

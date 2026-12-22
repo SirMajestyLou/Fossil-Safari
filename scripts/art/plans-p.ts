@@ -2,11 +2,12 @@
 // All face right; ground is y = 60.
 import type { Ctx } from './lib';
 import { rng } from './lib';
-import { tube, ell, tubeLoop, part, stroke, line, dot, tri, ramp, type TubePt, type Pt } from './geom';
+import { tube, ell, tubeLoop, part, stroke, line, dot, tri, ramp, type TubePt, type Pt, props, prop } from './geom';
 import type { Spec } from './plans-a';
 
 const CL = '#0c0806';
 const SAND = ['#8a7448', '#a89060', '#c4ac7c', '#dcc898', '#ecdcb4', '#f8eed0'], ROCK = ['#2e3034', '#484a4e', '#66686a', '#868886', '#a4a6a2', '#c2c4be'], LEAF = ['#16361a', '#225226', '#327034', '#488e46', '#66ac60', '#8cc884'], BARK = ['#1c140c', '#30231a', '#463426', '#5e4834', '#785e46', '#927858'];
+props(SAND, ROCK, LEAF, BARK); void prop;
 const at = (x: Ctx, hx: number, hy: number, a: number, k: number, fn: () => void) => { x.save(); x.translate(hx, hy); x.rotate(a); x.scale(k, k); fn(); x.restore(); };
 /** a jointed limb: dark outline with a coloured core, optional pale bands at the joints */
 const jl = (x: Ctx, P: Pt[], C: string, w = 1.7, band?: string) => { stroke(x, CL, w + 1.3, P); stroke(x, C, w, P); if (band) for (let i = 1; i < P.length - 1; i++) dot(x, band, P[i][0], P[i][1], w * 0.62); };

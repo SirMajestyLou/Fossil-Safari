@@ -50,7 +50,7 @@ export function rareTex(scene: Phaser.Scene, species: string, stage: number, loo
   const x = tex.getContext(); x.drawImage(fr.source.image as CanvasImageSource, fr.cutX, fr.cutY, CR_FRAME, CR_FRAME, 0, 0, CR_FRAME, CR_FRAME);
   const d = x.getImageData(0, 0, CR_FRAME, CR_FRAME), p = d.data, turn = hueOf(species);
   const h2 = (a: number, b: number, t: number) => { t = (t % 1 + 1) % 1; return t < 1 / 6 ? a + (b - a) * 6 * t : t < 0.5 ? b : t < 2 / 3 ? a + (b - a) * (2 / 3 - t) * 6 : a; };
-  for (let i = 0; i < p.length; i += 4) { if (p[i + 3] < 8) continue;
+  for (let i = 0; i < p.length; i += 4) { if (p[i + 3] < 8 || (p[i + 3] > 249 && p[i + 3] < 255)) continue; // alpha 250 to 254 marks scenery (the log, the rock, the water): it keeps its own colours
     const r = p[i] / 255, g = p[i + 1] / 255, b = p[i + 2] / 255, mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, dl = mx - mn; let h = 0, s = 0;
     if (dl > 0.001) { s = l > 0.5 ? dl / (2 - mx - mn) : dl / (mx + mn); h = mx === r ? ((g - b) / dl + (g < b ? 6 : 0)) / 6 : mx === g ? ((b - r) / dl + 2) / 6 : ((r - g) / dl + 4) / 6; }
     let l2 = l;

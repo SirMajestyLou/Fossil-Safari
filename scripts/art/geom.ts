@@ -41,6 +41,15 @@ export const dark = (R: string[], k = 0.7) => R.map(c => shade(c, k));
 export const young = (R: string[], t: number) => R.map(c => mix(c, '#f4e8c8', t));
 
 export { F, use };
+/** Prop bookkeeping (3.0.3). A second, flat "identity" drawing of each organism tells the build which pixels are scenery (ground, logs, rocks,
+ *  water, leaves) and which are the organism, so a rare colour or a legend's coat recolours the animal and leaves its log brown.
+ *  A ramp registered with props(), or anything drawn inside prop(), counts as scenery. */
+export const ID = { on: false, depth: 0, prop: 0, ramps: new Set<string>(), cols: new Set<string>() };
+/** scenery ramps are known by their colours, so a ramp written out again inside a painter still counts */
+export function props(...R: string[][]) { for (const r of R) { ID.ramps.add(r.join()); for (const c of r) ID.cols.add(c); } }
+export function prop(fn: () => void) { ID.prop++; try { fn(); } finally { ID.prop--; } }
+const idc = (c: string) => (!ID.on ? c : ID.prop > 0 || (ID.depth === 0 && ID.cols.has(c)) ? '#ff00ff' : '#00ff00');
+
 export type { PartOpts };
 
 /** Eye with a pupil and a catch-light; bigger for young animals. */
@@ -52,10 +61,10 @@ export function eye(x: Ctx, cx: number, cy: number, r: number, outline: string, 
   F(x, pupil); x.beginPath(); x.ellipse(cx + r * 0.05, cy, r * 0.78, r * 0.72, 0, 0, 7); x.fill();
   F(x, '#fffbe8'); x.beginPath(); x.ellipse(cx - r * 0.3, cy - r * 0.32, Math.max(0.3, r * 0.22), Math.max(0.3, r * 0.22), 0, 0, 7); x.fill();
 }
-export function line(x: Ctx, c: string, w: number, ...p: number[]) { use(c); x.strokeStyle = c; x.lineWidth = w; x.lineCap = 'round'; x.beginPath(); x.moveTo(p[0], p[1]); for (let i = 2; i < p.length; i += 2) x.lineTo(p[i], p[i + 1]); x.stroke(); }
-export function curve(x: Ctx, c: string, w: number, x0: number, y0: number, cx: number, cy: number, x1: number, y1: number) { use(c); x.strokeStyle = c; x.lineWidth = w; x.lineCap = 'round'; x.beginPath(); x.moveTo(x0, y0); x.quadraticCurveTo(cx, cy, x1, y1); x.stroke(); }
-export function dot(x: Ctx, c: string, cx: number, cy: number, rx: number, ry = rx, rot = 0) { F(x, c); x.beginPath(); x.ellipse(cx, cy, Math.max(0.2, rx), Math.max(0.2, ry), rot, 0, 7); x.fill(); }
-export function tri(x: Ctx, c: string, ...p: number[]) { F(x, c); x.beginPath(); x.moveTo(p[0], p[1]); for (let i = 2; i < p.length; i += 2) x.lineTo(p[i], p[i + 1]); x.closePath(); x.fill(); }
+export function line(x: Ctx, c: string, w: number, ...p: number[]) { c = idc(c); use(c); x.strokeStyle = c; x.lineWidth = w; x.lineCap = 'round'; x.beginPath(); x.moveTo(p[0], p[1]); for (let i = 2; i < p.length; i += 2) x.lineTo(p[i], p[i + 1]); x.stroke(); }
+export function curve(x: Ctx, c: string, w: number, x0: number, y0: number, cx: number, cy: number, x1: number, y1: number) { c = idc(c); use(c); x.strokeStyle = c; x.lineWidth = w; x.lineCap = 'round'; x.beginPath(); x.moveTo(x0, y0); x.quadraticCurveTo(cx, cy, x1, y1); x.stroke(); }
+export function dot(x: Ctx, c: string, cx: number, cy: number, rx: number, ry = rx, rot = 0) { c = idc(c); F(x, c); x.beginPath(); x.ellipse(cx, cy, Math.max(0.2, rx), Math.max(0.2, ry), rot, 0, 7); x.fill(); }
+export function tri(x: Ctx, c: string, ...p: number[]) { c = idc(c); F(x, c); x.beginPath(); x.moveTo(p[0], p[1]); for (let i = 2; i < p.length; i += 2) x.lineTo(p[i], p[i + 1]); x.closePath(); x.fill(); }
 /** Pointed teeth along a jaw line from (x0,y0) to (x1,y1), pointing down (dir 1) or up (-1). */
 export function teeth(x: Ctx, c: string, x0: number, y0: number, x1: number, y1: number, n: number, len: number, dir = 1) {
   for (let i = 0; i < n; i++) { const t = (i + 0.5) / n, px = x0 + (x1 - x0) * t, py = y0 + (y1 - y0) * t, w = Math.max(0.5, Math.abs(x1 - x0) / n * 0.42); tri(x, c, px - w, py, px + w, py, px, py + len * dir); }
@@ -73,6 +82,9 @@ function crescent(x: Ctx, inv: Path2D, dx: number, dy: number, col: string, alph
 /** Smooth shaded part: a ramp R (dark..light) lit from the upper left, with a core shadow down the lower right, a soft bounce light on the
  *  shadow edge, a highlight, and a thin dark contour. `fn` draws surface detail under the shading so markings follow the form. */
 export function part(x: Ctx, s: string, R: string[], o: PartOpts & { flat?: boolean; soft?: number } = {}) {
+  if (ID.on) { const q = new Path2D(s), isProp = ID.prop > 0 || ID.ramps.has(R.join()), col = isProp ? '#ff00ff' : '#00ff00'; x.globalAlpha = 1; x.fillStyle = col; x.fill(q);
+    if (o.fn) { x.save(); x.clip(q); if (isProp) ID.prop++; else ID.depth++; try { o.fn(x); } finally { if (isProp) ID.prop--; else ID.depth--; } x.restore(); x.globalAlpha = 1; }
+    if (o.line !== false) { x.strokeStyle = col; x.lineJoin = 'round'; x.lineWidth = o.lw || 0.62; x.stroke(q); } return q; }
   const p = new Path2D(s), [a, b, c, d] = bbox(s), n = R.length, w = Math.max(0.1, c - a), h = Math.max(0.1, d - b), m = Math.min(w, h);
   const g = x.createLinearGradient(a + w * 0.3, b, a + w * 0.55, d);
   g.addColorStop(0, R[n - 2]); g.addColorStop(0.38, R[Math.max(0, n - 3)]); g.addColorStop(0.8, R[Math.max(0, n - 4)]); g.addColorStop(1, R[Math.min(1, n - 1)]);
@@ -95,7 +107,7 @@ export function part(x: Ctx, s: string, R: string[], o: PartOpts & { flat?: bool
 export function clipTo(x: Ctx, s: string, fn: () => void) { x.save(); x.clip(new Path2D(s)); fn(); x.restore(); x.globalAlpha = 1; }
 /** A smooth open stroke through points (Catmull-Rom), for whiskers, wrinkles, feather shafts. */
 export function stroke(x: Ctx, c: string, w: number, P: Pt[], alpha = 1) {
-  x.save(); x.globalAlpha *= alpha; x.strokeStyle = c; x.lineWidth = w; x.lineCap = 'round'; x.lineJoin = 'round'; x.beginPath(); x.moveTo(P[0][0], P[0][1]);
+  c = idc(c); x.save(); x.globalAlpha *= alpha; x.strokeStyle = c; x.lineWidth = w; x.lineCap = 'round'; x.lineJoin = 'round'; x.beginPath(); x.moveTo(P[0][0], P[0][1]);
   for (let i = 0; i < P.length - 1; i++) { const p0 = P[Math.max(0, i - 1)], p1 = P[i], p2 = P[i + 1], p3 = P[Math.min(P.length - 1, i + 2)]; x.bezierCurveTo(p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6, p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6, p2[0], p2[1]); }
   x.stroke(); x.restore();
 }

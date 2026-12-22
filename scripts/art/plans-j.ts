@@ -3,12 +3,14 @@
 // All face right; the ground is y = 60.
 import type { Ctx } from './lib';
 import { rng } from './lib';
-import { tube, poly, ell, tubeLoop, part, clipTo, stroke, eye, line, dot, tri, ramp, dark, type TubePt, type Pt } from './geom';
+import { tube, poly, ell, tubeLoop, part, clipTo, stroke, eye, line, dot, tri, ramp, dark, type TubePt, type Pt, props, prop } from './geom';
 import { kit, pattern, type Spec, type Kit } from './plans-a';
 
 const MOUTH = ['#140406', '#1c0608', '#24080a', '#2c0a0c', '#340c10', '#3c1014'], TONGUE = ['#8a3a44', '#b85a62', '#d0747a', '#dc8a8e', '#e69ea0', '#f0b4b4'];
 const IV = ['#5a4a34', '#9a8a6c', '#cdbf9e', '#e6dcc2', '#f4eedc', '#fffcf2'];
 const BARK = ramp('#6a4a30'), GREENR = ramp('#4c8a3a'), LIMB = ['#2e2a26', '#5a544c', '#7e786e', '#a09a8e', '#beb8aa', '#d8d2c4'];
+props(BARK, GREENR, LIMB); void prop;
+props(ramp('#7a766e'), ['#0e2a14', '#1a4a22', '#28682e', '#3a8a3c', '#58aa50', '#84c870'], ['#0a1e10', '#123418', '#1a4a20', '#24602a', '#327a36', '#489a48'], ['#5a4a18', '#8a7428', '#b89c3c', '#d8be5a', '#ecd884', '#f8ecb0'], ['#3a3010', '#5a4a18', '#7a6624', '#9a8434', '#b8a04a', '#d0bc6a']);
 export type Mark = (x: Ctx) => void;
 export type Leg = { p: TubePt[]; paw?: [number, number, number] };
 export type Rig = { spine: TubePt[]; tail: TubePt[]; tailCap?: number; fh: Leg; ff: Leg; nh: Leg; nf: Leg; pawR?: number; mark?: Mark; legMark?: Mark; tailMark?: Mark; pre?: () => void; fur?: boolean; belly?: number };

@@ -3,13 +3,15 @@
 // raptor head, grasping talons) and a painter per animal. All face right; ground is y = 60.
 import type { Ctx } from './lib';
 import { rng } from './lib';
-import { tube, poly, ell, tubeLoop, part, stroke, line, dot, tri, ramp, type TubePt, type Pt } from './geom';
+import { tube, poly, ell, tubeLoop, part, stroke, line, dot, tri, ramp, type TubePt, type Pt, props, prop } from './geom';
 import { kit, type Spec } from './plans-a';
 import { surface } from './plans-k';
 import { dHead } from './plans-l';
 
 const CL = '#0c0806', GAPE = ['#140406', '#1c0608', '#24080a', '#2c0a0c', '#340c10', '#3c1014'];
 const YEL = ['#7a5a08', '#b08810', '#dcb018', '#f4cc2a', '#fbe060', '#fff2a0'], WHT = ['#8a8a84', '#b8b8b0', '#d8d8d0', '#ecece6', '#f8f8f4', '#ffffff'], BARK = ['#2a1e14', '#463222', '#624832', '#7e6044', '#9a7a5a', '#b49674'], DEAD = ['#3a3a38', '#5c5c58', '#7e7e78', '#9e9e96', '#bcbcb4', '#d8d8d0'];
+props(BARK, DEAD); void prop;
+props(['#0e0a08', '#1c1410', '#2a2018', '#3a2c22', '#4c3a2c', '#5e4a38'], ['#c8b870', '#dccc84', '#ecdc9c', '#f6eab4', '#fcf4d0', '#fffbe8'], ['#62a8d4', '#96cbea', '#c6e6f6', '#e4f4fb', '#f6fcff', '#ffffff']);
 const at = (x: Ctx, hx: number, hy: number, a: number, k: number, fn: () => void) => { x.save(); x.translate(hx, hy); x.rotate(a); x.scale(k, k); fn(); x.restore(); };
 const L = (a: Pt, b: Pt, t: number): Pt => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
 
@@ -205,8 +207,8 @@ function moa2(x: Ctx, st: number, s: Spec) { const BR = ramp('#6e2e14'), NK = ra
   frond(8, 60, -1.2, 1.1); frond(12, 60, -1.9, 1); frond(4, 60, -0.7, 0.9);
   const leg = (hx: number, kx: number, fx: number, R: string[]) => { part(x, tube([[hx, 40, 7.6], [kx, 49, 4.6], [fx, 57, 3.6]], 0.8, 0.8), R, { lw: 0.65, fn: x => { for (let i = 0; i < 5; i++) line(x, R[0], 0.8, fx - 5, 47 + i * 2.2, fx + 6, 46.6 + i * 2.2); } }); threeToe(x, R[3], fx, 58.6, 0, 1.15); };
   leg(46, 50, 47, LG.map((c, i) => i > 0 ? LG[i - 1] : c));
-  part(x, tubeLoop([[58, 65], [60, 58], [70, 55], [86, 55], [94, 58], [96, 65]]), DK, { lw: 0.6, fn: x => { const r = rng(5); for (let i = 0; i < 40; i++) { const px = 58 + r() * 38, py = 55 + r() * 9; line(x, '#a8825c', 0.7, px, py, px + 5 - r() * 10, py + 2 - r() * 4); } } });
-  for (const [ex, ey, a] of [[72, 51, -0.3], [84, 51.6, 0.25]] as const) part(x, ell(ex, ey, 5.4, 6.8, a), EG, { lw: 0.65, fn: x => { for (const [sx, sy] of [[-2, -2], [1.6, 1], [-0.6, 3], [2, -3]] as const) dot(x, EG[1], ex + sx, ey + sy, 0.6); } });
+  prop(() => {  part(x, tubeLoop([[58, 65], [60, 58], [70, 55], [86, 55], [94, 58], [96, 65]]), DK, { lw: 0.6, fn: x => { const r = rng(5); for (let i = 0; i < 40; i++) { const px = 58 + r() * 38, py = 55 + r() * 9; line(x, '#a8825c', 0.7, px, py, px + 5 - r() * 10, py + 2 - r() * 4); } } });
+  for (const [ex, ey, a] of [[72, 51, -0.3], [84, 51.6, 0.25]] as const) part(x, ell(ex, ey, 5.4, 6.8, a), EG, { lw: 0.65, fn: x => { for (const [sx, sy] of [[-2, -2], [1.6, 1], [-0.6, 3], [2, -3]] as const) dot(x, EG[1], ex + sx, ey + sy, 0.6); } }); });
   part(x, tubeLoop([[16, 40], [12, 30], [18, 18], [32, 11], [48, 12], [58, 20], [60, 32], [54, 42], [38, 47], [24, 46]]), BR, { lw: 0.7, soft: 1.5, fn: x => { shag(x, BR[0], 3, 10, 8, 62, 48, 220, 6.6); shag(x, '#e09858', 7, 12, 8, 60, 30, 80, 5.6); shag(x, '#f4c890', 11, 20, 10, 56, 22, 26, 4.6); } });
   for (let i = 0; i < 7; i++) spike(i);
   function spike(i: number) { const bx = 14 + i * 1.4, by = 30 + i * 2.6; part(x, tubeLoop([[bx + 3, by - 1.6], [bx - 5, by + 4.6], [bx + 3.6, by + 1.6]]), BR, { lw: 0.5 }); }
