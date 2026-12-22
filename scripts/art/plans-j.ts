@@ -119,16 +119,15 @@ function leopard(x: Ctx, st: number, s: Spec) { const K = kit(st, s), ro = roset
     nh: { p: [[25, 38, 5.6], [24.6, 48, 3.8], [25.6, 57, 2.8]], paw: [25.6, 60, 1.5] }, nf: { p: [[56, 37, 4.8], [58, 47, 3.4], [57, 56, 2.6]], paw: [57, 59, 1.5] } },
     () => catHead(x, K, 69, 25.6, 0.1, 1, { face: spots(8, 26, 1, '#20140a'), iris: '#b8d070', earBack: '#20140a' })); }
 
-/** Jaguar: the stockiest big cat and the one that hunts in water. Wading a river shallows with a forepaw lifted dripping, barrel body low, huge broad head snarling, coat crowded with big rosettes that carry spots inside. */
-function jaguar(x: Ctx, st: number, s: Spec) { const K = kit(st, s), ro = rosettes(3, 78, 3.7, '#160c06', '#8a4a10', true), sp = spots(6, 130, 1.9, '#160c06', 1), W = ['#123a5c', '#1e5a86', '#2e7cae', '#52a0cc', '#8cc6e4', '#d0ecf8'];
+/** Jaguar: the stockiest big cat and the one that hunts in water. Stalking out of rainforest leaves with a forepaw lifted, barrel body low, huge broad head snarling, coat crowded with big rosettes that carry spots inside. */
+function jaguar(x: Ctx, st: number, s: Spec) { const K = kit(st, s), ro = rosettes(3, 78, 3.7, '#160c06', '#8a4a10', true), sp = spots(6, 130, 1.9, '#160c06', 1), JG = ['#0e2a14', '#1a4a22', '#28682e', '#3a8a3c', '#58aa50', '#84c870'], JD = ['#0a1e10', '#123418', '#1a4a20', '#24602a', '#327a36', '#489a48'];
+  const leaf = (lx: number, ly: number, a: number, k: number, R: string[]) => at(x, lx, ly, a, k, () => { part(x, tubeLoop([[0, 0], [8, -4.4], [18, -4], [25, 0], [18, 3.6], [8, 3.6]]), R, { lw: 0.6, fn: x => { line(x, R[0], 0.9, 0, 0, 24, 0); for (let i = 1; i < 5; i++) { line(x, R[1], 0.6, i * 4.6, 0, i * 4.6 + 3, -3.6); line(x, R[1], 0.6, i * 4.6, 0, i * 4.6 + 3, 3.2); } } }); });
   quad(x, K, { spine: [[21, 35, 9], [32, 33.6, 10.8], [46, 33.6, 11.6], [58, 33, 11.6], [66, 33, 9.6], [71, 34, 7.8]], mark: ro, legMark: sp, pawR: 3.7, belly: 0.75,
     tail: [[16, 34, 2.9], [9, 30, 2.7], [4, 23, 2.5], [6, 16, 2.3], [11, 13, 2]], tailCap: 1, tailMark: both(sp, hbands('#160c06', 10, 36, 3.2, 1.6)),
+    pre: () => { for (const [fx, fa, fk] of [[14, -1.75, 1.5], [20, -1.4, 1.3], [10, -2.05, 1.1], [40, -1.65, 1.2], [46, -1.3, 1]] as const) leaf(fx, 60, fa, fk, JD); },
     fh: H(29, 40, 31, 3.6), ff: { p: [[66, 40, 5.6], [74, 46, 4.2], [80, 44, 3.3]], paw: [83.6, 43, -0.4] }, nh: H(24, 41, 23, 4.3), nf: Fo(59, 40, 58, 4.5) },
-    () => { claws(x, 85.4, 42.4, -0.3, 1.1); for (const [dx, dy] of [[82, 49], [85, 52.6], [80, 54]] as const) { dot(x, '#123a5c', dx, dy, 1.5, 1.9); dot(x, '#d0ecf8', dx, dy, 0.9, 1.3); }
-      catHead(x, K, 74, 33.6, 0.14, 1.14, { open: 0.85, fang: 1.5, broad: 1.14, face: spots(8, 22, 1.1, '#160c06'), iris: '#d8d060', earBack: '#160c06' });
-      const top: Pt[] = Array.from({ length: 23 }, (_, i) => [4 + i * 4, 54.6 + Math.sin(i * 1.7) * 0.9] as Pt);
-      part(x, poly([...top, [92, 63], [4, 63]]), W, { lw: 0.5, fn: x => { for (let i = 0; i < 7; i++) stroke(x, W[5], 0.8, [[8 + i * 12, 58.4 + (i % 2)], [13 + i * 12, 57.6 + (i % 2)], [18 + i * 12, 58.6 + (i % 2)]], 0.9); } });
-      for (const lx of [23, 31, 58]) { stroke(x, '#ffffff', 1.3, [[lx - 5, 54.8], [lx, 53.6], [lx + 5, 54.8]]); } stroke(x, '#ffffff', 1, top, 0.8); }); }
+    () => { claws(x, 85.4, 42.4, -0.3, 1.1);       catHead(x, K, 74, 33.6, 0.14, 1.14, { open: 0.85, fang: 1.5, broad: 1.14, face: spots(8, 22, 1.1, '#160c06'), iris: '#d8d060', earBack: '#160c06' });
+      for (const [fx, fa, fk] of [[12, -2, 0.42], [16, -1.3, 0.4], [42, -1.9, 0.4], [46, -1.2, 0.42], [74, -1.9, 0.36], [78, -1.2, 0.4]] as const) leaf(fx, 60, fa, fk, JG); }); }
 
 /** Lion: the male in full roar, head thrown up under a huge dark mane that runs down the chest, deep-chested and planted wide, tufted tail lashing. */
 function lion(x: Ctx, st: number, s: Spec) { const K = kit(st, s), male = st === 2 && s.mane !== false, M = ramp('#3e240e');
