@@ -264,5 +264,68 @@ function walrus(x: Ctx, st: number, s: Spec) { const K = kit(st, s), ROCK = ['#2
   part(x, ell(64, 19.6, 5.4, 4.4), K.BL, { lw: 0.6, fn: x => { for (let r = 0; r < 3; r++) for (let i = 0; i < 4; i++) dot(x, K.B[0], 61 + i * 2.2, 17.6 + r * 1.7, 0.4); } }); for (let i = 0; i < 5; i++) line(x, '#f0e8d8', 0.5, 62 + i * 1.4, 22.6, 61.4 + i * 1.8, 26.4);
   dot(x, CL, 66.6, 15.4, 1.1, 0.7); eyeDot(x, 58.6, 13.4, 1, '#1a1410'); }
 
+// ---------------------------------------------------------------- great white shark: nine designs to choose from (2026-12-22)
+const SEAW = ['#0e2c4a', '#1c4c78', '#2c6ea0', '#4a94c4', '#86c0e0', '#c8e6f6'], FOAMW = ['#6aa2c4', '#8ec0dc', '#b4daee', '#d4ecf8', '#eaf6fc', '#ffffff'];
+props(SEAW, FOAMW);
+const SR = [2.2, 5, 8.6, 11.4, 11.6, 10, 7, 3];
+const sp = (P: Pt[], R = SR): TubePt[] => P.map((p, i) => [p[0], p[1], R[i]] as TubePt);
+const rot = (P: Pt[], a: number, cx = 48, cy = 34, dx = 0, dy = 0): Pt[] => P.map(([px, py]) => [cx + (px - cx) * Math.cos(a) - (py - cy) * Math.sin(a) + dx, cy + (px - cx) * Math.sin(a) + (py - cy) * Math.cos(a) + dy] as Pt);
+const LEVEL: Pt[] = [[8, 33], [18, 33.4], [30, 34], [44, 34.4], [58, 34.6], [70, 35], [80, 36], [88.6, 37.4]];
+type Jaw = 'shut' | 'grin' | 'open';
+/** A side-on great white built along any spine (tail first): crescent tail, tall dorsal, sickle pectorals, white belly on the clockwise side, gills, black eye, and one of three mouths. */
+function sharkRig(x: Ctx, K: Kit, S: TubePt[], jaw: Jaw = 'grin', pre?: () => void) { const n = S.length - 1;
+  const F = (t: number) => { const u = Math.min(n - 1e-6, Math.max(0, t * n)), i = Math.floor(u), f = u - i, a = S[i], b = S[i + 1]; return { x: a[0] + (b[0] - a[0]) * f, y: a[1] + (b[1] - a[1]) * f, r: a[2] + (b[2] - a[2]) * f, a: Math.atan2(b[1] - a[1], b[0] - a[0]) }; };
+  const loc = (t: number, fn: (r: number) => void) => { const q = F(t); at(x, q.x, q.y, q.a, 1, () => fn(q.r)); };
+  loc(0, () => part(x, tubeLoop([[3, -1.8], [-6, -14], [-10, -14.6], [-5, -1], [-8, 9], [-5.4, 9.6], [3, 1.8]]), K.D, { lw: 0.6 }));
+  loc(0.36, r => fin(x, K.D, [[2, r * 0.7], [-1, r + 6], [-5, r + 6], [-3, r * 0.7]])); loc(0.2, r => fin(x, K.D, [[1, -r * 0.6], [2, -r - 4.6], [5, -r * 0.5]]));
+  loc(0.66, r => fin(x, K.D, [[3, r * 0.6], [-2, r + 10], [-8, r + 13], [-5, r * 0.6]]));
+  loc(0.5, r => fin(x, K.D, [[-7, -r * 0.8], [-1, -r - 18], [3, -r - 17.4], [4, -r - 9], [10, -r * 0.8]]));
+  if (pre) pre();
+  swim(x, K, { spine: S, cap: 0.9, bellyC: WHT, belly: 1, bellyK: 0.58, mark: x => { for (const t of [0.44, 0.52, 0.3, 0.62]) { const q = F(t); stroke(x, '#dfe5ea', 0.8, [[q.x - 2, q.y - q.r * 0.5], [q.x + 2.6, q.y - q.r * 0.26]], 0.9); } } });
+  loc(0.68, r => fin(x, K.B, [[4, r * 0.5], [-1, r + 11], [-8, r + 16], [-6, r + 4], [-3, r * 0.5]]));
+  loc(0.74, r => { for (let i = 0; i < 5; i++) stroke(x, CL, 0.8, [[i * 1.9, -r * 0.42], [i * 1.9 - 0.8, 0], [i * 1.9, r * 0.42]]); });
+  loc(1, () => { dot(x, CL, -11, -3.6, 2.3); dot(x, '#ffffff', -10.2, -4.4, 0.7); dot(x, CL, -2, -0.6, 0.6);
+    if (jaw === 'shut') stroke(x, CL, 1.2, [[-18, 6.4], [-10, 5.6], [-3.6, 3.4]]);
+    else if (jaw === 'grin') { part(x, tubeLoop([[-19, 5], [-10, 4.4], [-3.4, 3], [-4, 5.6], [-11, 7.6], [-19, 7.8]]), GAPE, { lw: 0.5, flat: true }); for (let i = 0; i < 5; i++) tri(x, '#ffffff', -17.6 + i * 3.2, 4.9 - i * 0.3, -15 + i * 3.2, 4.7 - i * 0.3, -16.3 + i * 3.2, 7.4 - i * 0.3); }
+    else { part(x, tubeLoop([[-20, 4], [-9, 3.4], [-2.6, 2.4], [-5, 7], [-11, 11], [-20, 10.4]]), GAPE, { lw: 0.6, flat: true });
+      for (let i = 0; i < 5; i++) tri(x, '#ffffff', -19 + i * 3.5, 3.9 - i * 0.3, -15.6 + i * 3.5, 3.7 - i * 0.3, -17.3 + i * 3.5, 8 - i * 0.3); } }); }
+const band = (x: Ctx, y: number, x0: number, x1: number, h = 5) => { const top: Pt[] = Array.from({ length: 12 }, (_, i) => [x0 + (x1 - x0) * i / 11, y + Math.sin(i * 1.9) * 1.2] as Pt); part(x, poly([...top, [x1, y + h], [x0, y + h]]), SEAW, { lw: 0.5 }); stroke(x, '#ffffff', 1.3, top); };
+const spray = (x: Ctx, L: readonly (readonly [number, number, number, number])[], base: number) => { for (const [bx, w, h, lean] of L) part(x, tubeLoop([[bx - w, base], [bx - w * 0.5 + lean * 0.4, base - h * 0.6], [bx + lean, base - h], [bx + w * 0.5 + lean * 0.5, base - h * 0.5], [bx + w, base]]), FOAMW, { lw: 0.45 }); };
+type P9 = (x: Ctx, st: number, s: Spec) => void;
+/** 1. The patrol: level and side-on, jaws just parted on a row of teeth. */
+const sh1: P9 = (x, st, s) => sharkRig(x, kit(st, s), sp(LEVEL), 'grin');
+/** 2. The lunge: driving upward at a slant with the jaws thrown open after two fleeing fish. */
+const sh2: P9 = (x, st, s) => { sharkRig(x, kit(st, s), sp(rot(LEVEL, -0.62)), 'open'); littleFish(x, 88, 2, -0.7, 1.1); littleFish(x, 96, 14, -0.5, 1); };
+/** 3. The dive: nose down into the deep, mouth shut, all weight and intent. */
+const sh3: P9 = (x, st, s) => sharkRig(x, kit(st, s), sp(rot(LEVEL, 0.66)), 'shut');
+/** 4. The wheel: body bent in a tight S as it turns on something behind it. */
+const sh4: P9 = (x, st, s) => sharkRig(x, kit(st, s), sp([[10, 50], [15, 39], [25, 30], [39, 28], [52, 34], [64, 41], [76, 40], [85, 33]]), 'grin');
+/** 5. Head-on: coming straight at you, pectoral fins spread like wings, the full grin of teeth under the snout. */
+const sh5: P9 = (x, st, s) => { const K = kit(st, s);
+  fin(x, K.D, [[39, 20], [46, -2], [50, 0], [53, 20]]);
+  for (const k of [-1, 1]) fin(x, K.D, [[46 + k * 13, 37], [46 + k * 38, 49], [46 + k * 43, 56], [46 + k * 32, 54], [46 + k * 13, 46]]);
+  part(x, ell(46, 34, 18, 16.6), K.B, { lw: 0.75, soft: 1.5, fn: x => { part(x, ell(46, 44, 16, 10), WHT, { line: false, flat: true }); x.globalAlpha = 0.5; stroke(x, K.B[0], 4, [[30, 24], [46, 19], [62, 24]]); x.globalAlpha = 1; for (const k of [-1, 1]) for (let i = 0; i < 3; i++) stroke(x, CL, 0.8, [[46 + k * (14 + i * 1.4), 37 + i], [46 + k * (15.6 + i * 1.2), 43 + i * 0.6]]); } });
+  part(x, ell(46, 31, 8.6, 6.4), K.B, { lw: 0.5, soft: 1.2 }); for (const k of [-1, 1]) { dot(x, CL, 46 + k * 2.4, 31.6, 0.7); dot(x, CL, 46 + k * 13, 30, 2.3); dot(x, '#ffffff', 46 + k * 13 + 0.7, 29.2, 0.7); }
+  part(x, tubeLoop([[33, 40], [46, 38.4], [59, 40], [56, 45], [46, 46.6], [36, 45]]), GAPE, { lw: 0.6, flat: true });
+  for (let i = 0; i < 6; i++) { const tx = 36.8 + i * 3.7, ty = 39.4 - Math.sin(i / 5 * 3.14) * 1; tri(x, '#ffffff', tx - 1.8, ty, tx + 1.8, ty, tx, ty + 4.2); } };
+/** 6. The fin: cruising just under the surface, dorsal fin and tail tip cutting the water. */
+const sh6: P9 = (x, st, s) => { sharkRig(x, kit(st, s), sp(LEVEL.map(p => [p[0], p[1] + 4] as Pt)), 'shut'); band(x, 21.6, 2, 93, 4); spray(x, [[50, 3, 7, -3], [57, 3, 5, 2]], 23); };
+/** 7. The leap: the whole shark clear of the sea in an arc, nose coming down, the splash it left still standing behind it. */
+const sh7: P9 = (x, st, s) => { sharkRig(x, kit(st, s), sp([[9, 41], [16, 31], [28, 23], [42, 19], [56, 20], [68, 25], [78, 33], [85, 43]]), 'grin'); band(x, 56, -2, 94, 7); spray(x, [[6, 5, 17, -4], [15, 5, 11, 1], [-2, 4, 9, -5], [24, 4, 7, 3], [80, 4, 6, 3], [88, 4, 8, 5]], 58); };
+/** 8. The catch: back arched, a tuna crosswise in the open jaws. */
+const sh8: P9 = (x, st, s) => { const K = kit(st, s), S = sp([[8, 46], [17, 38], [29, 31], [43, 28], [57, 30], [69, 35], [78, 42], [84, 50]]);
+  sharkRig(x, K, S, 'open'); at(x, 78, 57, 1.25, 2.3, () => littleFish(x, 0, 0, 0, 1)); at(x, 84, 50, 0.93, 1, () => { for (let i = 0; i < 5; i++) tri(x, '#ffffff', -18.6 + i * 3.4, 3.9 - i * 0.3, -15.8 + i * 3.4, 3.7 - i * 0.3, -17.2 + i * 3.4, 7.6 - i * 0.3); }); };
+/** 9. From above: the shadow over the reef, seen from the surface, pectoral fins out to both sides and the body swinging through a bend. */
+const sh9: P9 = (x, st, s) => { const K = kit(st, s), S = sp([[12, 58], [19, 49], [29, 43], [41, 39], [53, 32], [64, 25], [74, 19], [83, 13]], [1.4, 3.4, 6.4, 8.8, 9.2, 8.2, 6.2, 2.8]), n = S.length - 1;
+  const F = (t: number) => { const u = Math.min(n - 1e-6, t * n), i = Math.floor(u), f = u - i, a = S[i], b = S[i + 1]; return { x: a[0] + (b[0] - a[0]) * f, y: a[1] + (b[1] - a[1]) * f, r: a[2] + (b[2] - a[2]) * f, a: Math.atan2(b[1] - a[1], b[0] - a[0]) }; };
+  const loc = (t: number, fn: (r: number) => void) => { const q = F(t); at(x, q.x, q.y, q.a, 1, () => fn(q.r)); };
+  part(x, tube([[12, 58, 1.5], [7, 63, 1.2], [5, 70, 0.7]], 1, 1), K.D, { lw: 0.55 });
+  for (const k of [-1, 1]) { loc(0.66, r => fin(x, K.D, [[4, k * r * 0.6], [-2, k * (r + 13)], [-9, k * (r + 15)], [-7, k * r * 0.6]])); loc(0.34, r => fin(x, K.D, [[2, k * r * 0.6], [-2, k * (r + 5)], [-5, k * (r + 5)], [-4, k * r * 0.6]])); }
+  part(x, tube(S, 0.9, 0.4), K.B, { lw: 0.7, soft: 1.5, fn: x => { x.globalAlpha = 0.55; stroke(x, K.B[5], 2.2, S.slice(1, 7).map(p => [p[0] - 1.6, p[1] - 1.6] as Pt)); x.globalAlpha = 1; } });
+  loc(0.5, () => part(x, ell(0, 0, 6.4, 1.5), K.D, { lw: 0.5 })); loc(0.2, () => part(x, ell(0, 0, 2.4, 0.9), K.D, { lw: 0.4 }));
+  loc(0.74, r => { for (const k of [-1, 1]) for (let i = 0; i < 4; i++) line(x, CL, 0.8, i * 1.9, k * r * 0.5, i * 1.9 - 0.6, k * r * 0.95); });
+  loc(0.92, r => { for (const k of [-1, 1]) { dot(x, CL, 0, k * r * 0.86, 1.5); dot(x, '#ffffff', 0.5, k * r * 0.86 - 0.4, 0.45); } }); };
+export const SHARK9: P9[] = [sh1, sh2, sh3, sh4, sh5, sh6, sh7, sh8, sh9];
+
 export const PLANS: Record<string, (x: Ctx, st: number, s: Spec) => void> = { blue: blue2, hump, sperm, orca, basilo3, megalodon: megal, wshark, hammer, sword, narw, ichthy, plesio, lio, mosa, leather, archel, gsquid, csquid, manta, walrus };
 void [ramp, IV, tri, ell, blue];

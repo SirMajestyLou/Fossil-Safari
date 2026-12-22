@@ -7,6 +7,7 @@ import { tube, poly, ell, tubeLoop, part, stroke, eye, line, dot, tri, ramp, dar
 import { kit, pattern, type Spec } from './plans-a';
 import { plant } from './plans-c';
 import { PLANS as HP } from './plans-h';
+import { SHARK9 } from './plans-m';
 
 const BONE = ['#3a3226', '#6a5e48', '#978a6c', '#b8ab8a', '#d4c9a8', '#ece4c8'];
 const SOIL = ['#2a1c10', '#4a3620', '#6a5030', '#86683e', '#a08250', '#b89c68'];
@@ -592,7 +593,7 @@ function gws2(x: Ctx, st: number, s: Spec) {
     for (let i = 0; i < 5; i++) stroke(x, K.B[0], 0.8, [[66.6 - i * 2.2, 29], [65.4 - i * 2.2, 35.6], [66.8 - i * 2.2, 42]], 0.9);
     for (const [a, b, c, d] of [[30, 30, 37, 33], [46, 28, 50, 33], [40, 36, 45, 34.6], [57, 27.6, 60, 30.6]] as const) { x.globalAlpha = 0.7; line(x, K.B[5], 0.5, a, b, c, d); } x.globalAlpha = 1; } });
   // the jaws: a dark wedge opening under the pointed snout, the lower jaw swung down, a full row of teeth on each
-  const GAPE = ramp('#3a0c12'), LIVE = process.env.SHARK === 'live'; // 'live' = the jaws as released in 3.0.2
+  const GAPE = ramp('#3a0c12'), LIVE = !BIG; // 'live' = the jaws as released in 3.0.2
   if (BIG) { // close-up jaws: a shorter mouth, and teeth two pixels broad with a pixel of dark between, upper and lower rows interlocking
     part(x, poly([[67, 43.6], [76, 41.6], [87.6, 40.2], [86.4, 44], [82, 48.6], [74, 47.6], [67.6, 45.6]]), GAPE, { lw: 0.6, flat: true });
     part(x, tube([[63, 46, 3.2], [71, 48.2, 2.9], [77.6, 49.8, 2.2], [82.6, 50.6, 1.4]], 0.9, 0.3), WH, { lw: 0.6 });
@@ -617,5 +618,6 @@ function gws2(x: Ctx, st: number, s: Spec) {
   for (let i = 0; i < 18; i++) { const px = 2 + r() * 72, py = 30 + r() * 30; if (BIG ? px > 15 : Math.abs(px - 40 - (60 - py) * 0.9) < 12) continue; dot(x, '#16385c', px, py, 1.25 + r() * 0.5); dot(x, r() < 0.5 ? '#eaf6fc' : '#b4daee', px, py, 0.8 + r() * 0.5); }
 }
 
-export const PLANS: Record<string, (x: Ctx, st: number, s: Spec) => void> = { dunk, coel, eel, piranha, ghost, proto, raff, komodo: komodo7, tortoise: tortoise2, ginkgo, saguaro, dragonTree, seaTurtle: seaTurtle2, oak, theri: theri2, corpse: corpse2, basilo: basilo2, gws: gws3 };
+export const PLANS: Record<string, (x: Ctx, st: number, s: Spec) => void> = { dunk, coel, eel, piranha, ghost, proto, raff, komodo: komodo7, tortoise: tortoise2, ginkgo, saguaro, dragonTree, seaTurtle: seaTurtle2, oak, theri: theri2, corpse: corpse2, basilo: basilo2, gws: (x, st, s) => (SHARK9[+(process.env.SHARKV ?? 0) - 1] ?? gws2)(x, st, s) /* SHARKV=1..9 picks one of the nine proposals; without it, the breach as released */ };
 void [komodo, komodo2, komodo3, komodo4, komodo5, komodo6, tortoise, seaTurtle, theri, corpse, basilo, gws];
+void [gws3];
