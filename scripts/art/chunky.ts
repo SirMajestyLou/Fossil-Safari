@@ -51,8 +51,11 @@ export function chunky(id: string, st = 2, N = 64, K = 14): { data: Uint8Clamped
   return { data: out, n: N };
 }
 
+const LAST: { key: string; r?: { data: Uint8ClampedArray; n: number } } = { key: '' };
 /** One game frame: the 64px chunky sprite blown up with hard edges to `size` (256 in the atlases), so every big pixel is a clean square. */
 export function chunkyFrame(id: string, st: number, size = 256, N = 64): Canvas {
-  const r = chunky(id, st, N), t = createCanvas(N, N), tx = t.getContext('2d'), im = tx.createImageData(N, N); im.data.set(r.data); tx.putImageData(im, 0, 0);
+  // the atlas asks for each sprite twice (big frame and icon): keep the last one, and let Node free the drawing canvases (they live outside its heap, so it does not notice them piling up)
+  const key = `${id}/${st}/${N}`; if (LAST.key !== key) { LAST.key = key; LAST.r = chunky(id, st, N); (globalThis as { gc?: () => void }).gc?.(); }
+  const r = LAST.r!, t = createCanvas(N, N), tx = t.getContext('2d'), im = tx.createImageData(N, N); im.data.set(r.data); tx.putImageData(im, 0, 0);
   if (size === N) return t; const c = createCanvas(size, size), x = c.getContext('2d'); x.imageSmoothingEnabled = false; x.drawImage(t as never, 0, 0, size, size); return c;
 }
