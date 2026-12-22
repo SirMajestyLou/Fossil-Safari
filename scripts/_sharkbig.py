@@ -100,6 +100,13 @@ elif os.environ.get('SHEET')=='7':
     # the final: uneven fangs, blood, scars; no black frame (slate lip line, dark red inside)
     FINAL={**FANG,**SCAR,27:"WWDDDDDDDDDDDDDD.....",28:"WWRWRWRWRWRWRWR......",29:"WWRWRRRWRRRWRR.......",30:"WWRRRRRRRRRRR........",31:"WWWRWRWRWRWR.........",32:"WWWWRWWWRWW..........",33:"SSWWRWWSRS...........",34:"SSSSR...R............",35:"SS..R................"}
     MOUTHS=[('Final',FIN,FINAL)]
+elif os.environ.get('SHEET')=='8':
+    FIN=[(42.6,21.6),(38.8,14.4),(36.8,10),(34.6,9.6),(35.2,13),(34.2,17.5),(31.4,23)]
+    FINAL={**FANG,**SCAR,27:"WWDDDDDDDDDDDDDD.....",28:"WWRWRWRWRWRWRWR......",29:"WWRWRRRWRRRWRR.......",30:"WWRRRRRRRRRRR........",31:"WWWRWRWRWRWR.........",32:"WWWWRWWWRWW..........",33:"SSWWRWWSRS...........",34:"SSSSR...R............",35:"SS..R................"}
+    CB={**CLOSED,**SCAR,27:"WWoooooooooooooo.....",28:"WWoWRWWWRWWWWWS......",29:"WWWWRWWWRWWWS........",30:"WWWWRWWWWWS..........",31:"SSWWRWSSS............",32:"SSSSRS...............",33:"SSS.R................",34:"....R................"}
+    MOUTHS=[('A  Open, fangs and blood',FIN,FINAL),
+     ('B  Closed, blood drips',FIN,CB),
+     ('C  Closed, teeth showing, blood',FIN,{**CB,28:"WWoWRWoWRWoWoWS......"})]
 else: MOUTHS=[(a,None,b) for a,b in MOUTHS]
 if __name__=='__main__' and os.environ.get('SHEET'):
     from PIL import ImageDraw, ImageFont
