@@ -107,6 +107,15 @@ elif os.environ.get('SHEET')=='8':
     MOUTHS=[('A  Open, fangs and blood',FIN,FINAL),
      ('B  Closed, blood drips',FIN,CB),
      ('C  Closed, teeth showing, blood',FIN,{**CB,28:"WWoWRWoWRWoWoWS......"})]
+elif os.environ.get('SHEET')=='9':
+    FIN=[(42.6,21.6),(38.8,14.4),(36.8,10),(34.6,9.6),(35.2,13),(34.2,17.5),(31.4,23)]
+    CC={**CLOSED,**SCAR,27:"WWoooooooooooooo.....",28:"WWoWRWoWRWoWoWS......",29:"WWWWRWWWRWWWS........",30:"WWWWRWWWWWS..........",31:"SSWWRWSSS............",32:"SSSSRS...............",33:"SSS.R................",34:"....R................"}
+    MOUTHS=[('1  C as it was',FIN,CC),
+     ('2  Two rows of locked teeth',FIN,{**CC,29:"WWWoRoWoRoWoS........"}),
+     ('3  One long drip',FIN,{**CC,28:"WWoWRWoWoWoWoWS......",29:"WWWWRWWWWWWWS........"}),
+     ('4  Three drips, blood on the chin',FIN,{**CC,28:"WWoWRWoWRWoWRWS......",29:"WWWWRWWWRWWWR........",30:"WWWWRRWWRWS..........",31:"SSWWRRSSR............"}),
+     ('5  Soft slate lip line',FIN,{**CC,27:"WWDDDDDDDDDDDDDD.....",28:"WWDWRWDWRWDWDWS......"}),
+     ('6  Lip curled, slight snarl',FIN,{**CC,26:"WWooWWWWWWWWWWWWS....",27:"WWWWoooooooooooo.....",28:"WWWWRWoWRWoWoWS......"})]
 else: MOUTHS=[(a,None,b) for a,b in MOUTHS]
 if __name__=='__main__' and os.environ.get('SHEET'):
     from PIL import ImageDraw, ImageFont
