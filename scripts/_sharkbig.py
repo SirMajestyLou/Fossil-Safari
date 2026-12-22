@@ -72,6 +72,15 @@ elif os.environ.get('SHEET')=='3':
      ('4  Less blood, one streak',FIN,{**FANG,28:"WWKWKWRWKWKWKWK......",31:"WWWKWRWKWKWK.........",32:"WWWWWRWWWWW..........",33:"SSWWWRWSSS..........."}),
      ('5  Fangs and scars, no blood',FIN,{**FANG,**SCAR}),
      ('6  Wider gape, blood, scars',NICK,{**WIDE,**SCAR,28:"WWKWRWKWRWKWRWK......",33:"WWWRWKWRWKW..........",34:"WWWWRWWWRW...........",35:"SSWWRWWSS............",36:"SSSSR................"})]
+elif os.environ.get('SHEET')=='4':
+    FIN=[(42.6,21.6),(38.8,14.4),(36.8,10),(34.6,9.6),(35.2,13),(34.2,17.5),(31.4,23)]
+    T3={**FANG,**SCAR,28:"WWKWRWRWRWRWRWK......",30:"WWKRRRRRRRRRK........",31:"WWWRWRWRWRWK.........",32:"WWWWRWWWRWW..........",33:"SSWWRWWSRS...........",34:"SSSSR...R............",35:"SS..R................"}
+    MOUTHS=[('1  Number 3 as it was',FIN,T3),
+     ('2  Shorter drips, one falling drop',FIN,{**T3,34:"SSSSR................",35:"SS...................",36:"....R................"}),
+     ('3  Smoother jaw underneath',FIN,{**T3,33:"SWWWRWWWRS...........",34:"SSSSRSSSR............",35:"SSS.R................"}),
+     ('4  Hard brow, glint in the eye',FIN,{**T3,19:"LLLLLHLDDDDDLHHH.....",20:"MMMMMMMMMKWLLLLHH...."}),
+     ('5  Uneven fangs, some longer',FIN,{**T3,29:"WWKWKKKWKKKWKK......."}),
+     ('6  Red gums, blood on the chin',FIN,{**T3,27:"WWKRRRRRRRRRRRRK.....",32:"WWWWRRWWRWW..........",33:"SSWWRRWSRS..........."})]
 else: MOUTHS=[(a,None,b) for a,b in MOUTHS]
 if __name__=='__main__' and os.environ.get('SHEET'):
     from PIL import ImageDraw, ImageFont
