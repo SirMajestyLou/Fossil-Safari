@@ -6,7 +6,7 @@ import { rng } from './lib';
 import { tube, poly, ell, tubeLoop, part, clipTo, stroke, eye, line, dot, tri, ramp, dark, type TubePt, type Pt } from './geom';
 import { kit, pattern, type Spec, type Kit } from './plans-a';
 
-const MOUTH = ['#4a0c10', '#7a1418', '#a01c22', '#b8262c', '#c83a3e', '#d85054'];
+const MOUTH = ['#340a0e', '#541014', '#70161a', '#861e22', '#982a2e', '#a83a3e'];
 const IV = ['#5a4a34', '#9a8a6c', '#cdbf9e', '#e6dcc2', '#f4eedc', '#fffcf2'];
 const BARK = ramp('#6a4a30'), GREENR = ramp('#4c8a3a'), LIMB = ['#2e2a26', '#5a544c', '#7e786e', '#a09a8e', '#beb8aa', '#d8d2c4'];
 type Mark = (x: Ctx) => void;
