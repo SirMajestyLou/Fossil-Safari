@@ -22,6 +22,8 @@ import { STAMPEDE_SEALS, STAMPEDE_FEE, STAMPEDE_MARKS, BOOSTS, EDGE_MAX, waveKin
 import { LEAGUE_ROUNDS, CHAMPION, drawBracket, leagueTeam, leagueEdge, leagueHeals, leaguePrize, type Entrant, type Bracket } from '../core/league';
 import { SAFARI_FEE, SAFARI_NETS, SAFARI_STEPS, SAFARI_RATE, SAFARI_RARE_ODDS, reservePool, reserveLevel, reserveOpen } from '../core/safari';
 import { dayFraction, dayPhase, dayLight, NIGHT_LEGEND_BOOST, SIGHTING_BOOST, sightingTrail, type DayPhase } from '../core/daytime';
+import { BattleScene } from './BattleScene';
+import { ensureBattleBg } from './BootScene';
 
 type Props = Record<string, any>;
 /** assets/tiles.json: what the 4x tileset contains (written by scripts/art/tiles.ts). */
@@ -33,7 +35,7 @@ interface Roamer { kind: 'giant' | 'legend' | 'tracks'; id: string; species: str
 interface Npc { name: string; x: number; y: number; dir: Dir; sprite?: Phaser.GameObjects.Sprite; props: Props; kind: string; home?: { x: number; y: number }; nextWander?: number; walking?: boolean }
 const propsOf = (o: { properties?: { name: string; value: any }[] }): Props => Object.fromEntries((o.properties ?? []).map(p => [p.name, p.value]));
 const STARTER_COUNTER: Record<string, string> = { dolphin: 'venus-flytrap', 'venus-flytrap': 'ghost-fungus', 'ghost-fungus': 'dolphin', allosaurus: 'mammuthus', stegosaurus: 'allosaurus', mammuthus: 'stegosaurus' };
-export interface BattleRequest { /** two organisms a side (2.1); trainer battles only */ double?: boolean; /** a Safari Hunt meeting (2.0): no battle, only bait, creeping and Reserve Nets */ safari?: boolean; /** part of the day outdoors (2.0): picks the backdrop light for a wild meeting */ phase?: DayPhase; /** an Alpha den fight (1.7): the wild foe picks its moves well */ alpha?: boolean; /** a roaming giant (2.4) */ giant?: boolean; /** a hunted legend (2.4): it slips away after this many turns */ fleeAfter?: number; /** 2.5: the Bag stays shut, with this line as the reason */ bagShut?: string; /** 2.5: Stampede boosts on the player's stats */ edge?: Partial<Record<'atk' | 'def' | 'ins' | 'res' | 'spd', number>>; /** 2.5: a multiplier on the foe's stats */ foeEdge?: number; /** 2.5: how the opponent thinks, when the usual rule does not fit */ ai?: 'random' | 'keen' | 'smart'; /** 2.5: salves the opponent may use */ foeHeals?: number; /** 2.5: a word for the foe's name plate in place of its life stage */ tag?: string; wild: boolean; foe: Creature[]; trainerId?: string; trainerName?: string; /** Trial number when the opponent is a Warden */ seal?: number; /** opposing species the player had already met before this battle (they get strong/weak hints) */ knownFoes?: string[]; bg: string; canLose?: boolean; /** Battle song id; BattleScene picks the usual one when omitted. */ music?: string }
+export interface BattleRequest { /** the backdrop picture chosen and loaded for this battle (3.0.4) */ bgKey?: string; /** two organisms a side (2.1); trainer battles only */ double?: boolean; /** a Safari Hunt meeting (2.0): no battle, only bait, creeping and Reserve Nets */ safari?: boolean; /** part of the day outdoors (2.0): picks the backdrop light for a wild meeting */ phase?: DayPhase; /** an Alpha den fight (1.7): the wild foe picks its moves well */ alpha?: boolean; /** a roaming giant (2.4) */ giant?: boolean; /** a hunted legend (2.4): it slips away after this many turns */ fleeAfter?: number; /** 2.5: the Bag stays shut, with this line as the reason */ bagShut?: string; /** 2.5: Stampede boosts on the player's stats */ edge?: Partial<Record<'atk' | 'def' | 'ins' | 'res' | 'spd', number>>; /** 2.5: a multiplier on the foe's stats */ foeEdge?: number; /** 2.5: how the opponent thinks, when the usual rule does not fit */ ai?: 'random' | 'keen' | 'smart'; /** 2.5: salves the opponent may use */ foeHeals?: number; /** 2.5: a word for the foe's name plate in place of its life stage */ tag?: string; wild: boolean; foe: Creature[]; trainerId?: string; trainerName?: string; /** Trial number when the opponent is a Warden */ seal?: number; /** opposing species the player had already met before this battle (they get strong/weak hints) */ knownFoes?: string[]; bg: string; canLose?: boolean; /** Battle song id; BattleScene picks the usual one when omitted. */ music?: string }
 /** A song id if the music set has it, otherwise a fallback that always exists. */
 const song = (id: string, fallback: string) => (SONGS[id] ? id : fallback);
 const WALK_MS = 150, RUN_MS = 118, BIKE_MS = 84; // 2.0: the player found sprint too fast; run is now about a quarter quicker than walking, the bike well under twice
@@ -618,8 +620,11 @@ export class OverworldScene extends Phaser.Scene {
       this.busy = true; this.player.anims.stop(); Audio.sfxPlay('encounter'); this.dlg.hide(); this.menuBtn.setVisible(false);
       req.knownFoes = req.foe.map(f => f.species).filter(sp => G.s.journal.seen.includes(sp));
       for (const f of req.foe) markSeen(f.species);
-      this.scene.launch('Battle', { ...req, onEnd: (r: 'win' | 'lose' | 'run' | 'caught') => { this.scene.stop('Battle'); this.scene.setVisible(true); this.scene.resume(); this.menuBtn.setVisible(true); this.cameras.main.fadeIn(250); res(r); } });
-      this.scene.pause(); this.scene.setVisible(false);
+      // the backdrop is fetched on first use (it is in memory at once after that), then the battle opens
+      void ensureBattleBg(this, BattleScene.pickBg(req)).then(bgKey => {
+        this.scene.launch('Battle', { ...req, bgKey, onEnd: (r: 'win' | 'lose' | 'run' | 'caught') => { this.scene.stop('Battle'); this.scene.setVisible(true); this.scene.resume(); this.menuBtn.setVisible(true); this.cameras.main.fadeIn(250); res(r); } });
+        this.scene.pause(); this.scene.setVisible(false);
+      });
     });
   }
   /** Fishing: cast the best rod you own at the water you face. Better rods bite more often and pull up rarer, stronger organisms. */

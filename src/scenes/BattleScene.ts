@@ -8,7 +8,7 @@ import { DoubleBattle, isSpread, type DoubleAction } from '../core/battle2';
 import { maxHp, nameOf, starName, sciName, stageIndex, xpForLevel, healFull } from '../core/creature';
 import { DialogBox, pump, runMenu, tablet, fit, label, setLabel, hpBar, typeBadge, W, INK, applyCamera, Menu, backButton, View, ActiveMenus } from '../ui/ui';
 import { Input } from '../input';
-import { PHASE_LOOKS } from '../core/daytime';
+import { PHASE_LOOKS, type DayPhase } from '../core/daytime';
 import { newHunt, huntCatch, huntTurn, afterMiss, RANGE_WORDS } from '../core/safari';
 import { rollCatch } from '../core/catch';
 import { crTex, crTexOf, rareSparkle, CR_BASE } from '../world/sprites';
@@ -19,12 +19,19 @@ import { moveBlurb } from '../core/moveText';
 import { cryOf } from '../core/cry';
 import { GIANT_SCALE } from '../core/giants';
 import { effectiveness } from '../core/typeChart';
-import { BG_VARIANTS } from './BootScene';
+import { BG_VARIANTS, BATTLE_BGS } from './BootScene';
 
 const STATUS_TAG: Record<string, [string, number]> = { envenomed: ['VEN', 0x7a3a9a], 'spore-sick': ['SPR', 0xa0607a], chilled: ['CHL', 0x7ac0d8], drowsy: ['DRW', 0x8a8a6a], asleep: ['SLP', 0x6a6a8a] };
 
 export class BattleScene extends Phaser.Scene {
   static lastBg = '';
+  /** Which backdrop this battle uses. A trainer always fights in the same light; wild meetings get a fresh view each time, never the one just seen; outdoors the light matches the time of day. */
+  static pickBg(req: { bg: string; phase?: DayPhase; trainerId?: string }): string {
+    const base = BATTLE_BGS.includes(req.bg) ? req.bg : 'battle-ferns', looks = BG_VARIANTS.filter(v => BATTLE_BGS.includes(base + v)), hashId = (t: string) => { let h = 7; for (const ch of t) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h; };
+    const timed = req.phase ? looks.filter(v => PHASE_LOOKS[req.phase!].includes(v)) : [], pool = timed.length ? timed : looks;
+    let look = req.trainerId ? looks[hashId(req.trainerId) % looks.length] : pool[Math.floor(Math.random() * pool.length)]; if (!req.trainerId && pool.length > 1 && base + look === BattleScene.lastBg) look = pool[(pool.indexOf(look) + 1) % pool.length]; BattleScene.lastBg = base + look;
+    return base + look;
+  }
   constructor() { super('Battle'); }
   b!: Battle; req!: BattleRequest & { onEnd: (r: any) => void }; dlg!: DialogBox;
   foeSpr!: Phaser.GameObjects.Image; plSpr!: Phaser.GameObjects.Image; foePanel!: Phaser.GameObjects.Container; plPanel!: Phaser.GameObjects.Container;
@@ -44,11 +51,8 @@ export class BattleScene extends Phaser.Scene {
     if (this.dbl) { this.d = new DoubleBattle(C, opts); this.b = this.d; } else this.b = new Battle(C, opts);
     Audio.play(req.music ?? (req.wild ? 'battle' : 'trainer'));
     this.add.rectangle(0, 0, W, 160, 0x1c1710).setOrigin(0);
-    ensureFx(this); const base = this.textures.exists(req.bg) ? req.bg : 'battle-ferns', looks = BG_VARIANTS.filter(v => this.textures.exists(base + v)), hashId = (t: string) => { let h = 7; for (const ch of t) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h; };
-    // a trainer always fights in the same light; wild meetings get a fresh view each time, never the one just seen
-    const timed = req.phase ? looks.filter(v => PHASE_LOOKS[req.phase!].includes(v)) : [], pool = timed.length ? timed : looks; // outdoors the light matches the time of day
-    let look = req.trainerId ? looks[hashId(req.trainerId) % looks.length] : pool[Math.floor(Math.random() * pool.length)]; if (!req.trainerId && pool.length > 1 && base + look === BattleScene.lastBg) look = pool[(pool.indexOf(look) + 1) % pool.length]; BattleScene.lastBg = base + look;
-    this.bg = this.add.image(W / 2, 80, base + look).setDisplaySize(W, 160); this.bg.setData('sx', this.bg.scaleX).setData('sy', this.bg.scaleY); // backdrops are painted at 4x
+    ensureFx(this); const key = req.bgKey && this.textures.exists(req.bgKey) ? req.bgKey : 'battle-ferns';
+    this.bg = this.add.image(W / 2, 80, key).setDisplaySize(W, 160); this.bg.setData('sx', this.bg.scaleX).setData('sy', this.bg.scaleY); // backdrops are painted at 4x
     if (this.dbl) { this.createDouble(); return; }
     this.add.ellipse(176, 64, 74, 14, 0x000000, 0.22).setDepth(4); this.add.ellipse(62, 110, 86, 15, 0x000000, 0.22).setDepth(4);
     this.foeSpr = this.add.image(176, 66, ...crTexOf(this, this.b.f)).setOrigin(0.5, 1).setDepth(5).setFlipX(true).setScale(CR_BASE.front * (this.b.f.alpha ? 1.22 : this.b.f.giant ? GIANT_SCALE : 1));

@@ -53,12 +53,12 @@ export function wrapText(s: string, maxW: number, size = 9, weight = 700, plain 
   for (const para of s.split('\n')) {
     let line = '';
     for (let w of para.split(' ')) {
-      while (measure(w, size, weight) > maxW && w.length > 1) { // hard-split a word wider than the box
-        let k = w.length - 1; while (k > 1 && measure(w.slice(0, k) + '-', size, weight) > maxW) k--;
+      while (measure(w, size, weight, plain) > maxW && w.length > 1) { // hard-split a word wider than the box
+        let k = w.length - 1; while (k > 1 && measure(w.slice(0, k) + '-', size, weight, plain) > maxW) k--;
         if (line) { out.push(line); line = ''; } out.push(w.slice(0, k) + '-'); w = w.slice(k);
       }
       const t = line ? line + ' ' + w : w;
-      if (line && measure(t, size, weight) > maxW) { out.push(line); line = w; } else line = t;
+      if (line && measure(t, size, weight, plain) > maxW) { out.push(line); line = w; } else line = t;
     }
     out.push(line);
   }
