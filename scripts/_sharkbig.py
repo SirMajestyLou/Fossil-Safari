@@ -5,7 +5,7 @@ from PIL import Image
 OUT=sys.argv[1]; sys.argv=[sys.argv[0],'/tmp/_x9.png']; os.environ.pop('MIX',None)
 spec=importlib.util.spec_from_file_location('px9',os.path.join(os.path.dirname(os.path.abspath(__file__)),'_sharkpx9.py')); m=importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
 N=m.N
-PAL={'W':m.W,'S':m.S,'K':m.K,'R':m.R,'o':m.O,'H':m.H,'L':m.L,'M':m.M,'D':m.D}
+PAL={'F':(40,92,140),'f':(132,180,212),'Y':(240,196,60),'g':(170,112,24),'W':m.W,'S':m.S,'K':m.K,'R':m.R,'o':m.O,'H':m.H,'L':m.L,'M':m.M,'D':m.D}
 HEAD=["HHHH.................",
  "HHHHHHH..............",
  "LLLLLHHHHH...........",
@@ -28,6 +28,17 @@ HEAD=["HHHH.................",
  "SSSSSSS..............",
  "SSS.................."]
 PATCH=[(y,42,'.'*22) for y in range(10,38)]+[(14+j,42,r) for j,r in enumerate(HEAD)]
+def hv(rows):
+    h=list(HEAD)+['.'*21]*4
+    for k,v in rows.items(): h[k-14]=v
+    return [(y,42,'.'*22) for y in range(10,40)]+[(14+j,42,r) for j,r in enumerate(h)]
+CLOSED={28:"WWKWWWWWWWWWWWS......",29:"WWWWWWWWWWWWS........",30:"WWWWWWWWWWS..........",31:"SSWWWWSSS............",32:"SSSSSS...............",33:"SSS..................",34:"....................."}
+MOUTHS=[('1  Jaws ajar',{}),
+ ('2  Closed',CLOSED),
+ ('3  Closed, teeth showing',{**CLOSED,28:"WWKWKWKWKWKWKWS......"}),
+ ('4  Open wide',{29:"WKKKKKKKKKKKKK.......",30:"WKKKRRRRRRKKK........",31:"WKKRRRRRRKKK.........",32:"WWKKKKKKKKK..........",33:"WWWKWKWKWKW..........",34:"WWWWWWWWWW...........",35:"SSWWWWWSS............",36:"SSSSSS...............",37:"SS..................."}),
+ ('5  Fish in its jaws',{28:"WWKWKWKWKWgggggg...Y.",29:"WWKKRRRRKYYYYYYYYgYY.",30:"WWWKWKWKWKYYYYYYY.YY.",31:"WWWWWWWWWWWKWWWWW..Y."}),
+ ('6  Fish by the tail',{28:"WWKWKWKWKWKWKYK......",29:"WWKKRRRRRRRKgYg......",30:"WWWKWKWKWKWKgYYg.....",31:"WWWWWWWWWWWWgYYYg....",32:"SSWWWWWWSSS.gYYYg....",33:"SSSSSSS.....gYYYg....",34:"SSS.........gYKYg....",35:".............gYg.....",36:"..............g......"})]
 def make():
     im=m.new(); m.Shark([(6,68),(9,54),(17,41),(29,31),(44,25),(61,24)],1.45).draw(im,'none',rear=False); px=im.load()
     for y,x0,row in PATCH:
@@ -37,6 +48,14 @@ def make():
     for y in range(55,N):
         for x in range(N): px[x,y]=(0,0,0,0)
     m.water(im,55,1,62,7,[(4,9,-3),(10,15,-3),(17,10,0),(24,7,2),(36,6,-2),(44,12,2),(51,8,3),(58,5,3)]); m.outline(im); return im
+if __name__=='__main__' and os.environ.get('SHEET'):
+    from PIL import ImageDraw, ImageFont
+    Z=6; PAD=8; LAB=28; cw=N*Z+PAD*2; ch=N*Z+PAD*2+LAB
+    sheet=Image.new('RGB',(cw*3+PAD,ch*2+PAD),(28,23,16)); dd=ImageDraw.Draw(sheet); F=ImageFont.load_default(size=18)
+    for i,(name,rows) in enumerate(MOUTHS):
+        PATCH=hv(rows); im=make(); im.save('/tmp/sharkbig-m%d.png'%(i+1)); X=PAD+(i%3)*cw; Y=PAD+(i//3)*ch
+        dd.rectangle([X,Y,X+cw-PAD,Y+ch-PAD],fill=(90,154,84)); big=im.resize((N*Z,N*Z),Image.NEAREST); sheet.paste(big,(X+PAD//2,Y+PAD//2),big); dd.text((X+10,Y+ch-PAD-LAB+2),name,fill=(10,24,8),font=F)
+    sheet.save(OUT); sys.exit(0)
 if __name__=='__main__':
     im=make(); im.save('/tmp/sharkbig-64.png'); Z=10; b=Image.new('RGB',(N*Z+40,N*Z+40),(90,154,84)); g=im.resize((N*Z,N*Z),Image.NEAREST); b.paste(g,(20,20),g); b.save(OUT)
     q=im.copy(); qp=q.load(); sea=set(m.SEA)|{m.FOAM}
