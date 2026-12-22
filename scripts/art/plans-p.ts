@@ -50,33 +50,33 @@ function centipede(x: Ctx) { const RD = ramp('#8a2014'), HD = ramp('#d8501c');
 function anomalo(x: Ctx) { const OR = ramp('#d8501e'), DK = ramp('#7a1e10'), PL = ramp('#f0b888');
   for (let i = 0; i < 3; i++) { part(x, tubeLoop([[16, 34], [4 - i * 2, 22 + i * 5], [0 - i, 28 + i * 5], [14, 38]]), DK, { lw: 0.55 }); }
   for (let i = 0; i < 11; i++) { const fx = 16 + i * 4.2, w = 5 + Math.sin(i / 10 * 3.14) * 7; part(x, tubeLoop([[fx, 30], [fx - 5, 30 - w * 0.55], [fx - 1, 29 - w * 0.6], [fx + 3.6, 30]]), DK, { lw: 0.5 }); }
-  part(x, tube([[12, 36, 3], [26, 35, 6.6], [42, 33, 8], [56, 31, 7], [64, 30, 6]], 1, 0.8), OR, { lw: 0.65, soft: 1.2, fn: x => { for (let i = 0; i < 13; i++) stroke(x, DK[1], 1.1, [[14 + i * 4.2, 26], [15 + i * 4.2, 34], [14 + i * 4.2, 42]], 0.9); x.globalAlpha = 0.9; stroke(x, PL[3], 2, [[18, 39], [40, 39.6], [60, 36]]); x.globalAlpha = 1; } });
-  for (let i = 0; i < 11; i++) { const fx = 18 + i * 4.2, w = 6 + Math.sin(i / 10 * 3.14) * 9; part(x, tubeLoop([[fx - 2, 37], [fx - 6, 38 + w], [fx - 1, 39 + w * 1.04], [fx + 3.4, 37]]), OR, { lw: 0.55, fn: x => line(x, DK[1], 0.9, fx - 1, 38, fx - 3.6, 37 + w) }); }
+  part(x, tube([[12, 36, 3], [26, 35, 6.6], [42, 33, 8], [56, 31, 7], [64, 30, 6]], 1, 0.8), OR, { lw: 0.65, soft: 1.2, fn: x => { for (let i = 0; i < 13; i++) stroke(x, DK[0], 1.5, [[14 + i * 4.2, 24], [15 + i * 4.2, 31], [14 + i * 4.2, 36]], 0.95); x.globalAlpha = 0.9; stroke(x, PL[3], 2, [[18, 39], [40, 39.6], [60, 36]]); x.globalAlpha = 1; } });
+  for (let i = 0; i < 11; i++) { const fx = 18 + i * 4.2, w = 6 + Math.sin(i / 10 * 3.14) * 7; part(x, tubeLoop([[fx - 1.6, 37], [fx - 7, 39 + w], [fx - 3.6, 40 + w], [fx + 1.6, 37]]), i % 2 ? PL : OR, { lw: 0.7 }); }
   for (const [far, dy] of [[true, -2], [false, 2]] as const) { const R = far ? DK : OR, S = along([[68, 31 + dy], [78, 30 + dy], [84, 38 + dy], [80, 46 + dy], [73, 44 + dy]], 9); S.forEach(({ p, a }, i) => { tri(x, CL, p[0], p[1], p[0] + Math.cos(a - 1.4) * 4.6, p[1] + Math.sin(a - 1.4) * 4.6, p[0] + Math.cos(a) * 1.6, p[1] + Math.sin(a) * 1.6); part(x, ell(p[0], p[1], 2.9 - i * 0.16, 2.9 - i * 0.16), R, { lw: 0.5 }); }); }
   part(x, ell(66, 29, 6, 5.4), OR, { lw: 0.6 }); for (const [ex, ey] of [[64, 20], [70, 21]] as const) { line(x, CL, 2.2, ex, 26, ex, ey); line(x, OR[2], 1.1, ex, 26, ex, ey); dot(x, CL, ex, ey - 1, 2.6); dot(x, '#f4e8c0', ex + 0.3, ey - 1.2, 1.5); dot(x, CL, ex + 0.8, ey - 1.2, 0.8); } }
 
 /** Trilobite: the armoured crawler. Seen from above on the seabed: three-lobed shell, crescent eyes, a fringe of spines, feelers sweeping ahead. */
-function trilobite(x: Ctx) { const SH = ramp('#8a6a44'), AX = ramp('#c4a26a'), DK = ramp('#4a3420');
-  sand(x, 0, 92);
+function trilobite(x: Ctx) { const SH = ramp('#a87c48'), AX = ramp('#e0c080'), DK = ramp('#2a1a0c');
+  sand(x, 10, 82);
   at(x, 44, 38, -0.12, 1, () => {
     stroke(x, CL, 1.2, [[30, -4], [42, -14], [52, -13]]); stroke(x, CL, 1.2, [[30, 4], [42, 14], [52, 13]]); stroke(x, CL, 1.1, [[-30, -3], [-40, -8], [-46, -7]]); stroke(x, CL, 1.1, [[-30, 3], [-40, 8], [-46, 7]]);
     for (let i = 0; i < 9; i++) for (const k of [-1, 1]) { const sx = 8 - i * 4.6; jl(x, [[sx, k * 12], [sx - 2, k * 19], [sx - 5, k * 21]], '#b8905a', 1); }
-    part(x, tubeLoop([[30, 0], [26, -11], [14, -15.6], [-6, -15], [-22, -11], [-31, 0], [-22, 11], [-6, 15], [14, 15.6], [26, 11]]), SH, { lw: 0.7, soft: 1.3, fn: x => { for (let i = 0; i < 10; i++) { const sx = 10 - i * 4.4; stroke(x, DK[0], 1.1, [[sx - 2, -16], [sx, -5], [sx, 5], [sx - 2, 16]], 0.95); } } });
+    part(x, tubeLoop([[30, 0], [26, -11], [14, -15.6], [-6, -15], [-22, -11], [-31, 0], [-22, 11], [-6, 15], [14, 15.6], [26, 11]]), SH, { lw: 0.7, soft: 1.3, fn: x => { for (let i = 0; i < 10; i++) { const sx = 10 - i * 4.4; stroke(x, DK[1], 1.9, [[sx - 3, -16], [sx, -5], [sx, 5], [sx - 3, 16]]); } } });
     for (let i = 0; i < 9; i++) for (const k of [-1, 1]) tri(x, CL, 8 - i * 4.4, k * 14, 5 - i * 4.4, k * 14.6, 3 - i * 4.4, k * 19.6);
-    part(x, tubeLoop([[26, 0], [22, -5], [8, -5.6], [-12, -4.6], [-27, 0], [-12, 4.6], [8, 5.6], [22, 5]]), AX, { lw: 0.55, fn: x => { for (let i = 0; i < 10; i++) line(x, DK[1], 1, 10 - i * 4.4, -6, 10 - i * 4.4, 6); } });
+    part(x, tubeLoop([[26, 0], [22, -5], [8, -5.6], [-12, -4.6], [-27, 0], [-12, 4.6], [8, 5.6], [22, 5]]), AX, { lw: 0.55, fn: x => { for (let i = 0; i < 10; i++) line(x, DK[2], 1.7, 10 - i * 4.4, -6, 10 - i * 4.4, 6); } });
     part(x, tubeLoop([[31, 0], [27, -12], [16, -17], [10, -15.6], [13, -8], [13, 8], [10, 15.6], [16, 17], [27, 12]]), SH, { lw: 0.65, fn: x => { x.globalAlpha = 0.6; stroke(x, SH[5], 1.6, [[28, -6], [29.4, 0], [28, 6]]); x.globalAlpha = 1; } });
     for (const k of [-1, 1]) { tri(x, CL, 12, k * 15, 16, k * 17, -2, k * 22); part(x, tubeLoop([[16, k * 6], [22, k * 5.6], [23, k * 9.6], [17, k * 10.6]]), DK, { lw: 0.5 }); dot(x, '#f0d890', 20.4, k * 7.6, 0.8); }
     part(x, ell(21, 0, 5.6, 4), AX, { lw: 0.55 }); }); }
 
 /** Horseshoe crab: the survivor. Hauling up the wet sand under a helmet shell unchanged for 400 million years, spines along its hinged back and the long tail spike trailing. */
-function horseshoe(x: Ctx) { const SH = ramp('#6a6a3a'), DK = ramp('#3a3a1e');
-  sand(x, -4, 96); x.globalAlpha = 0.9; stroke(x, '#e8f4f8', 1.6, [[-2, 60], [20, 61.6], [40, 60.4], [60, 62], [94, 60.6]]); x.globalAlpha = 1;
-  stroke(x, CL, 3.2, [[30, 50], [12, 46], [-6, 38]]); stroke(x, DK[3], 1.9, [[30, 50], [12, 46], [-6, 38]]);
+function horseshoe(x: Ctx) { const SH = ramp('#a8904a'), DK = ramp('#4a4420');
+  sand(x, 12, 94); x.globalAlpha = 0.9; stroke(x, '#e8f4f8', 1.6, [[14, 60], [30, 61.6], [50, 60.4], [70, 62], [92, 60.6]]); x.globalAlpha = 1;
+  stroke(x, CL, 4.2, [[30, 50], [14, 42], [0, 30]]); stroke(x, SH[3], 2.6, [[30, 50], [14, 42], [0, 30]]);
   for (const lx of [60, 66, 72, 78]) jl(x, [[lx, 52], [lx + 2, 57], [lx + 5, 59.4]], '#8a7a44', 1.5);
   part(x, tubeLoop([[26, 58], [28, 46], [38, 41], [50, 42], [52, 58]]), DK, { lw: 0.65, soft: 1.2, fn: x => { stroke(x, DK[5], 1.2, [[30, 47], [40, 44], [50, 45]], 0.8); } });
   for (let i = 0; i < 6; i++) tri(x, CL, 28 + i * 3.6, 46 - Math.sin(i / 5 * 2) * 3.6, 31 + i * 3.6, 45 - Math.sin(i / 5 * 2) * 3.6, 26 + i * 3.6, 38 - Math.sin(i / 5 * 2) * 3);
-  part(x, tubeLoop([[46, 59], [47, 44], [54, 33], [66, 28], [78, 31], [86, 42], [88, 59]]), SH, { lw: 0.75, soft: 1.5, fn: x => { stroke(x, SH[0], 1.3, [[52, 40], [66, 33], [82, 38]]); stroke(x, SH[0], 1, [[50, 52], [68, 49], [86, 52]]); x.globalAlpha = 0.75; stroke(x, SH[5], 2.2, [[58, 34], [68, 30.6], [76, 32.6]]); x.globalAlpha = 1; } });
-  for (const sx of [58, 66, 74]) tri(x, CL, sx - 1.4, 31 - Math.abs(sx - 66) * 0.2, sx + 1.6, 31 - Math.abs(sx - 66) * 0.2, sx, 25.6 - Math.abs(sx - 66) * 0.2);
+  part(x, tubeLoop([[44, 59], [45, 42], [52, 29], [66, 22], [80, 26], [89, 40], [91, 59]]), SH, { lw: 0.75, soft: 1.5, fn: x => { stroke(x, DK[0], 2, [[50, 40], [66, 30], [86, 38]]); stroke(x, DK[1], 1.6, [[47, 53], [68, 49], [90, 53]]); x.globalAlpha = 0.75; stroke(x, SH[5], 2.2, [[58, 34], [68, 30.6], [76, 32.6]]); x.globalAlpha = 1; } });
+  for (const sx of [58, 66, 74]) tri(x, CL, sx - 1.8, 26 + Math.abs(sx - 66) * 0.3, sx + 2, 26 + Math.abs(sx - 66) * 0.3, sx, 18.6 + Math.abs(sx - 66) * 0.3);
   part(x, ell(72, 41, 2.6, 1.7, 0.3), ['#0c0806', '#1a140e', '#2a2216', '#3a3020', '#4a3e2a', '#5a4c34'], { lw: 0.5 }); dot(x, '#f0e8c0', 72.6, 40.6, 0.6); }
 
 /** Nautilus: the living fossil. Jetting backwards with its tiger-striped spiral shell held high, hood down over a ring of ninety tentacles, pinhole eye staring. */
@@ -144,18 +144,17 @@ function meganeura(x: Ctx) { const BD = ramp('#2a7a8a'), YL = '#f0c830';
   part(x, ell(67, 31, 4.6, 4.4), ['#0a3a1e', '#126030', '#1c8a44', '#38b060', '#70d090', '#b0f0c4'], { lw: 0.6 }); dot(x, '#ffffff', 68.4, 29.4, 0.8); tri(x, CL, 70, 33, 72.6, 34, 70, 36); }
 
 /** Arthropleura: the two-metre millipede. Pouring over a fallen log on a hundred legs, each back plate ridged and knobbed like armour. */
-function arthropleura(x: Ctx) { const PL = ramp('#5a4028'), ED = ramp('#c89a4a');
-  part(x, tube([[26, 58, 8], [50, 56, 9], [74, 58, 8]], 0.5, 0.5), BARK, { lw: 0.65, fn: x => { for (let i = 0; i < 6; i++) stroke(x, BARK[0], 0.9, [[24 + i * 9, 50], [28 + i * 9, 56], [25 + i * 9, 62]]); } });
-  const S = along([[-2, 56], [14, 56], [28, 50], [44, 43], [58, 44], [70, 50], [80, 46], [88, 38]], 21);
-  for (const { p, a } of S) for (const d of [-1.6, 1.6]) { const q: Pt = [p[0] + Math.cos(a) * d, p[1] + Math.sin(a) * d], nx = -Math.sin(a), ny = Math.cos(a); jl(x, [q, [q[0] + nx * 6, q[1] + ny * 6], [q[0] + nx * 9 - 1, q[1] + ny * 9 + 1]], '#c89a4a', 1); }
-  S.forEach(({ p, a }) => at(x, p[0], p[1], a, 1, () => part(x, tubeLoop([[-2.6, 3], [-2.9, -5.6], [0, -7.2], [2.9, -5.6], [2.6, 3]]), PL, { lw: 0.6, fn: x => { line(x, ED[3], 1.1, -2.6, 1.6, 2.6, 1.6); dot(x, ED[4], 0, -4.4, 0.9); } })));
-  const h = S[20]; at(x, h.p[0], h.p[1], h.a, 1, () => { part(x, ell(3.4, -2, 4, 4.6), PL, { lw: 0.6 }); dot(x, CL, 4.6, -3.6, 1.1); dot(x, '#f0c040', 4.6, -3.6, 0.55); stroke(x, CL, 1.1, [[6, -4], [12, -9], [16, -6]]); stroke(x, CL, 1.1, [[6, 0], [13, 1], [16, 5]]); }); }
+function arthropleura(x: Ctx) { const PL = ramp('#4a2e1a'), P2 = ramp('#7a4e26'), ED = ramp('#e0aa4a');
+  const S = along([[0, 54], [16, 55], [32, 52], [46, 42], [58, 40], [70, 46], [80, 40], [86, 28]], 15);
+  for (const { p, a } of S) for (const d of [-2, 2]) { const q: Pt = [p[0] + Math.cos(a) * d, p[1] + Math.sin(a) * d], nx = -Math.sin(a), ny = Math.cos(a); jl(x, [q, [q[0] + nx * 7, q[1] + ny * 7], [q[0] + nx * 10 - 1.4, q[1] + ny * 10 + 1]], '#e0aa4a', 1.2); }
+  S.forEach(({ p, a }, i) => at(x, p[0], p[1], a, 1, () => part(x, tubeLoop([[-3.6, 3.6], [-4, -6], [0, -8.2], [4, -6], [3.6, 3.6]]), i % 2 ? PL : P2, { lw: 0.7, fn: x => { line(x, ED[3], 1.9, -4, 2.2, 4, 2.2); dot(x, ED[4], 0, -4.6, 1.3); } })));
+  const h = S[14]; at(x, h.p[0], h.p[1], h.a, 1, () => { part(x, ell(4.6, -2, 4.6, 5.4), P2, { lw: 0.65 }); dot(x, CL, 6, -4, 1.4); dot(x, '#f0c040', 6, -4, 0.75); stroke(x, CL, 1.3, [[8, -5], [14, -11], [20, -8]]); stroke(x, CL, 1.3, [[8, 0], [16, 1], [20, 6]]); }); }
 
 /** Coconut crab: the nutcracker. The biggest land crab alive, hunched over a coconut and tearing it open with a claw that can crush bone. */
-function coconutCrab(x: Ctx) { const BL = ramp('#2e4a9a'), OR = '#e8742a';
-  sand(x, -2, 94);
+function coconutCrab(x: Ctx) { const BL = ramp('#2a3e8a'), OR = '#e8742a';
+  sand(x, 0, 90);
   part(x, ell(72, 50, 9.6, 8.6), ramp('#5a3a1c'), { lw: 0.7, fn: x => { const r = rng(4); for (let i = 0; i < 30; i++) line(x, '#2a1a0c', 0.6, 62 + r() * 20, 42 + r() * 16, 63 + r() * 20, 45 + r() * 16); } }); part(x, tubeLoop([[66, 44], [72, 41], [79, 45], [73, 49]]), ['#a89a84', '#c8bca8', '#e0d6c6', '#f0e8dc', '#f8f4ec', '#ffffff'], { lw: 0.55 });
-  for (const P of [[[30, 40], [18, 28], [8, 56]], [[36, 40], [28, 24], [20, 57]], [[44, 40], [46, 24], [58, 56]]] as Pt[][]) jl(x, P, '#2e4a9a', 2.6, OR);
+  for (const P of [[[30, 40], [14, 20], [3, 57]], [[36, 38], [26, 12], [15, 58]], [[44, 38], [50, 14], [60, 56]]] as Pt[][]) jl(x, P, '#3a5ac0', 3, OR);
   part(x, tubeLoop([[14, 46], [18, 36], [30, 32], [36, 40], [32, 50], [20, 52]]), BL, { lw: 0.7, soft: 1.3, fn: x => { for (let i = 0; i < 4; i++) stroke(x, BL[0], 1, [[18 + i * 4, 34], [20 + i * 4, 44], [18 + i * 4, 52]]); } });
   part(x, tubeLoop([[30, 44], [32, 30], [44, 24], [56, 28], [58, 40], [48, 48], [36, 48]]), BL, { lw: 0.75, soft: 1.5, fn: x => { const r = rng(6); for (let i = 0; i < 18; i++) dot(x, i % 2 ? OR : BL[5], 32 + r() * 24, 26 + r() * 20, 0.8); x.globalAlpha = 0.7; stroke(x, BL[5], 2, [[36, 30], [44, 26.6], [52, 28.6]]); x.globalAlpha = 1; } });
   jl(x, [[52, 44], [58, 52], [66, 56]], '#2e4a9a', 2.4, OR);
@@ -173,13 +172,13 @@ function tarantula(x: Ctx) { const BR = ramp('#3a2418'), OR = '#e8742a';
   hairy([[36, 44], [26, 34], [14, 48], [6, 59]], false); hairy([[40, 44], [42, 32], [54, 46], [62, 59]], false); hairy([[46, 40], [58, 30], [68, 14], [78, 12]], false); hairy([[48, 42], [62, 38], [74, 26], [84, 28]], false); }
 
 /** Emperor scorpion: the armoured duellist. Claws spread wide and low, the segmented tail arched right over its back with the sting hanging ready. */
-function scorpion(x: Ctx) { const BK = ramp('#1c2644'), HL = '#6a8ad8', ST = ramp('#a83a16');
-  sand(x, -2, 96);
+function scorpion(x: Ctx) { const BK = ramp('#26346a'), HL = '#6a8ad8', ST = ramp('#a83a16');
+  sand(x, 8, 96);
   for (const P of [[[34, 46], [26, 38], [18, 58]], [[40, 46], [36, 36], [30, 58]], [[46, 46], [48, 36], [52, 58]], [[52, 46], [58, 38], [62, 58]]] as Pt[][]) jl(x, P, '#26325a', 1.9);
-  const T = along([[30, 44], [18, 40], [10, 28], [14, 14], [28, 6], [42, 10]], 6); T.forEach(({ p, a }, i) => at(x, p[0], p[1], a, 1, () => part(x, ell(0, 0, 4.4, 4 - i * 0.26), BK, { lw: 0.65, fn: x => { x.globalAlpha = 0.85; line(x, HL, 1.1, -2.6, -2.4 + i * 0.2, 2.6, -2.4 + i * 0.2); x.globalAlpha = 1; } })));
-  part(x, ell(46, 14, 4.4, 3.8, 0.6), ST, { lw: 0.6 }); stroke(x, CL, 2.4, [[49, 16], [53, 21], [50, 26]]); stroke(x, '#f0c890', 1, [[49, 16], [53, 21], [50, 26]]);
+  const T = along([[30, 44], [16, 40], [8, 26], [12, 10], [28, 0], [44, 4]], 6); T.forEach(({ p, a }, i) => at(x, p[0], p[1], a, 1, () => part(x, ell(0, 0, 5.6, 5.4 - i * 0.3), BK, { lw: 0.65, fn: x => { x.globalAlpha = 0.85; line(x, HL, 1.1, -2.6, -2.4 + i * 0.2, 2.6, -2.4 + i * 0.2); x.globalAlpha = 1; } })));
+  part(x, ell(50, 8, 5.4, 4.6, 0.6), ST, { lw: 0.65 }); stroke(x, CL, 3, [[53, 11], [58, 17], [54, 24]]); stroke(x, '#f0c890', 1.4, [[53, 11], [58, 17], [54, 24]]);
   part(x, tube([[28, 45, 5.6], [40, 44, 7.4], [52, 44, 7], [60, 44, 5.4]], 1, 0.9), BK, { lw: 0.7, soft: 1.3, fn: x => { for (let i = 0; i < 7; i++) line(x, '#0a0e1c', 1.1, 30 + i * 4.4, 36, 29 + i * 4.4, 52); x.globalAlpha = 0.85; stroke(x, HL, 1.8, [[32, 40], [44, 38], [56, 39.6]]); x.globalAlpha = 1; } });
-  for (const [far, dy] of [[true, -9], [false, 3]] as const) { const C = far ? '#141c34' : '#26325a'; jl(x, [[60, 43], [68, 40 + dy], [74, 42 + dy]], C, 3);
+  for (const [far, dy] of [[true, -14], [false, 4]] as const) { const C = far ? '#141c34' : '#26325a'; jl(x, [[60, 43], [68, 40 + dy], [74, 42 + dy]], C, 3);
     part(x, ell(78, 41 + dy, 6.6, 5.4, -0.2), far ? BK.map((c, i) => BK[Math.max(0, i - 1)]) : BK, { lw: 0.65, fn: x => { x.globalAlpha = 0.85; stroke(x, HL, 1.4, [[74, 38 + dy], [80, 37 + dy]]); x.globalAlpha = 1; } });
     part(x, tubeLoop([[80, 37 + dy], [88, 33 + dy], [95, 35 + dy], [88, 37.6 + dy], [82, 40 + dy]]), BK, { lw: 0.6 }); part(x, tubeLoop([[81, 43 + dy], [88, 42 + dy], [94, 40 + dy], [89, 45.6 + dy], [81, 46 + dy]]), BK, { lw: 0.6 }); }
   dot(x, CL, 58, 40, 1.2); dot(x, '#f0c040', 58, 40, 0.6); }

@@ -341,7 +341,7 @@ function panda8(x: Ctx, st: number, s: Spec) { const K0 = kit(st, s);
             at(x, 73, 17, 0, 1, () => { const EYE = [0, 0];
         for (const k of [-1, 1]) part(x, ell(k * 11.2, -10.4, 4.4, 4.2), BK, { lw: 0.6 });
         part(x, tubeLoop([[-14.6, 0], [-13, -8], [-6, -12.6], [6, -12.6], [13, -8], [14.6, 0], [11.6, 8.6], [0, 12.4], [-11.6, 8.6]]), WH, { lw: 0.75, soft: 1.5 });
-        for (const k of [-1, 1]) { at(x, k * 5.8, -1.6, k * -0.55, 1, () => part(x, ell(0, 0, 3.3, 4.8), BF, { line: false, flat: true })); x.fillStyle = '#ffffff'; x.fillRect(k * 5.6 - 1.5 + EYE[k < 0 ? 0 : 1], -3.9, 3, 3);  }
+        for (const k of [-1, 1]) { at(x, k * 5.8, -1.6, k * -0.55, 1, () => part(x, ell(0, 0, 3.3, 4.8), BF, { line: false, flat: true })); x.fillStyle = '#ffffff'; x.fillRect(k * 5.6 - 0.95 + EYE[k < 0 ? 0 : 1], -3.7, 1.9, 1.9);  }
         part(x, ell(0, 4.6, 5.6, 4), ['#a0a29c', '#c4c6c0', '#dcddd6', '#eeeee8', '#f8f8f2', '#ffffff'], { line: false });
         part(x, ell(0, 2.6, 2.7, 1.8), BF, { line: false, flat: true }); line(x, '#101014', 0.9, 0, 4.2, 0, 5.8);
         for (const k of [-1, 1]) tri(x, '#fffdf4', k * 4.2, 6.4, k * 2.2, 6.6, k * 3.2, 9.2); });
