@@ -576,8 +576,12 @@ function basilo2(x: Ctx, st: number, s: Spec) {
 }
 
 /** Great white shark breaching: the whole animal launched up out of the sea, jaws wide. */
+let BIG = false;
+/** Great white shark, third design: the close-up. The same breaching shark seen from nearer, only its front half clear of the water, so the head and jaws are big enough to carry real teeth. */
+function gws3(x: Ctx, st: number, s: Spec) { BIG = true; try { gws2(x, st, s); } finally { BIG = false; } }
 function gws2(x: Ctx, st: number, s: Spec) {
   const K = kit(st, s), WH = K.BL, FOAM = ['#6aa2c4', '#8ec0dc', '#b4daee', '#d4ecf8', '#eaf6fc', '#ffffff'];
+  if (BIG) { x.save(); x.beginPath(); x.rect(-60, -80, 220, 144.6); x.clip(); x.translate(74.8, -0.6); x.scale(1.7, 1.7); x.translate(-74.8, 0.6); }   // the close-up: only the front half clears the water
   x.save(); x.translate(50, 29); x.rotate(-0.9); x.translate(-50, -36);
   fan(x, K.D, [[19, 36], [13, 27], [5, 14.6], [8.6, 27], [11.6, 36], [8.6, 44.6], [5, 55], [13, 45]]);
   fan(x, K.D, [[29, 31], [27.6, 27.4], [31.6, 30.4]]); fan(x, K.D, [[30, 40.6], [28, 44.6], [33, 41.6]]); fan(x, K.D, [[44, 44.6], [40, 50.6], [47, 46.4]]);
@@ -589,23 +593,29 @@ function gws2(x: Ctx, st: number, s: Spec) {
     for (const [a, b, c, d] of [[30, 30, 37, 33], [46, 28, 50, 33], [40, 36, 45, 34.6], [57, 27.6, 60, 30.6]] as const) { x.globalAlpha = 0.7; line(x, K.B[5], 0.5, a, b, c, d); } x.globalAlpha = 1; } });
   // the jaws: a dark wedge opening under the pointed snout, the lower jaw swung down, a full row of teeth on each
   const GAPE = ramp('#3a0c12'), LIVE = process.env.SHARK === 'live'; // 'live' = the jaws as released in 3.0.2
+  if (BIG) { // close-up jaws: a shorter mouth, and teeth two pixels broad with a pixel of dark between, upper and lower rows interlocking
+    part(x, poly([[67, 43.6], [76, 41.6], [87.6, 40.2], [86.4, 44], [82, 48.6], [74, 47.6], [67.6, 45.6]]), GAPE, { lw: 0.6, flat: true });
+    part(x, tube([[63, 46, 3.2], [71, 48.2, 2.9], [77.6, 49.8, 2.2], [82.6, 50.6, 1.4]], 0.9, 0.3), WH, { lw: 0.6 });
+    for (let i = 0; i < 5; i++) { const tx = 69.6 + i * 4.2, ty = 43.1 - i * 0.5; tri(x, '#ffffff', tx - 1.4, ty, tx + 1.4, ty - 0.2, tx, ty + 3); }
+    for (let i = 0; i < 4; i++) { const tx = 71.7 + i * 4.2, ty = 47 + i * 0.5; tri(x, '#ffffff', tx - 1.4, ty, tx + 1.4, ty + 0.2, tx, ty - 2.8); }
+  } else {
   part(x, poly(LIVE ? [[64, 43.4], [75, 41.4], [87.6, 40.2], [86, 44], [82, 49.4], [73, 47.4], [65, 45.4]] : [[64, 43.4], [75, 41.4], [87.6, 40.2], [86, 43.4], [82, 48.4], [73, 46.6], [65, 45]]), GAPE, { lw: 0.6, flat: true });
   part(x, tube(LIVE ? [[61, 46.4, 3.2], [70, 48.4, 2.9], [77, 50.2, 2.2], [82, 51.2, 1.4]] : [[61, 45.6, 3.2], [70, 47.6, 2.9], [77, 49.4, 2.2], [82, 50.4, 1.4]], 0.9, 0.3), WH, { lw: 0.6 });
   stroke(x, '#c8686e', 1.1, [[66, 43.2], [76, 41.4], [87, 40.2]]);
   for (let i = 0; i < 6; i++) { const tx = 68.4 + i * 3.4, ty = 42.6 - i * 0.44; tri(x, '#ffffff', tx - 1.7, ty, tx + 1.7, ty - 0.2, tx + 0.3, ty + 4.4); }
-  for (let i = 0; i < 5; i++) { const tx = 68.6 + i * 3, ty = (LIVE ? 46 : 45.2) + i * 0.62; tri(x, '#ffffff', tx - 1.5, ty, tx + 1.5, ty + 0.3, tx + 0.4, ty - 2.9); }
+  for (let i = 0; i < 5; i++) { const tx = 68.6 + i * 3, ty = (LIVE ? 46 : 45.2) + i * 0.62; tri(x, '#ffffff', tx - 1.5, ty, tx + 1.5, ty + 0.3, tx + 0.4, ty - 2.9); } }
   dot(x, K.B[0], 89, 36.4, 0.6, 0.4); dot(x, '#08080c', 79.6, 32.6, 2.1, 2.1); dot(x, '#ffffff', 78.9, 31.9, 0.7);
   fan(x, K.B, [[64, 44.6], [59, 55], [52, 66], [55.6, 52], [59, 45]]);
-  x.restore();
+  x.restore(); if (BIG) x.restore();
   // the sea it bursts from: spray thrown up around the body, a broken wave surface, falling drops
   const SEA = ['#0e2c4a', '#1c4c78', '#2c6ea0', '#4a94c4', '#86c0e0', '#c8e6f6'], r = rng(21);
-  for (const [bx, w, h, lean] of [[14, 5, 20, -5], [22, 6, 28, -3], [31, 5, 17, -1], [44, 5, 15, 3], [52, 6, 24, 5], [60, 5, 14, 7], [8, 4, 11, -6], [66, 4, 9, 8]] as const)
+  for (const [bx, w, h, lean] of (BIG ? [[6, 5, 18, -5], [15, 6, 27, -4], [24, 5, 15, -2], [52, 5, 13, 3], [60, 6, 22, 5], [68, 5, 13, 7], [0, 4, 10, -6], [75, 4, 8, 8]] : [[14, 5, 20, -5], [22, 6, 28, -3], [31, 5, 17, -1], [44, 5, 15, 3], [52, 6, 24, 5], [60, 5, 14, 7], [8, 4, 11, -6], [66, 4, 9, 8]]) as readonly (readonly [number, number, number, number])[])
     part(x, tubeLoop([[bx - w, 67], [bx - w * 0.5 + lean * 0.4, 67 - h * 0.6], [bx + lean, 66 - h], [bx + w * 0.5 + lean * 0.5, 67 - h * 0.5], [bx + w, 67]]), FOAM, { lw: 0.45 });
   const top: Pt[] = Array.from({ length: 19 }, (_, i) => [-2 + i * 4.4, 65.4 + Math.sin(i * 1.9) * 1.7] as Pt);
   part(x, poly([...top, [78, 77], [-2, 77]]), SEA, { lw: 0.5, fn: x => { for (let i = 0; i < 6; i++) stroke(x, SEA[5], 0.6, [[2 + i * 12, 69 + (i % 2)], [7 + i * 12, 68 + (i % 2)], [12 + i * 12, 69.4 + (i % 2)]], 0.8); } });
   stroke(x, '#ffffff', 1.3, top);
-  for (let i = 0; i < 18; i++) { const px = 2 + r() * 72, py = 30 + r() * 30; if (Math.abs(px - 40 - (60 - py) * 0.9) < 12) continue; dot(x, '#16385c', px, py, 1.25 + r() * 0.5); dot(x, r() < 0.5 ? '#eaf6fc' : '#b4daee', px, py, 0.8 + r() * 0.5); }
+  for (let i = 0; i < 18; i++) { const px = 2 + r() * 72, py = 30 + r() * 30; if (BIG ? px > 15 : Math.abs(px - 40 - (60 - py) * 0.9) < 12) continue; dot(x, '#16385c', px, py, 1.25 + r() * 0.5); dot(x, r() < 0.5 ? '#eaf6fc' : '#b4daee', px, py, 0.8 + r() * 0.5); }
 }
 
-export const PLANS: Record<string, (x: Ctx, st: number, s: Spec) => void> = { dunk, coel, eel, piranha, ghost, proto, raff, komodo: komodo7, tortoise: tortoise2, ginkgo, saguaro, dragonTree, seaTurtle: seaTurtle2, oak, theri: theri2, corpse: corpse2, basilo: basilo2, gws: gws2 };
+export const PLANS: Record<string, (x: Ctx, st: number, s: Spec) => void> = { dunk, coel, eel, piranha, ghost, proto, raff, komodo: komodo7, tortoise: tortoise2, ginkgo, saguaro, dragonTree, seaTurtle: seaTurtle2, oak, theri: theri2, corpse: corpse2, basilo: basilo2, gws: gws3 };
 void [komodo, komodo2, komodo3, komodo4, komodo5, komodo6, tortoise, seaTurtle, theri, corpse, basilo, gws];

@@ -13,7 +13,7 @@ const SHARK_MOUTH: Record<string, [number, number, string][]> = {
   grin: [[10, 56, 'CIF.....'], [11, 55, 'CWWKIF...'], [12, 55, 'CWKKIF...'], [13, 54, 'CWWKIF....'], [14, 53, 'CWKKIF.....'], [15, 53, 'CWWKIF.....'], [16, 52, 'CWKKIF......'], [17, 52, 'CWKIIF......'], ...SHARK_TAIL],
 };
 const TOUCH: Record<string, { pal: Record<string, string>; rows: [number, number, string][] }> = {
-  'great-white-shark': { pal: { W: '#f8ffff', M: '#390304', I: '#d0e7ef', F: '#a7b8c6', C: '#545e65', D: '#7f8e9b', E: '#1a334b', K: '#1c1016' }, rows: SHARK_MOUTH[process.env.SHARK ?? 'teeth'] ?? [] },
+  'great-white-shark': { pal: { W: '#f8ffff', M: '#390304', I: '#d0e7ef', F: '#a7b8c6', C: '#545e65', D: '#7f8e9b', E: '#1a334b', K: '#1c1016' }, rows: SHARK_MOUTH[process.env.SHARK ?? 'none'] ?? [] /* none since the close-up redesign (gws3): its jaws are big enough to draw */ },
 };
 
 export function chunky(id: string, st = 2, N = 64, K = 14): { data: Uint8ClampedArray; n: number } {
