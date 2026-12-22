@@ -71,6 +71,8 @@ if os.environ.get('ROUND')=='3': HEADS=[
  ('7  Ajar, battle scars',ov(A,{**AJ,17:"LLLHLLLLLHH.......",18:"LLLLHLLLLLLHH.....",21:"MMMMMMMMMMHMMMLLH.",22:"DDDDDDDDDDDHMMoMLH"})),
  ('8  Ajar, hard brow, glint in the eye',ov(A,{**AJ,18:"LLLLLLDDDDLHH.....",19:"MMMMMMMKWLLLLHH..."})),
  ('9  Ajar, mouth cut further back',ov(A,{**AJ,26:"WKKWKWKWKWKWK.....",27:"WKKKRRRRKKKK......",28:"WWKWKWKWKWK......."}))]
+CURVE={25:"WWWWWWWWWWKKK.....",26:"WWWWWWWKKKWKW.....",27:"WWWWKKKWKWKKK.....",28:"WWWKWKWKRRKW......",29:"SWWKKKKWKWK.......",30:"SSWWWWWWWW........",31:"SSSSSSSSS........."}
+if os.environ.get('ROUND')=='4': HEADS=[('Curved jaw',ov(A,CURVE))]
 def make(rows):
     m.MIXJAW=[]; im=m.p10(); px=im.load()
     for y in range(11,35):
@@ -92,4 +94,6 @@ if __name__=='__main__':
                 c=px[xx,yy]
                 if c[3]: dd.rectangle([X+PAD//2+(xx-x0)*Z,Y+PAD//2+(yy-y0)*Z,X+PAD//2+(xx-x0+1)*Z-1,Y+PAD//2+(yy-y0+1)*Z-1],fill=c[:3])
         dd.text((X+10,Y+ch-PAD-LAB+2),name,fill=(10,24,8),font=F); im.save('/tmp/sharkhead2-%d.png'%(i+1))
+    if len(HEADS)==1:
+        Zb=10; b=Image.new('RGB',(N*Zb+40,N*Zb+40),(90,154,84)); g=im.resize((N*Zb,N*Zb),Image.NEAREST); b.paste(g,(20,20),g); b.save(OUT); sys.exit(0)
     sheet.save(OUT)
