@@ -39,8 +39,9 @@ MOUTHS=[('1  Jaws ajar',{}),
  ('4  Open wide',{29:"WKKKKKKKKKKKKK.......",30:"WKKKRRRRRRKKK........",31:"WKKRRRRRRKKK.........",32:"WWKKKKKKKKK..........",33:"WWWKWKWKWKW..........",34:"WWWWWWWWWW...........",35:"SSWWWWWSS............",36:"SSSSSS...............",37:"SS..................."}),
  ('5  Fish in its jaws',{28:"WWKWKWKWKWgggggg...Y.",29:"WWKKRRRRKYYYYYYYYgYY.",30:"WWWKWKWKWKYYYYYYY.YY.",31:"WWWWWWWWWWWKWWWWW..Y."}),
  ('6  Fish by the tail',{28:"WWKWKWKWKWKWKYK......",29:"WWKKRRRRRRRKgYg......",30:"WWWKWKWKWKWKgYYg.....",31:"WWWWWWWWWWWWgYYYg....",32:"SSWWWWWWSSS.gYYYg....",33:"SSSSSSS.....gYYYg....",34:"SSS.........gYKYg....",35:".............gYg.....",36:"..............g......"})]
+DORSAL=None
 def make():
-    im=m.new(); m.Shark([(6,68),(9,54),(17,41),(29,31),(44,25),(61,24)],1.45).draw(im,'none',rear=False); px=im.load()
+    im=m.new(); m.Shark([(6,68),(9,54),(17,41),(29,31),(44,25),(61,24)],1.45).draw(im,'none',rear=False,dorsal=DORSAL); px=im.load()
     for y,x0,row in PATCH:
         for i,ch in enumerate(row):
             if ch==' ' or not (0<=x0+i<N): continue
@@ -48,11 +49,25 @@ def make():
     for y in range(55,N):
         for x in range(N): px[x,y]=(0,0,0,0)
     m.water(im,55,1,62,7,[(4,9,-3),(10,15,-3),(17,10,0),(24,7,2),(36,6,-2),(44,12,2),(51,8,3),(58,5,3)]); m.outline(im); return im
+BLADE=[(43,21.6),(39.4,13),(37,7.6),(35,7),(35.4,11),(34.2,16),(31.6,23)]
+HOOK=[(43,21.6),(38.6,13),(35,8.4),(32,7.6),(33.6,11),(33.6,16),(31.6,23)]
+TORN=[(43,21.6),(39.4,13),(37,7.6),(35,7),(35.4,9.6),(34,10.4),(35.2,12.6),(33.6,14),(34.6,16.4),(32.8,18.4),(33.8,20.6),(31.6,23)]
+FANG={28:"WWKWKWKWKWKWKWK......",29:"WWKWKWKWKWKWKK.......",30:"WWKKRRRRRRRKK........",31:"WWWKWKWKWKWK.........",32:"WWWWWWWWWWW..........",33:"SSWWWWWSSS...........",34:"SSSSSS...............",35:"SS..................."}
+WIDE={28:"WWKWKWKWKWKWKWK......",29:"WKKWKWKWKWKWKK.......",30:"WKKKKKKKKKKKK........",31:"WKKRRRRRRKKK.........",32:"WWKKRRRRKKK..........",33:"WWWKWKWKWKW..........",34:"WWWWWWWWWW...........",35:"SSWWWWWSS............",36:"SSSSSS...............",37:"SS..................."}
+SCAR={17:"LLLHLLLLHHHH.........",18:"LLLLHLLLLLLHHH.......",19:"LLLLLHLLLLLLLHHH.....",22:"MMMMMMMMMMMMHMMMLLH..",23:"MMMMMMMMMMMMMHMoMLLH."}
+if os.environ.get('SHEET')=='2': MOUTHS=[
+ ('1  Tall blade fin, fangs',BLADE,FANG),
+ ('2  Hooked fin, snarling gums',HOOK,{27:"WWKRRRRRRRRRRRRK.....",**FANG}),
+ ('3  Torn fin, jaws wide',TORN,WIDE),
+ ('4  Torn fin, scars, blood',TORN,{**FANG,**SCAR,28:"WWKWRWKWRWKWRWK......",31:"WWWRWKWRWKWK.........",32:"WWWWRWWWRWW..........",33:"SSWWRWWSSS...........",34:"SSSSR................"}),
+ ('5  Tall blade fin, wide and bloody',BLADE,{**WIDE,28:"WWKWRWKWRWKWKWK......",33:"WWWRWKWRWKW..........",34:"WWWWRWWWWW...........",35:"SSWWRWWSS............",36:"SSSSR................"}),
+ ('6  Hooked fin, scars, fangs',HOOK,{**FANG,**SCAR})]
+else: MOUTHS=[(a,None,b) for a,b in MOUTHS]
 if __name__=='__main__' and os.environ.get('SHEET'):
     from PIL import ImageDraw, ImageFont
     Z=6; PAD=8; LAB=28; cw=N*Z+PAD*2; ch=N*Z+PAD*2+LAB
     sheet=Image.new('RGB',(cw*3+PAD,ch*2+PAD),(28,23,16)); dd=ImageDraw.Draw(sheet); F=ImageFont.load_default(size=18)
-    for i,(name,rows) in enumerate(MOUTHS):
+    for i,(name,DORSAL,rows) in enumerate(MOUTHS):
         PATCH=hv(rows); im=make(); im.save('/tmp/sharkbig-m%d.png'%(i+1)); X=PAD+(i%3)*cw; Y=PAD+(i//3)*ch
         dd.rectangle([X,Y,X+cw-PAD,Y+ch-PAD],fill=(90,154,84)); big=im.resize((N*Z,N*Z),Image.NEAREST); sheet.paste(big,(X+PAD//2,Y+PAD//2),big); dd.text((X+10,Y+ch-PAD-LAB+2),name,fill=(10,24,8),font=F)
     sheet.save(OUT); sys.exit(0)
