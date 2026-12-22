@@ -87,8 +87,8 @@ const both = (...m: Mark[]): Mark => x => m.forEach(f => f(x));
 // ---------------------------------------------------------------- the animals
 /** Cougar: a plain tawny cat in a low stalk, belly near the ground, long heavy tail held just off it. */
 function cougar(x: Ctx, st: number, s: Spec) { const K = kit(st, s);
-  quad(x, K, { spine: [[20, 44, 6], [32, 42.6, 7.4], [46, 42.6, 7.6], [58, 40.6, 8], [66, 40, 6.4], [73, 41.6, 5]], tail: [[17, 45, 2.2], [7, 50, 2.1], [-3, 53.6, 2], [-12, 52, 1.9], [-17, 48, 1.7]], tailCap: 1,
-    tailMark: x => { x.globalAlpha = 0.8; part(x, ell(-15, 50, 5, 5), ramp('#2a1a10'), { line: false, flat: true }); x.globalAlpha = 1; },
+  quad(x, K, { spine: [[20, 44, 6], [32, 42.6, 7.4], [46, 42.6, 7.6], [58, 40.6, 8], [66, 40, 6.4], [73, 41.6, 5]], tail: [[17, 45, 2.4], [9, 49, 2.3], [3, 46, 2.2], [3, 38, 2.1], [8, 32, 1.9]], tailCap: 1,
+    tailMark: x => { x.globalAlpha = 0.85; part(x, ell(7, 33, 4.6, 4.6), ramp('#2a1a10'), { line: false, flat: true }); x.globalAlpha = 1; },
     fh: { p: [[26, 45, 4], [34, 50, 2.9], [28, 55, 1.7], [31, 58, 1.6]] }, ff: { p: [[62, 44, 3.4], [70, 50, 2.3], [72, 55, 1.6], [78, 57.8, 1.5]], paw: [80.6, 58.8, 0] },
     nh: { p: [[22, 46, 5], [30, 51.6, 3.4], [22.6, 55.6, 1.9], [24.6, 58, 1.8]] }, nf: { p: [[58, 44, 4.2], [62, 51.6, 2.7], [60.6, 55.6, 1.8], [61.6, 58, 1.7]] } },
     () => catHead(x, K, 76, 42, 0.16, 0.92, { earBack: '#2a1a10', iris: '#c8b040' })); }
@@ -96,7 +96,7 @@ function cougar(x: Ctx, st: number, s: Spec) { const K = kit(st, s);
 /** Cheetah: caught at full stretch in mid-air, spine flexed, long tail streaming behind as a rudder. */
 function cheetah(x: Ctx, st: number, s: Spec) { const K = kit(st, s), sp = spots(5, 210, 1.45, '#1c120a', 1);
   quad(x, K, { spine: [[17, 35, 4.2], [28, 33, 5.2], [40, 33.6, 5], [52, 33, 6.8], [61, 31, 6], [68, 28.6, 4.2]], belly: 0.75,
-    tail: [[15, 34, 1.9], [5, 31, 1.7], [-6, 31.6, 1.6], [-16, 28.6, 1.5], [-23, 24, 1.3]], tailCap: 1, tailMark: both(sp, x => { for (const tx of [-12, -16, -20]) line(x, '#1c120a', 1.5, tx, 20, tx + 3, 34); dot(x, '#fbf6ea', -23.6, 23.4, 1.6); }),
+    tail: [[15, 34, 2], [7, 30, 1.9], [1, 23, 1.8], [-1, 15, 1.7], [2, 9, 1.5]], tailCap: 1, tailMark: both(sp, x => { for (const ty of [20, 16, 12]) line(x, '#1c120a', 1.7, -6, ty, 8, ty - 1.4); dot(x, '#fbf6ea', 2.4, 8.4, 1.8); }),
     mark: sp, pawR: 2.1,
     fh: { p: [[22, 35, 3.6], [13, 40, 2.4], [5, 41, 1.5], [-2, 44, 1.2]], paw: [-4.6, 45.4, -0.5] }, ff: { p: [[60, 34, 3], [71, 38, 2], [81, 37.6, 1.4], [89, 39, 1.1]], paw: [91.4, 39.8, 0.3] },
     nh: { p: [[20, 37, 4.4], [12, 43.6, 2.8], [3, 46, 1.7], [-4, 50, 1.4]], paw: [-6.4, 51.6, -0.6] }, nf: { p: [[57, 36, 3.6], [67, 42, 2.3], [77, 43.6, 1.5], [85, 46.6, 1.2]], paw: [87.4, 47.6, 0.4] } },
@@ -125,12 +125,12 @@ function lion(x: Ctx, st: number, s: Spec) { const K = kit(st, s), male = st ===
     fh: H(28, 36, 31, 2.8), ff: Fo(63, 34, 67, 2.7), nh: H(23, 37, 22, 3.3), nf: Fo(58, 35, 58, 3.3), pawR: 3 },
     () => catHead(x, K, 75, 19.6, -0.3, 1.14, { open: 0.85, mane: male ? '#6a4420' : undefined, iris: '#c89a40', earBack: '#3a2414' })); }
 
-/** Tiger: a long striped body in a slow prowl, one forepaw lifted, head carried low, white ruff on the cheeks. */
-function tiger(x: Ctx, st: number, s: Spec) { const K = kit(st, s), vs = vstripes('#1c1410', 5.2, 3), hb = hbands('#1c1410', 36, 60, 3.6, 1.7);
-  quad(x, K, { spine: [[18, 36, 6.8], [30, 34.6, 8.2], [46, 35, 8.6], [60, 34, 9], [68, 35, 7.4], [75, 37.6, 6]], mark: vs, legMark: hb, pawR: 3.1,
-    tail: [[14, 36, 2.2], [5, 41, 2], [-2, 48, 1.9], [-6, 44, 1.7], [-7, 38, 1.5]], tailCap: 1, tailMark: both(vstripes('#1c1410', 4.2, 2.4, 30, 54), x => dot(x, '#1c1410', -7, 37.4, 1.9)),
-    fh: H(27, 39, 32, 3), ff: { p: [[66, 40, 4.6], [74, 46, 3], [79, 50, 2], [84, 52, 1.8]], paw: [86.6, 53.4, 0.5] }, nh: H(21, 40, 17, 3.5), nf: Fo(60, 40, 61, 3.5) },
-    () => catHead(x, K, 79, 39.6, 0.3, 1.16, { ruff: true, iris: '#d8b040', earBack: '#1c1410', face: x => { for (const [a, b, c, d] of [[-1, -6, 2, -3], [1.6, -7, 4, -4.4], [-2.6, -1, 1, 0.4], [-2, 2, 1.4, 2.6], [4.6, -6.6, 6, -5]] as const) line(x, '#1c1410', 1.1, a, b, c, d); } })); }
+/** Tiger: the biggest cat at full size, deep chest and heavy shoulders, head up in a snarl, tail curled high. */
+function tiger(x: Ctx, st: number, s: Spec) { const K = kit(st, s), vs = vstripes('#1c1410', 5.6, 3.4), hb = hbands('#1c1410', 36, 60, 4, 2);
+  quad(x, K, { spine: [[24, 34, 8.4], [34, 32, 10], [48, 31, 10.6], [60, 28.6, 11], [68, 24.6, 9], [74, 20.6, 7.4]], mark: vs, legMark: hb, pawR: 3.6, belly: 0.85,
+    tail: [[19, 33, 2.7], [12, 29.6, 2.5], [8.6, 21.6, 2.3], [11.6, 13.6, 2.1], [17, 10.6, 1.8]], tailCap: 1, tailMark: both(hbands('#1c1410', 8, 36, 4, 2), x => dot(x, '#1c1410', 17.6, 10.4, 2.4)),
+    fh: H(32, 38, 36, 3.5), ff: Fo(67, 36, 73, 3.5), nh: H(26, 39, 25, 4.2), nf: Fo(61, 37, 62, 4.4) },
+    () => catHead(x, K, 78, 19.6, -0.08, 1.36, { open: 0.6, ruff: true, iris: '#e8c040', earBack: '#1c1410', face: x => { for (const [a, b, c, d] of [[-1, -6, 2.4, -3], [1.6, -7.4, 4.4, -4.6], [-2.8, -1, 1.4, 0.6], [-2.2, 2.4, 1.8, 3], [4.8, -6.8, 6.4, -5]] as const) line(x, '#1c1410', 1.5, a, b, c, d); } })); }
 
 /** Sabre-tooth cat: bear-heavy forequarters sloping down to a bobtail, mouth shut with both sabres past the chin. */
 function sabre(x: Ctx, st: number, s: Spec) { const K = kit(st, s);
