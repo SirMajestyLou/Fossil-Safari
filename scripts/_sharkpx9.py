@@ -160,7 +160,7 @@ def p10():
     # the mix: bursting from the splash like the breach, body arcing forward like the leap, jaws open
     im=new(); Shark([(7,64),(12,50),(21,37),(33,27),(46,22),(58,23)],1.06).draw(im,'none',rear=False); px=im.load()
     # jaws set pixel by pixel: dark gape under the snout, one row of teeth above and below, slim lower jaw
-    PAL={'W':W,'S':S,'K':K,'R':R,'o':O,'H':H}
+    PAL={'W':W,'S':S,'K':K,'R':R,'o':O,'H':H,'L':L,'M':M,'D':D}
     for y,x0,row in MIXJAW:
         for i,ch in enumerate(row): px[x0+i,y]=(0,0,0,0) if ch=='.' else PAL[ch]+(255,)
     for y in range(56,N):
