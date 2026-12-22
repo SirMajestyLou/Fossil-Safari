@@ -48,6 +48,15 @@ function blue(x: Ctx, st: number, s: Spec) { const K = kit(st, s);
   tri(x, K.D[1], 20, 27, 23, 22.6, 27, 26); eyeDot(x, 72, 37.4, 1.1); dot(x, CL, 80, 29.6, 0.9, 0.5);
   x.restore(); }
 
+/** Blue whale, version two: the sounding dive. The longest body on Earth arched over, flukes lifting high behind, flat U-shaped head and pleated throat leading down into the deep. */
+function blue2(x: Ctx, st: number, s: Spec) { const K = kit(st, s);
+  fluke(x, K.D, 5, 8, 0.95, 1.5);
+  fin(x, K.D, [[62, 42], [56, 52], [46, 58], [42, 57], [50, 46]]);
+  swim(x, K, { spine: [[6, 9, 2], [11, 17, 3.6], [20, 26, 6.2], [34, 32, 8.8], [50, 35, 10], [66, 35, 9.4], [80, 34, 7], [90, 33, 4.2]], cap: 0.75, belly: 0.75, bellyK: 0.56,
+    mark: x => { specks(x, K.BL[5], 0.8, 6, 110, 4, 4, 92, 44, 0.8); specks(x, K.B[0], 0.55, 8, 50, 4, 4, 92, 44, 1.2); for (let i = 0; i < 7; i++) stroke(x, K.B[1], 0.8, [[46, 38 + i * 1.1], [66, 38.6 + i * 1.1], [90 - i * 1.4, 35.4 + i * 0.9]], 0.9); stroke(x, K.B[0], 3, [[10, 12], [24, 23], [44, 27], [70, 27], [90, 30]], 0.45); } });
+  stroke(x, CL, 0.9, [[93, 34], [84, 37.4], [74, 38.6], [68, 37.6]]); eyeDot(x, 70, 35.4, 1.1); dot(x, CL, 82, 28, 1, 0.5); tri(x, K.D[1], 27, 26.4, 29.4, 22.4, 33, 26.6);
+  for (const [bx, by, r] of [[98, 22, 1.5], [101, 15, 1.1], [97, 9, 0.9]] as const) { dot(x, CL, bx, by, r + 0.5); dot(x, '#dff2fc', bx, by, r); } }
+
 /** Humpback whale: the breach. Most of its forty tonnes thrown clear of the sea, leaning back, long white knobbed flippers flung wide. */
 function hump(x: Ctx, st: number, s: Spec) { const K = kit(st, s);
   x.save(); x.translate(38, 60); x.rotate(-1.16); x.translate(-16, -32);
@@ -254,5 +263,5 @@ function walrus(x: Ctx, st: number, s: Spec) { const K = kit(st, s), ROCK = ['#2
   part(x, ell(64, 19.6, 5.4, 4.4), K.BL, { lw: 0.6, fn: x => { for (let r = 0; r < 3; r++) for (let i = 0; i < 4; i++) dot(x, K.B[0], 61 + i * 2.2, 17.6 + r * 1.7, 0.4); } }); for (let i = 0; i < 5; i++) line(x, '#f0e8d8', 0.5, 62 + i * 1.4, 22.6, 61.4 + i * 1.8, 26.4);
   dot(x, CL, 66.6, 15.4, 1.1, 0.7); eyeDot(x, 58.6, 13.4, 1, '#1a1410'); }
 
-export const PLANS: Record<string, (x: Ctx, st: number, s: Spec) => void> = { blue, hump, sperm, orca, basilo3, megalodon: megal, wshark, hammer, sword, narw, ichthy, plesio, lio, mosa, leather, archel, gsquid, csquid, manta, walrus };
-void [ramp, IV, tri, ell];
+export const PLANS: Record<string, (x: Ctx, st: number, s: Spec) => void> = { blue: blue2, hump, sperm, orca, basilo3, megalodon: megal, wshark, hammer, sword, narw, ichthy, plesio, lio, mosa, leather, archel, gsquid, csquid, manta, walrus };
+void [ramp, IV, tri, ell, blue];
