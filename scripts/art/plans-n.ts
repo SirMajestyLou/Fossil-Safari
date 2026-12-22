@@ -83,6 +83,19 @@ function owl(x: Ctx, st: number, s: Spec) { const B = ramp('#8a6a44'), D = ramp(
   for (const k of [-1, 1]) { part(x, ell(46 + k * 5.2, 14.6, 5, 5.2), F, { lw: 0.5 }); dot(x, CL, 46 + k * 5, 14.6, 3.2); dot(x, '#f8d020', 46 + k * 5, 14.6, 2.6); dot(x, CL, 46 + k * 4.6, 14.8, 1.3); dot(x, '#ffffff', 46 + k * 5.4, 13.6, 0.5); stroke(x, CL, 1.4, [[46 + k * 1.4, 11.6], [46 + k * 9.6, 9]]); }
   part(x, tubeLoop([[44.6, 17], [47.4, 17], [46, 21.6]]), ['#2a2218', '#3a3024', '#4a3e30', '#5a4c3c', '#6a5a48', '#7a6854'], { lw: 0.45 }); part(x, ell(46, 23.4, 3.6, 1.6), WHT, { line: false }); }
 
+/** Great horned owl, version two: the night watch. Perched on a branch against a full moon, body side-on, the great tufted head swivelled to fix you with yellow eyes, plumage barred and mottled like bark. */
+function owl2(x: Ctx, st: number, s: Spec) { const B = ramp('#7a5a3a'), D = ramp('#3a2816'), F = ramp('#d8b684'), RU = ramp('#b8743a'), MOON = ['#c8b870', '#dccc84', '#ecdc9c', '#f6eab4', '#fcf4d0', '#fffbe8'];
+  part(x, ell(50, 22, 21, 21), MOON, { lw: 0.5, fn: x => { x.globalAlpha = 0.5; dot(x, MOON[0], 58, 14, 4); dot(x, MOON[0], 44, 30, 3); dot(x, MOON[0], 62, 28, 2.4); x.globalAlpha = 1; } });
+  for (let i = 0; i < 4; i++) feather(x, i % 2 ? D : B, 38 + i * 2, 50, 35 + i * 2.6, 64, 2.6, '#e8d8b4');
+  snag(x, ['#0e0a08', '#1c1410', '#2a2018', '#3a2c22', '#4c3a2c', '#5e4a38'], [[18, 55, 3.6], [46, 52, 4.4], [76, 54, 3.4]], [[64, 53, 74, 45], [28, 54, 20, 47]]);
+  part(x, tubeLoop([[35, 50], [32, 37], [36, 25], [46, 21], [55, 25], [58, 38], [54, 50], [45, 53]]), F, { lw: 0.7, soft: 1.3, fn: x => { for (let r = 0; r < 8; r++) for (let i = 0; i < 5; i++) stroke(x, D[1], 1, [[40 + i * 3.8 + (r % 2) * 1.9, 27 + r * 3.2], [41.8 + i * 3.8 + (r % 2) * 1.9, 28.4 + r * 3.2], [43.6 + i * 3.8 + (r % 2) * 1.9, 27 + r * 3.2]]); } });
+  part(x, tubeLoop([[38, 24], [44, 30], [44, 44], [38, 52], [32, 46], [32, 32]]), B, { lw: 0.65, fn: x => { for (let r = 0; r < 6; r++) { stroke(x, D[0], 1.1, [[32, 29 + r * 4], [38, 32 + r * 4], [44, 29 + r * 4]]); for (let i = 0; i < 3; i++) dot(x, '#f0e2c0', 34 + i * 3.6, 30.6 + r * 4 + (i % 2), 0.8); } } });
+  for (const k of [0, 6]) { part(x, ell(45 + k, 50.6, 3, 2.6), F, { lw: 0.5 }); talons(x, 45 + k, 52.6, 0.9, 0.9, '#d8c8a0'); }
+  for (const k of [-1, 1]) feather(x, D, 46 + k * 7.6, 6, 46 + k * 13, -6, 2.4, '#7a5a3a');
+  part(x, tubeLoop([[33, 14], [35, 5], [46, 1.6], [57, 5], [59, 14], [56, 22.6], [46, 26], [36, 22.6]]), B, { lw: 0.7, fn: x => { for (let i = 0; i < 9; i++) dot(x, i % 2 ? D[0] : '#f0e2c0', 36 + i * 2.6, 4.6 + Math.abs(i - 4) * 0.6, 0.8); } });
+  for (const k of [-1, 1]) { part(x, ell(46 + k * 5.8, 13.6, 5.6, 5.8), RU, { lw: 0.6 }); dot(x, CL, 46 + k * 5.4, 13.6, 3.6); dot(x, '#f8d020', 46 + k * 5.4, 13.6, 2.9); dot(x, CL, 46 + k * 5, 13.8, 1.5); dot(x, '#ffffff', 46 + k * 5.8, 12.4, 0.6); stroke(x, '#f4ecd8', 1.5, [[46 + k * 1, 10.6], [46 + k * 9.6, 7.4]]); stroke(x, CL, 1, [[46 + k * 1.2, 9.2], [46 + k * 10, 5.8]]); }
+  part(x, tubeLoop([[44.4, 16], [47.6, 16], [46, 21.6]]), ['#1a1410', '#2a2218', '#3a3024', '#4a3e30', '#5a4c3c', '#6a5a48'], { lw: 0.5 }); part(x, ell(46, 24.6, 5.6, 2), WHT, { lw: 0.45 }); }
+
 /** Andean condor: the glide. Three-metre wings held flat and wide with the tips spread like fingers, white collar and wing panels, banking on a mountain updraft. */
 function condor(x: Ctx, st: number, s: Spec) { const B = ramp('#2a2a32'), D = ['#000000', '#0a0a0e', '#1a1a20', '#2e2e38', '#5a5a66', '#8a8a96'], SK = ramp('#b87a80');
   x.save(); x.translate(46, 30); x.rotate(-0.16); x.translate(-46, -30);
@@ -162,13 +175,13 @@ function ostrich(x: Ctx, st: number, s: Spec) { const BK = ramp('#1a1a1e'), SK =
   at(x, 68, 1, 0.2, 1, () => { part(x, tubeLoop([[2, 1], [9, 1.6], [8, 3.6], [2, 2.6]]), GAPE, { line: false, flat: true }); part(x, tubeLoop([[2, 2], [8, 3.2], [7.6, 4.4], [2, 3.2]]), ['#7a5a44', '#9a7a5e', '#b89878', '#d0b494', '#e4ceb2', '#f4e6d2'], { lw: 0.45 }); part(x, ell(0, 0, 3.6, 3.1), SK, { lw: 0.55 }); part(x, tubeLoop([[2.4, -1.8], [9.6, -0.2], [9.4, 1], [2.4, 1.2]]), ['#7a5a44', '#9a7a5e', '#b89878', '#d0b494', '#e4ceb2', '#f4e6d2'], { lw: 0.5 }); dot(x, CL, 0.8, -0.6, 1.6); dot(x, '#5a3a1a', 0.8, -0.6, 1); dot(x, '#ffffff', 1.2, -1.1, 0.4); stroke(x, CL, 0.9, [[-1.6, -2.2], [1, -2.6], [3, -1.8]]); }); }
 
 /** Giant moa: the reach. A wingless bird taller than any person, shaggy as a kiwi, neck stretched straight up to strip a branch three and a half metres off the ground. */
-function moa(x: Ctx, st: number, s: Spec) { const BR = ramp('#7a5230'), LG = ramp('#8a7a5c'), LF = ['#16361a', '#225226', '#327034', '#488e46', '#66ac60', '#8cc884'];
-  snag(x, BARK, [[96, -24, 3], [78, -22, 2.6], [62, -18, 2]]); for (const [lx, ly, a] of [[64, -18, 2.2], [70, -20, 1.2], [76, -22, 2.4], [82, -23, 1.4], [60, -17, 3.0], [88, -24, 2.2]] as const) at(x, lx, ly, a, 1, () => part(x, tubeLoop([[0, 0], [4, -2.4], [10, 0], [4, 2.4]]), LF, { lw: 0.45 }));
-  part(x, tube([[33, 44, 5.6], [31, 52, 3.2], [33, 57, 2.6]], 0.8, 0.8), LG, { lw: 0.6 }); talons(x, 33, 58.6, 0, 1.1, '#a89878');
-  part(x, tubeLoop([[22, 46], [18, 38], [24, 28], [38, 24], [50, 27], [54, 36], [48, 46], [34, 50]]), BR, { lw: 0.65, soft: 1.3, fn: x => { shag(x, BR[0], 3, 16, 22, 56, 50, 170, 5.6); shag(x, BR[5], 7, 16, 22, 56, 50, 60, 5); } });
-  part(x, tube([[42, 44, 6], [44, 52, 3.4], [43, 57, 2.8]], 0.8, 0.8), LG, { lw: 0.6, fn: x => shag(x, BR[1], 4, 36, 38, 50, 48, 20, 4) }); talons(x, 43.6, 58.6, 0, 1.2, '#a89878');
-  part(x, tube([[48, 30, 5], [50, 16, 3.6], [52, 2, 3], [54, -9, 2.6]], 1, 0.8), BR, { lw: 0.6, fn: x => shag(x, BR[0], 9, 44, -12, 58, 34, 60, 4) });
-  at(x, 55, -12, -0.5, 1, () => { part(x, tubeLoop([[2, 1], [9, 1.4], [8, 4], [2, 2.6]]), GAPE, { line: false, flat: true }); part(x, tubeLoop([[2, 2.2], [8, 3.6], [7.4, 4.8], [2, 3.4]]), LG, { lw: 0.45 }); part(x, ell(0, 0, 3.4, 3), BR, { lw: 0.55 }); part(x, tubeLoop([[2.2, -1.8], [9, -0.6], [9.6, 0.8], [2.2, 1.2]]), LG, { lw: 0.5 }); dot(x, CL, 0.8, -0.6, 1.2); dot(x, '#c88a2a', 0.8, -0.6, 0.7); dot(x, CL, 1, -0.6, 0.35); }); }
+function moa(x: Ctx, st: number, s: Spec) { const BR = ramp('#8a3e1c'), NK = ramp('#d09a5a'), LG = ramp('#d8cc9a'), DK = ['#120c08', '#1e1610', '#2c2018', '#3c2c20', '#4e3a2a', '#624a36'], LF = ['#16361a', '#225226', '#327034', '#488e46', '#66ac60', '#8cc884'];
+  snag(x, DK, [[96, -24, 3], [78, -22, 2.6], [62, -18, 2]]); for (const [lx, ly, a] of [[64, -18, 2.2], [70, -20, 1.2], [76, -22, 2.4], [82, -23, 1.4], [60, -17, 3.0], [88, -24, 2.2]] as const) at(x, lx, ly, a, 1, () => part(x, tubeLoop([[0, 0], [5, -3.4], [13, 0], [5, 3.4]]), LF, { lw: 0.5 }));
+  part(x, tube([[33, 44, 5.6], [31, 52, 3.2], [33, 57, 2.6]], 0.8, 0.8), LG, { lw: 0.6 }); talons(x, 33, 58.6, 0, 1.1, '#e8dcae');
+  part(x, tubeLoop([[22, 46], [18, 38], [24, 28], [38, 24], [50, 27], [54, 36], [48, 46], [34, 50]]), BR, { lw: 0.65, soft: 1.3, fn: x => { shag(x, BR[0], 3, 16, 22, 56, 50, 170, 5.6); shag(x, '#e8a060', 7, 16, 22, 56, 38, 70, 5); x.globalAlpha = 0.9; part(x, tubeLoop([[24, 42], [36, 46], [48, 42], [46, 48], [34, 51], [24, 47]]), ['#3a1a0c', '#4a2210', '#5a2a14', '#6a3218', '#7a3a1c', '#8a4220'], { line: false, flat: true }); x.globalAlpha = 1; } });
+  part(x, tube([[42, 44, 6], [44, 52, 3.4], [43, 57, 2.8]], 0.8, 0.8), LG, { lw: 0.6, fn: x => shag(x, BR[1], 4, 36, 38, 50, 48, 20, 4) }); talons(x, 43.6, 58.6, 0, 1.2, '#e8dcae');
+  part(x, tube([[48, 30, 5], [50, 16, 3.6], [52, 2, 3], [54, -9, 2.6]], 1, 0.8), NK, { lw: 0.65, fn: x => shag(x, NK[0], 9, 44, -12, 58, 34, 50, 4) });
+  at(x, 55, -12, -0.5, 1, () => { part(x, tubeLoop([[2, 1], [9, 1.4], [8, 4], [2, 2.6]]), GAPE, { line: false, flat: true }); part(x, tubeLoop([[2, 2.2], [8, 3.6], [7.4, 4.8], [2, 3.4]]), DK, { lw: 0.45 }); part(x, ell(0, 0, 3.4, 3), NK, { lw: 0.55 }); part(x, tubeLoop([[2.2, -1.8], [9, -0.6], [9.6, 0.8], [2.2, 1.2]]), DK, { lw: 0.5 }); dot(x, CL, 0.8, -0.6, 1.2); dot(x, '#c88a2a', 0.8, -0.6, 0.7); dot(x, CL, 1, -0.6, 0.35); }); }
 
 /** Emperor penguin: the parent. Head bowed over the grey chick balanced on its feet, gold at the throat, alone on the ice in the long polar dark. */
 function emperor(x: Ctx, st: number, s: Spec) { const BK = ramp('#14161c'), ICE = ['#62a8d4', '#96cbea', '#c6e6f6', '#e4f4fb', '#f6fcff', '#ffffff'], GY = ramp('#9a9ea6'), OR = ramp('#f0a020');
@@ -210,5 +223,5 @@ function quetz(x: Ctx, st: number, s: Spec) { const K = kit(st, s), BK2 = ['#5a4
     part(x, tubeLoop([[-3, -2.4], [-1, -7], [5, -7.6], [9, -4]]), ramp('#c8482e'), { lw: 0.5 });                                              // short crest over the eyes
     dot(x, CL, 4.6, -1, 1.7, 1.5); dot(x, '#f0c020', 4.6, -1, 1); dot(x, CL, 4.8, -1, 0.5); stroke(x, CL, 1, [[2, -3], [5, -3.4], [7.6, -2.4]]); dot(x, CL, 13, -1.6, 0.6, 0.4); }); }
 
-export const PLANS: Record<string, (x: Ctx, st: number, s: Spec) => void> = { golden, bald, harpy, owl, condor, pere, alba: alba2, archae, casso, ostrich, moa, emperor, ptera, quetz };
-void [poly, YEL, alba];
+export const PLANS: Record<string, (x: Ctx, st: number, s: Spec) => void> = { golden, bald, harpy, owl: owl2, condor, pere, alba: alba2, archae, casso, ostrich, moa, emperor, ptera, quetz };
+void [poly, YEL, alba, owl];
