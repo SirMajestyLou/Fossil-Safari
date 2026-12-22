@@ -1,3 +1,4 @@
+import { existsSync, readFileSync } from 'node:fs';
 // The chunky 8-bit finish every organism wears in the game (the player's pick, 2026-12-21): the detailed drawing is cut down to
 // 64 big pixels a side in 14 colours of its own, each big pixel taking the colour most of its block wears, inside a one-pixel dark outline.
 import { createCanvas, type Canvas } from '@napi-rs/canvas';
@@ -17,6 +18,8 @@ const TOUCH: Record<string, { pal: Record<string, string>; rows: [number, number
 };
 
 export function chunky(id: string, st = 2, N = 64, K = 14): { data: Uint8ClampedArray; n: number } {
+  // a drawing set pixel by pixel by hand (scripts/art/pixel/<id>-<stage>.json, made by scripts/_sharkpx9.py) replaces the painted one outright; scenery already carries alpha 254
+  if (N === 64) { const f = new URL(`./pixel/${id}-${st}.json`, import.meta.url); if (existsSync(f)) return { data: new Uint8ClampedArray(Buffer.from(JSON.parse(readFileSync(f, 'utf8')).data, 'base64')), n: N }; }
   const B = Math.ceil(256 / N), SRC = N * B, src = (speciesSprite(id, st, SRC) as any).getContext('2d').getImageData(0, 0, SRC, SRC).data;
   const grade = (r: number, g: number, b: number) => { const l = 0.3 * r + 0.59 * g + 0.11 * b, s = 1.3; return [l + (r - l) * s, l + (g - l) * s, l + (b - l) * s].map(v => Math.max(0, Math.min(255, (v - 128) * 1.12 + 128))); };
   const dist = (c: number[], p: number[]) => (c[0] - p[0]) ** 2 * 0.3 + (c[1] - p[1]) ** 2 * 0.59 + (c[2] - p[2]) ** 2 * 0.11;

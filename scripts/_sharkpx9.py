@@ -155,4 +155,12 @@ for i,fn in enumerate([p1,p2,p3,p4,p5,p6,p7,p8,p9]):
     im=fn(); outline(im); X=PAD+(i%3)*cw; Y=PAD+(i//3)*ch
     dd.rectangle([X,Y,X+cw-PAD,Y+ch-PAD],fill=(90,154,84)); big=im.resize((N*Z,N*Z),Image.NEAREST); sheet.paste(big,(X+PAD//2,Y+PAD//2),big)
     dd.text((X+10,Y+ch-PAD-LAB+2),NAMES[i],fill=(10,24,8),font=F); im.save('/tmp/sharkpx-%d.png'%(i+1))
+    # game export: water and spray are scenery (alpha 254), so rare colours leave them alone
+    import json, base64, os
+    q=im.copy(); qp=q.load(); sea=set(SEA)|{FOAM}
+    for yy in range(N):
+        for xx in range(N):
+            r,g,b,al=qp[xx,yy]
+            if al and (r,g,b) in sea: qp[xx,yy]=(r,g,b,254)
+    os.makedirs('/tmp/sharkpx-json',exist_ok=True); json.dump({'n':N,'data':base64.b64encode(q.tobytes()).decode()},open('/tmp/sharkpx-json/%d.json'%(i+1),'w'))
 sheet.save(sys.argv[1])
