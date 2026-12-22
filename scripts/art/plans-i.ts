@@ -435,6 +435,53 @@ function komodo5(x: Ctx, st: number, s: Spec) {
   leg([[29, 46, 10], [40, 51.6, 7.4], [34, 55.4, 5.8]], K.B); { const P: TubePt[] = [[60, 41, 9], [70, 45, 6.8], [76, 50, 5.4]]; part(x, tube(P, 0.5, 0.6), K.B, { lw: 0.6, fn: sk }); part(x, ell(80, 52, 5.4, 2.8, 0.5), K.B, { lw: 0.5 }); for (let i = 0; i < 4; i++) tri(x, '#0e0a08', 81 + i * 1.3, 50.4 + i * 1.1, 82 + i * 1.3, 49.8 + i * 1.1, 86 + i * 0.6, 54 + i * 1.3); }   // foreleg lifted mid-step, claws spread
 }
 
+/** Komodo dragon, version six: seen from above, the way you meet one on a track. The whole animal in one heavy S-curve, four bowed legs splayed wide with long black claws, thick tail sweeping round, broad flat head with both eyes showing and the yellow forked tongue out. */
+function komodo6(x: Ctx, st: number, s: Spec) {
+  const K = kit(st, s), CL = '#0c0806';
+  const sk = (x: Ctx) => { pattern(x, K, 'scales', -4, -4, 110, 72, 3); const r = rng(8); for (let i = 0; i < 260; i++) { x.globalAlpha = 0.8; dot(x, r() < 0.45 ? K.B[5] : K.B[0], r() * 100, r() * 66, 0.8); } x.globalAlpha = 1; };
+  // a leg: shoulder, elbow, wrist, then the foot turned to face `fa`, five long claws
+  const leg = (P: TubePt[], fa: number) => { const e = P[P.length - 1]; part(x, tube(P, 0.6, 0.6), K.D, { lw: 0.65, fn: sk });
+    x.save(); x.translate(e[0], e[1]); x.rotate(fa); part(x, ell(2.4, 0, 4.2, 3.4), K.D, { lw: 0.6, fn: sk }); for (let i = -2; i <= 2; i++) tri(x, CL, 4.6, i * 1.5 - 0.7, 4.6, i * 1.5 + 0.7, 9.6 - Math.abs(i) * 0.8, i * 2.3); x.restore(); };
+  leg([[21, 41, 5.6], [10, 43, 4.4], [5, 36, 3.6]], -1.45);       // outer hind leg
+  leg([[23, 38, 5.6], [34, 43, 4.4], [39, 37, 3.6]], -1.1);       // inner hind leg
+  leg([[55, 15, 5.2], [51, 6.6, 4], [58, 3.6, 3.3]], -0.15);      // far foreleg
+  leg([[55, 24, 5.2], [53, 34, 4], [61, 37, 3.3]], 0.2);          // near foreleg
+  const spine: TubePt[] = [[88, 49, 1.1], [77, 55.6, 2.6], [62, 58.6, 4], [45, 57.6, 5.2], [30, 52.6, 6.4], [20, 44, 7.8], [19, 34, 9.6], [27, 25, 11], [39, 20, 10.6], [51, 19, 9.2], [61, 20, 7.2], [69, 22, 6]];
+  part(x, tube(spine, 0.7, 0.6), K.B, { soft: 1.4, fn: x => { sk(x);
+    x.globalAlpha = 0.55; stroke(x, K.B[0], 2.2, spine.map(p => [p[0], p[1]] as Pt)); x.globalAlpha = 0.8;                                      // dark ridge down the back
+    for (let i = 1; i < 5; i++) { const p = spine[i], q = spine[i + 1], n = Math.hypot(q[0] - p[0], q[1] - p[1]), ux = (q[1] - p[1]) / n, uy = -(q[0] - p[0]) / n; line(x, K.BL[4], 1.5, p[0] - ux * p[2], p[1] - uy * p[2], p[0] + ux * p[2], p[1] + uy * p[2]); }   // pale tail rings
+    for (let i = 0; i < 4; i++) stroke(x, K.B[0], 1, [[58 + i * 3, 13.6 + i * 0.5], [59.6 + i * 3, 20 + i * 0.5], [58 + i * 3, 26.4 + i * 0.5]], 0.8); x.globalAlpha = 1; } });   // neck folds
+  x.save(); x.translate(70, 22.4); x.rotate(0.2);
+  for (const [a, b] of [[34, -3.4], [34.6, 3]] as const) { line(x, '#6a4a04', 2.6, 20, 0, 28, 0); line(x, '#f8d430', 1.8, 20, 0, 28, 0); line(x, '#6a4a04', 2.2, 28, 0, a, b); line(x, '#f8d430', 1.5, 28, 0, a, b); }
+  part(x, tubeLoop([[-4, -5.4], [3, -6.6], [11, -5.6], [18, -3.6], [23, -1.6], [24, 0], [23, 1.6], [18, 3.6], [11, 5.6], [3, 6.6], [-4, 5.4]]), K.B, { lw: 0.7, soft: 1.2, fn: x => { sk(x); x.globalAlpha = 0.6; line(x, K.B[0], 1.4, -2, 0, 14, 0); x.globalAlpha = 1; } });
+  for (const sy of [-1, 1]) { stroke(x, K.B[0], 1.5, [[5, sy * 5.6], [9, sy * 5.2], [13, sy * 3.8]]); dot(x, CL, 9, sy * 3.9, 2, 1.7); dot(x, '#f0b020', 9, sy * 3.9, 1.3, 1.1); dot(x, CL, 9.3, sy * 3.9, 0.5, 0.9); dot(x, CL, 21, sy * 1.4, 0.7, 0.6); }
+  x.restore();
+}
+
+/** Komodo dragon, version seven: the prowl. Carried high on four clearly bowed legs with long black claws, heavy shoulders, loose folded neck, flat head slung low and forward with the yellow forked tongue flicking, thick banded tail curving up behind. */
+function komodo7(x: Ctx, st: number, s: Spec) {
+  const K = kit(st, s), CL = '#0c0806';
+  const sk = (x: Ctx) => { pattern(x, K, 'scales', -4, 0, 116, 66, 3); const r = rng(8); for (let i = 0; i < 200; i++) { x.globalAlpha = 0.8; dot(x, r() < 0.45 ? K.B[5] : K.B[0], r() * 108, 14 + r() * 46, 0.8); } x.globalAlpha = 1; };
+  const leg = (P: TubePt[], R: string[]) => { const e = P[P.length - 1]; part(x, tube(P, 0.6, 0.6), R, { lw: 0.65, fn: sk }); part(x, ell(e[0] + 3, 58.2, 5.2, 2.2), R, { lw: 0.55 }); for (let i = 0; i < 4; i++) tri(x, CL, e[0] + i * 2.2 - 0.4, 57.2, e[0] + i * 2.2 + 1.3, 57.6, e[0] + i * 2.2 + 3.8, 60.6); };
+  leg([[37, 41, 5.2], [45, 48, 4], [40, 55, 3.2]], K.D); leg([[64, 38, 5], [71, 46, 3.8], [74, 55, 3.1]], K.D);
+  const spine: TubePt[] = [[14, 17, 1.3], [7, 22, 2.6], [4, 31, 3.8], [7, 40, 5], [15, 45, 6.2], [25, 44.6, 7.4], [35, 41, 9.4], [46, 37.6, 10.2], [56, 36, 9.6], [64, 35, 7.8], [71, 36, 6.4], [76, 38.6, 5.6]];
+  part(x, tube(spine, 0.6, 0.6), K.B, { soft: 1.35, fn: x => { x.globalAlpha = 0.85; part(x, tube(spine.slice(4).map(p => [p[0] + 1, p[1] + p[2] * 0.72, p[2] * 0.4] as TubePt), 0.5, 0.6), K.BL, { line: false, flat: true }); x.globalAlpha = 0.55; part(x, tube(spine.map(p => [p[0], p[1] - p[2] * 0.6, p[2] * 0.42] as TubePt), 0.5, 0.6), K.D, { line: false, flat: true }); x.globalAlpha = 1; sk(x);
+    x.globalAlpha = 0.75; for (let i = 1; i < 6; i++) { const p = spine[i]; line(x, K.D[0], 1.5, p[0] - p[2], p[1] - 1, p[0] + p[2], p[1] + 1); }                                // dark tail bands
+    for (let i = 0; i < 5; i++) stroke(x, K.B[0], 1, [[61 + i * 2.8, 29 + i * 0.5], [63 + i * 2.8, 36 + i * 0.6], [61.6 + i * 2.8, 42.6 + i * 0.6]], 0.8);                       // loose neck folds
+    stroke(x, K.B[0], 1.1, [[52, 30], [49, 38], [52, 45]]); stroke(x, K.B[0], 1.1, [[36, 34], [32, 41], [35, 47]]); x.globalAlpha = 1; } });
+  x.save(); x.translate(77, 39); x.rotate(0.3); x.scale(0.92, 0.92);
+  part(x, poly([[4, 1.6], [24, 0.8], [22, 5.6], [6, 4.6]]), ['#140406', '#1c0608', '#24080a', '#2c0a0c', '#340c10', '#3c1014'], { line: false, flat: true });
+  x.save(); x.rotate(0.2);
+  part(x, tubeLoop([[-1, 1.6], [10, 2.2], [22, 2], [24.6, 3], [22, 5], [11, 6.2], [1, 6.4]]), K.BL, { lw: 0.7, fn: sk });
+  x.restore();
+  part(x, tubeLoop([[-4, -4.4], [2, -6.4], [9, -6], [17, -4.2], [24, -2.6], [27.6, -0.6], [27, 1.6], [20, 2], [10, 2.4], [2, 3.6], [-4, 3]]), K.B, { lw: 0.7, fn: sk });
+  for (let i = 0; i < 5; i++) tri(x, '#fbf7ea', 13 + i * 2.4 - 0.8, 2.1 - i * 0.06, 13 + i * 2.4 + 0.8, 2.1 - i * 0.06, 13 + i * 2.4, 3.7 - i * 0.06);
+  for (const [a, b] of [[35, 6.6], [32.6, 11]] as const) { line(x, '#6a4a04', 2.6, 23, 3.4, 30, 6); line(x, '#f8d430', 1.9, 23, 3.4, 30, 6); line(x, '#6a4a04', 2.3, 30, 6, a, b); line(x, '#f8d430', 1.6, 30, 6, a, b); }
+  dot(x, CL, 25, -0.9, 0.9, 0.7); stroke(x, K.B[0], 1.7, [[5, -4.2], [9.4, -4.9], [13.6, -3.2]]); dot(x, CL, 9.4, -2.2, 2.4, 2.2); dot(x, '#f0b020', 9.4, -2.2, 1.5, 1.4); dot(x, CL, 9.7, -2.2, 0.6, 1.1);
+  x.restore();
+  leg([[31, 43, 6.6], [39, 50, 5], [33, 55.6, 4]], K.B); leg([[57, 40, 6.2], [52, 49, 4.8], [57, 55.6, 3.9]], K.B);
+}
+
 /** Galápagos giant tortoise, version two: bolder plates, a clear face, and a mouthful of leaves. */
 function tortoise2(x: Ctx, st: number, s: Spec) {
   const K = kit(st, s), SKIN = ramp('#5e5a4c'), leg = (px: number, R: string[]) => { part(x, tube([[px, 48, 5.6], [px + 0.6, 57.4, 5.2]], 0.5, 0.5), R, { lw: 0.55, fn: x => { const r = rng(px); for (let i = 0; i < 30; i++) { dot(x, R[1], px - 6 + r() * 12, 46 + r() * 14, 1, 0.8); dot(x, R[4], px - 6 + r() * 12, 46 + r() * 14, 0.5, 0.4); } } }); for (let i = 0; i < 4; i++) dot(x, '#e4dcc4', px - 3.6 + i * 2.6, 59.3, 1, 1.1); };
@@ -558,5 +605,5 @@ function gws2(x: Ctx, st: number, s: Spec) {
   for (let i = 0; i < 18; i++) { const px = 2 + r() * 72, py = 30 + r() * 30; if (Math.abs(px - 40 - (60 - py) * 0.9) < 12) continue; dot(x, '#16385c', px, py, 1.25 + r() * 0.5); dot(x, r() < 0.5 ? '#eaf6fc' : '#b4daee', px, py, 0.8 + r() * 0.5); }
 }
 
-export const PLANS: Record<string, (x: Ctx, st: number, s: Spec) => void> = { dunk, coel, eel, piranha, ghost, proto, raff, komodo: komodo5, tortoise: tortoise2, ginkgo, saguaro, dragonTree, seaTurtle: seaTurtle2, oak, theri: theri2, corpse: corpse2, basilo: basilo2, gws: gws2 };
-void [komodo, komodo2, komodo3, komodo4, tortoise, seaTurtle, theri, corpse, basilo, gws];
+export const PLANS: Record<string, (x: Ctx, st: number, s: Spec) => void> = { dunk, coel, eel, piranha, ghost, proto, raff, komodo: komodo7, tortoise: tortoise2, ginkgo, saguaro, dragonTree, seaTurtle: seaTurtle2, oak, theri: theri2, corpse: corpse2, basilo: basilo2, gws: gws2 };
+void [komodo, komodo2, komodo3, komodo4, komodo5, komodo6, tortoise, seaTurtle, theri, corpse, basilo, gws];
