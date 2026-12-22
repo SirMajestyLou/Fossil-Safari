@@ -12,6 +12,7 @@ const BACK: [number, number, number, number] = [0.14, 0.1, 0.8, 0.4];
 const WHOLE: [number, number, number, number] = [0, 0, 1, 1];
 
 export const LOOKS: Record<string, Look> = {
+  'giant-panda': { all: { p: 'panda', ownCoat: true } },
   // ------------------------------------------------------------ cats
   cougar: { all: { p: 'cougar', ownCoat: true, pat: undefined }, coat: [['tint', '#3a2414', 0.7, [0, 0.55, 0.1, 1]], ['tint', '#f4ead8', 0.6, [0.86, 0.3, 1, 0.52]]],
     S: { 0: { c: ['#b89a6c', '#efe2c8', '#4a3420'], iris: '#6a8ab0', coat: [['spots', '#3a2816', 0.75, [0.1, 0.1, 0.8, 0.7], 34, 1.5], ['bands', '#3a2816', 0.7, [0, 0.3, 0.16, 1], 4, 0.9]] },
@@ -37,14 +38,14 @@ export const LOOKS: Record<string, Look> = {
   thylacinus: { all: { p: 'thyla', ownCoat: true, pat: undefined }, coat: [['vs', '#2e2014', 0.85, [0.16, 0.14, 0.52, 0.6], 11, 0.8]],
     S: { 0: { c: ['#a89274', '#e8dcc0', '#4a3620'], coat: [['vs', '#3a2a1a', 0.5, [0.16, 0.14, 0.5, 0.5], 7, 0.6]] } } },
   // ------------------------------------------------------------ bears and dogs
-  'cave-bear': { all: { c: ['#8c6c48', '#b89c74', '#4a3018'], hs: 1.16, hump: 1.6, depth: 20 },
+  'cave-bear': { all: { p: 'caveBear', ownCoat: true, c: ['#8c6c48', '#b89c74', '#4a3018'], hs: 1.16, hump: 1.6, depth: 20 },
     S: { 0: { c: ['#a88c68', '#d0bc9c', '#5a4028'], coat: [['down', '#d8c8a8', 0.6, WHOLE, 120, 2.4]] }, 1: { c: ['#98784f', '#c0a680', '#4a3018'] } }, coat: [['tint', '#5a3e22', 0.5, [0.1, 0.6, 0.95, 1.05]]] },
-  'brown-bear': { all: { head: 'bear', c: ['#5e3a1e', '#84603a', '#2e1c0e'], hump: 5.5 }, coat: [['down', '#c8a670', 0.75, [0.2, 0, 0.8, 0.34], 150, 2.6], ['tint', '#c09a62', 0.4, [0.34, 0, 0.8, 0.3]], ['tint', '#b08a58', 0.7, [0.88, 0.3, 1.02, 0.56]]],
+  'brown-bear': { all: { p: 'grizzly', ownCoat: true, head: 'bear', c: ['#5e3a1e', '#84603a', '#2e1c0e'], hump: 5.5 }, coat: [['down', '#c8a670', 0.75, [0.2, 0, 0.8, 0.34], 150, 2.6], ['tint', '#c09a62', 0.4, [0.34, 0, 0.8, 0.3]], ['tint', '#b08a58', 0.7, [0.88, 0.3, 1.02, 0.56]]],
     S: { 0: { c: ['#4e3220', '#7a5a3c', '#2e1c0e'], coat: [['wash', '#e8d8b4', 0.85, [0.6, 0.3, 0.72, 0.62]], ['tint', '#e8d8b4', 0.6, [0.52, 0.26, 0.78, 0.6]]] },
       1: { coat: [['down', '#b89464', 0.5, [0.2, 0, 0.8, 0.3], 70, 2.4], ['tint', '#d8c8a0', 0.35, [0.56, 0.26, 0.76, 0.56]]] } } },
-  arctodus: { all: { c: ['#4a3422', '#7a5e42', '#2a1a10'] }, coat: [['tint', '#b89468', 0.75, [0.86, 0.14, 1.02, 0.42]], ['tint', '#2a1a10', 0.6, [0.1, 0.62, 0.95, 1.05]]],
+  arctodus: { all: { p: 'shortFace', ownCoat: true, c: ['#4a3422', '#7a5e42', '#2a1a10'] }, coat: [['tint', '#b89468', 0.75, [0.86, 0.14, 1.02, 0.42]], ['tint', '#2a1a10', 0.6, [0.1, 0.62, 0.95, 1.05]]],
     S: { 0: { c: ['#6a4e36', '#a08462', '#2a1a10'], coat: [['tint', '#d8c098', 0.8, [0.84, 0.2, 1.02, 0.52]], ['down', '#a08462', 0.6, WHOLE, 110, 2.2]] } } },
-  'polar-bear': { S: { 0: { c: ['#fbf9f2', '#ffffff', '#dcd6c4'], coat: [['down', '#ffffff', 0.9, WHOLE, 160, 2.6]] }, 1: { c: ['#f4f0e2', '#fdfbf4', '#d2cab4'] }, 2: { c: ['#e8dfc4', '#f8f2e2', '#c4b896'] } }, coat: [['tint', '#d8c890', 0.35, [0.1, 0.5, 0.8, 1]]] },
+  'polar-bear': { all: { p: 'polar', ownCoat: true }, S: { 0: { c: ['#fbf9f2', '#ffffff', '#dcd6c4'], coat: [['down', '#ffffff', 0.9, WHOLE, 160, 2.6]] }, 1: { c: ['#f4f0e2', '#fdfbf4', '#d2cab4'] }, 2: { c: ['#e8dfc4', '#f8f2e2', '#c4b896'] } }, coat: [['tint', '#d8c890', 0.35, [0.1, 0.5, 0.8, 1]]] },
   aenocyon: { all: { c: ['#6a5848', '#cbbba2', '#2a201a'], hs: 1.2, depth: 14.6, belly: 11, legW: 2.9, hipH: 28, shH: 30, neckW: 6.2 }, coat: [['tint', '#2a180e', 0.6, [0.2, 0.02, 0.8, 0.26]], ['tint', '#f0e0c4', 0.7, [0.84, 0.36, 1.02, 0.6]]],
     S: { 0: { c: ['#3e3028', '#6a584a', '#1e1612'], iris: '#6a8ab0', coat: [['down', '#6a584a', 0.6, WHOLE, 110, 2.2]] }, 1: { c: ['#7a6450', '#d0c0a6', '#30241c'] } } },
   'grey-wolf': { all: { p: 'wolf', ownCoat: true, c: ['#9a968c', '#f0ece2', '#2e2c28'] }, coat: [['down', '#2a2826', 0.85, [0.16, 0, 0.8, 0.28], 170, 2.8], ['tint', '#2a2826', 0.45, [0.2, 0, 0.78, 0.24]], ['tint', '#fbf8f0', 0.85, [0.86, 0.3, 1.02, 0.56]], ['tint', '#f4f0e6', 0.6, [0.2, 0.6, 0.9, 1.02]], ['tint', '#1c1a18', 0.8, [0, 0.8, 0.08, 1.02]]],
@@ -97,7 +98,7 @@ export const LOOKS: Record<string, Look> = {
   'bald-eagle': { coat: [['wash', '#f8f6f0', 0.95, [0, 0.52, 0.16, 0.8]]],
     S: { 0: { c: ['#9a968e', '#b8b4ac', '#5a564e'], bareHead: '#a8a49c', bareNeck: '#a8a49c', beakC: '#2a2622', iris: '#3a2a1c', coat: [['down', '#c8c4bc', 0.8, WHOLE, 170, 2.4]] },
       1: { c: ['#4a3624', '#6a503a', '#e8dcc0'], bareHead: '#4a3624', bareNeck: '#4a3624', beakC: '#3a3430', iris: '#6a4a2a', coat: [['spots', '#f0e8d4', 0.8, [0.1, 0.3, 0.8, 0.8], 46, 0.9]] } } },
-  phorusrhacos: { coat: [['tint', '#2a2018', 0.7, [0.1, 0.3, 0.5, 0.56]], ['hs', '#f0e2c0', 0.6, [0.4, 0.44, 0.72, 0.66], 4, 0.5]],
+  phorusrhacos: { all: { p: 'terror', ownCoat: true }, coat: [['tint', '#2a2018', 0.7, [0.1, 0.3, 0.5, 0.56]], ['hs', '#f0e2c0', 0.6, [0.4, 0.44, 0.72, 0.66], 4, 0.5]],
     S: { 0: { c: ['#d8c090', '#f4e8c8', '#6a4e2c'], crestF: false, coat: [['hs', '#4a3420', 0.8, [0.1, 0.2, 0.8, 0.7], 4, 0.9], ['down', '#f6ecd0', 0.8, WHOLE, 120, 2.6]] }, 1: { c: ['#9a8464', '#e4d6b8', '#4a3a28'], coat: [['spots', '#3a2c1c', 0.5, [0.1, 0.3, 0.7, 0.66], 30, 1]] } } },
   dinornis: { coat: [['down', '#3a2414', 0.8, [0.05, 0.3, 0.7, 0.72], 180, 4.4]],
     S: { 0: { c: ['#c8b08a', '#ece0c4', '#5a4228'], coat: [['hs', '#3a2816', 0.8, [0.05, 0.24, 0.84, 0.74], 4, 1]] }, 1: { c: ['#8a7252', '#c8b48e', '#4a3420'], coat: [['spots', '#f0e4c8', 0.6, [0.08, 0.34, 0.7, 0.7], 40, 0.8]] } } },

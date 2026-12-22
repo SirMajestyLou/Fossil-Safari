@@ -9,16 +9,16 @@ import { kit, pattern, type Spec, type Kit } from './plans-a';
 const MOUTH = ['#140406', '#1c0608', '#24080a', '#2c0a0c', '#340c10', '#3c1014'], TONGUE = ['#8a3a44', '#b85a62', '#d0747a', '#dc8a8e', '#e69ea0', '#f0b4b4'];
 const IV = ['#5a4a34', '#9a8a6c', '#cdbf9e', '#e6dcc2', '#f4eedc', '#fffcf2'];
 const BARK = ramp('#6a4a30'), GREENR = ramp('#4c8a3a'), LIMB = ['#2e2a26', '#5a544c', '#7e786e', '#a09a8e', '#beb8aa', '#d8d2c4'];
-type Mark = (x: Ctx) => void;
-type Leg = { p: TubePt[]; paw?: [number, number, number] };
-type Rig = { spine: TubePt[]; tail: TubePt[]; tailCap?: number; fh: Leg; ff: Leg; nh: Leg; nf: Leg; pawR?: number; mark?: Mark; legMark?: Mark; tailMark?: Mark; pre?: () => void; fur?: boolean; belly?: number };
+export type Mark = (x: Ctx) => void;
+export type Leg = { p: TubePt[]; paw?: [number, number, number] };
+export type Rig = { spine: TubePt[]; tail: TubePt[]; tailCap?: number; fh: Leg; ff: Leg; nh: Leg; nf: Leg; pawR?: number; mark?: Mark; legMark?: Mark; tailMark?: Mark; pre?: () => void; fur?: boolean; belly?: number };
 
 /** a standing hind leg: hip, knee forward, hock back, straight down to the paw */
-const H = (hx: number, hy: number, fx: number, w: number): Leg => ({ p: [[hx, hy, w * 1.7], [hx + (fx - hx) * 0.3 + 3.6, hy + (58 - hy) * 0.44, w * 1.12], [fx - 2.6, hy + (58 - hy) * 0.74, w * 0.6], [fx, 57.6, w * 0.58]] });
+export const H = (hx: number, hy: number, fx: number, w: number): Leg => ({ p: [[hx, hy, w * 1.7], [hx + (fx - hx) * 0.3 + 3.6, hy + (58 - hy) * 0.44, w * 1.12], [fx - 2.6, hy + (58 - hy) * 0.74, w * 0.6], [fx, 57.6, w * 0.58]] });
 /** a standing foreleg: shoulder, elbow a little back, wrist, paw */
-const Fo = (sx: number, sy: number, fx: number, w: number): Leg => ({ p: [[sx, sy, w * 1.55], [sx + (fx - sx) * 0.4 - 1.2, sy + (58 - sy) * 0.46, w * 1.02], [fx + 0.3, sy + (58 - sy) * 0.78, w * 0.64], [fx, 57.6, w * 0.6]] });
+export const Fo = (sx: number, sy: number, fx: number, w: number): Leg => ({ p: [[sx, sy, w * 1.55], [sx + (fx - sx) * 0.4 - 1.2, sy + (58 - sy) * 0.46, w * 1.02], [fx + 0.3, sy + (58 - sy) * 0.78, w * 0.64], [fx, 57.6, w * 0.6]] });
 
-function quad(x: Ctx, K: Kit, r: Rig, head: () => void) {
+export function quad(x: Ctx, K: Kit, r: Rig, head: () => void) {
   const pr = r.pawR ?? 2.6, furp = (x: Ctx) => { if (r.fur !== false) pattern(x, K, 'fur', -24, 0, 116, 64, 3); };
   const leg = (l: Leg, R: string[]) => { const e = l.p[l.p.length - 1], pw = l.paw ?? [e[0] + pr * 0.55, 59, 0];
     const lp = tube(l.p, 0.5, 0.5), lm = r.legMark ?? r.mark; part(x, lp, R, { lw: 0.5, fn: furp }); if (lm) clipTo(x, lp, () => lm(x));
@@ -86,7 +86,7 @@ const vstripes = (c: string, step: number, w: number, y0 = 0, y1 = 64): Mark => 
 const hbands = (c: string, y0: number, y1: number, step: number, w: number): Mark => x => { x.globalAlpha = 0.9; for (let y = y0; y < y1; y += step) line(x, c, w, -24, y, 116, y + 1.2); x.globalAlpha = 1; };
 const both = (...m: Mark[]): Mark => x => m.forEach(f => f(x));
 
-const claws = (x: Ctx, px: number, py: number, a: number, k = 1) => at(x, px, py, a, k, () => { for (let i = -1; i <= 1; i++) tri(x, '#f4eedc', 1.6, i * 1.5 - 0.6, 1.6, i * 1.5 + 0.6, 4.6, i * 1.7 + 0.6); });
+export const claws = (x: Ctx, px: number, py: number, a: number, k = 1) => at(x, px, py, a, k, () => { for (let i = -1; i <= 1; i++) tri(x, '#f4eedc', 1.6, i * 1.5 - 0.6, 1.6, i * 1.5 + 0.6, 4.6, i * 1.7 + 0.6); });
 // ---------------------------------------------------------------- the animals
 /** Cougar: muscular and long-bodied, forepaws up on a boulder, small round head snarling, very long heavy tail with a dark tip. */
 function cougar(x: Ctx, st: number, s: Spec) { const K = kit(st, s), ROCK = ramp('#7a766e');

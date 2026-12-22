@@ -4,6 +4,7 @@ import type { Ctx } from './lib';
 import { rng } from './lib';
 import { tube, poly, ell, tubeLoop, part, clipTo, stroke, line, dot, tri, type TubePt, type Pt } from './geom';
 import { kit, pattern, type Spec, type Kit } from './plans-a';
+import { quad, H, Fo, claws } from './plans-j';
 
 const CL = '#0c0806', GAPE = ['#140406', '#1c0608', '#24080a', '#2c0a0c', '#340c10', '#3c1014'], TONGUE = ['#8a5a4a', '#b07a66', '#c8927c', '#d8a690', '#e4b8a4', '#f0ccba'];
 const WATER = ['#0e2c4a', '#1c4c78', '#2c6ea0', '#4a94c4', '#86c0e0', '#c8e6f6'], FOAM = ['#6aa2c4', '#8ec0dc', '#b4daee', '#d4ecf8', '#eaf6fc', '#ffffff'];
@@ -145,4 +146,112 @@ function titan(x: Ctx, st: number, s: Spec) { const K = kit(st, s), sad: Mark = 
   snakeRig(x, K, { mark: blot('#24160a', 7, 54, 3.2, '#e0bc70'), head: [63, 15.6, 0.14, 1.8], iris: '#d8a030', broad: 1.12,
     segs: [[[2, 56, 1.6], [14, 59, 4.4], [34, 59, 7], [58, 58, 8.2], [76, 54, 8.6], [82, 46, 8.6]], [[82, 46, 8.6], [76, 38, 8.6], [60, 36, 8.6], [40, 37, 8.6], [22, 35, 8.4], [13, 27, 8.2]], [[13, 27, 8.2], [16, 18, 8], [30, 13, 7.8], [46, 13, 7.4], [60, 15, 6.8]]] }); }
 
-export const PLANS: Record<string, (x: Ctx, st: number, s: Spec) => void> = { nile, saltie, gator, deino, sarco, cobra, mamba, retic, anaconda, titan };
+// ---------------------------------------------------------------- giant panda
+/** Giant panda: sat upright on its rump the way it spends half its day, one black arm feeding a bamboo stalk into its mouth, black legs stuck out in front, round white head with black ears and the tilted black eye patches. */
+function panda(x: Ctx, st: number, s: Spec) {
+  const BK = ['#050506', '#101014', '#1c1c22', '#2a2a32', '#3a3a44', '#50505c'], WH = ['#807e76', '#b4b2a8', '#d6d4ca', '#ebe9e0', '#f8f7f1', '#ffffff'], BAM = ['#1e4a14', '#30701e', '#48962c', '#66b440', '#8ccc5e', '#b8e48c'];
+  const fur = (x: Ctx) => { const r = rng(3); for (let i = 0; i < 160; i++) { const px = 10 + r() * 70, py = 2 + r() * 58; x.globalAlpha = 0.35; line(x, '#9a988e', 0.5, px, py, px + 0.6, py + 2.4); } x.globalAlpha = 1; };
+  const stalk = (x0: number, y0: number, x1: number, y1: number, w: number, lv: readonly (readonly [number, number])[]) => { line(x, BAM[0], w + 1.1, x0, y0, x1, y1); line(x, BAM[3], w, x0, y0, x1, y1); for (let t = 0.14; t < 1; t += 0.2) { const px = x0 + (x1 - x0) * t, py = y0 + (y1 - y0) * t; line(x, BAM[0], 0.9, px - w * 0.6, py, px + w * 0.6, py + 0.3); }
+    for (const [t, a] of lv) at(x, x0 + (x1 - x0) * t, y0 + (y1 - y0) * t, a, 1, () => part(x, tubeLoop([[0, 0], [4, -1.9], [10, 0], [4, 1.9]]), BAM, { lw: 0.45 })); };
+  stalk(13, 60, 16, 4, 2.4, [[0.86, -0.5], [0.7, -2.6], [0.5, -0.3], [0.94, -2.2]]); stalk(22, 60, 23, 14, 2, [[0.8, -0.4], [0.6, -2.7], [0.92, -2.3]]);
+  part(x, tube([[57, 27, 6.6], [67, 33, 5.4], [72, 26, 4.6]], 0.8, 0.7), BK, { lw: 0.6 });                                                        // far arm
+  part(x, tube([[45, 49, 8], [59, 48, 7], [70, 46, 5.8]], 0.8, 0.7), BK, { lw: 0.6 }); part(x, ell(73.4, 45.4, 3.4, 4.6, 0.2), ['#3a3432', '#4e4844', '#625c58', '#787270', '#8e8884', '#a49e9a'], { lw: 0.5 });   // far leg and sole
+  part(x, tubeLoop([[25, 52], [23, 39], [28, 27], [40, 21], [53, 23], [62, 33], [64, 47], [57, 57], [36, 58.6]]), WH, { lw: 0.65, soft: 1.4, fn: fur });                                                              // body
+  part(x, tubeLoop([[36, 25], [44, 19], [56, 21], [63, 30], [60, 37], [50, 33], [41, 34]]), BK, { lw: 0.5, flat: true });                             // the black saddle over the shoulders
+  part(x, tubeLoop([[44, 15], [45, 6], [53, 1.6], [63, 3], [69, 10], [70, 18], [66, 25], [57, 28], [48, 25]]), WH, { lw: 0.65, soft: 1.3, fn: fur });   // head
+  for (const [ex, ey, er] of [[47.6, 5.6, 3.9], [64.6, 3.6, 3.7]] as const) part(x, ell(ex, ey, er, er), BK, { lw: 0.55 });
+  part(x, ell(63, 21, 5.6, 4.2, 0.1), ['#a8a69c', '#c8c6bc', '#dedcd2', '#eeece4', '#f8f7f1', '#ffffff'], { line: false });                           // muzzle
+  part(x, ell(61.4, 13, 2.7, 3.9, 0.5), BK, { line: false, flat: true }); part(x, ell(53.6, 14.6, 2.3, 3.5, 0.6), BK, { line: false, flat: true });  // eye patches
+  dot(x, '#ffffff', 61.8, 12.4, 0.8); dot(x, '#ffffff', 54, 14, 0.7);
+  part(x, ell(67.4, 18.6, 2.3, 1.7), BK, { line: false, flat: true }); stroke(x, '#101014', 0.9, [[67.4, 20.4], [66.6, 23], [62.6, 24.4]]);
+  part(x, tube([[38, 50, 9], [54, 55, 7.8], [66, 54, 6.4]], 0.8, 0.7), BK, { lw: 0.6 }); part(x, ell(70, 53.4, 3.9, 5.2, 0.15), ['#3a3432', '#4e4844', '#625c58', '#787270', '#8e8884', '#a49e9a'], { lw: 0.5 });   // near leg and sole
+  for (let i = 0; i < 4; i++) dot(x, '#2a2624', 68.6 + i * 1.1, 49.4 + Math.abs(i - 1.5) * 0.5, 0.75);
+  stalk(60, 46, 73, 6, 2.6, [[0.9, -0.3], [0.78, 0.5], [0.97, -1]]);
+  part(x, tube([[49, 30, 7.4], [59, 38, 6], [66, 31, 5]], 0.8, 0.8), BK, { lw: 0.6 });                                                              // near arm, paw round the stalk
+  void s; void st;
+}
+
+// ---------------------------------------------------------------- bears
+type BearO = { open?: number; sn?: number; nose?: string; iris?: string; pale?: boolean; hold?: () => void };
+/** a bear's head: domed skull, small round ears, short heavy muzzle, small eyes */
+function bearHead(x: Ctx, K: Kit, hx: number, hy: number, a: number, k: number, o: BearO = {}) {
+  at(x, hx, hy, a, k, () => { const op = o.open ?? 0, sn = o.sn ?? 1, X = (v: number) => (v > 8 ? 8 + (v - 8) * sn : v), S = (P: Pt[]) => P.map(p => [X(p[0]), p[1]] as Pt);
+    part(x, ell(2.6, -8, 2.5, 2.5), K.D, { lw: 0.5 });
+    if (op > 0.1) part(x, tubeLoop(S([[3, 3], [17, 2], [17 - op * 2, 3 + op * 5.4], [4, 5 + op * 1.4]])), GAPE, { line: false, flat: true });
+    x.save(); x.translate(2, 4); x.rotate(op * 0.42); x.translate(-2, -4);
+    part(x, tubeLoop(S([[0, 3.6], [8, 4], [15.6, 3.2], [16.6, 4.6], [11, 6.6], [2, 7.4]])), K.B, { lw: 0.55 });
+    if (op > 0.2) { part(x, tubeLoop(S([[6, 4.2], [10, 3.6], [13.6, 3.9], [10, 4.9]])), TONGUE, { line: false, flat: true }); tri(x, '#fffdf4', X(14), 3.6, X(15.6), 3.5, X(14.8), 0.8); for (let i = 0; i < 3; i++) tri(x, '#f4eedc', X(8 + i * 1.8), 4, X(9.2 + i * 1.8), 3.9, X(8.6 + i * 1.8), 2.8); }
+    x.restore();
+    part(x, tubeLoop(S([[-4, -6], [1, -8.6], [7, -7.6], [10.4, -4.4], [14.6, -2.8], [17.6, -1.4], [18.4, 1], [17, 3], [10, 3.8], [3, 5.6], [-3, 6.6], [-5.4, 0]])), K.B, { lw: 0.6, fn: x => { pattern(x, K, 'fur', -8, -10, 24, 9, 9); if (o.pale !== false) { x.globalAlpha = 0.85; dot(x, K.BL[4], X(14), 0.6, 4.6 * sn, 2.6); x.globalAlpha = 1; } } });
+    if (op > 0.2) { tri(x, '#fffdf4', X(13.6), 3, X(15.4), 2.8, X(14.4), 6.2); for (let i = 0; i < 3; i++) tri(x, '#f4eedc', X(7.6 + i * 1.8), 3.7, X(8.8 + i * 1.8), 3.6, X(8.2 + i * 1.8), 4.9); }
+    else stroke(x, CL, 0.7, S([[17, 2.6], [12, 3.6], [7, 4]]));
+    o.hold?.();
+    part(x, ell(-0.6, -8, 2.7, 2.7), K.B, { lw: 0.55, fn: x => dot(x, K.D[1], -0.4, -7.6, 1.3, 1.4) });
+    part(x, ell(X(18), -0.6, 1.7, 1.4), [o.nose ?? '#0c0a0a', o.nose ?? '#0c0a0a', '#1a1616', '#2a2424', '#3a3434', '#5a5454'], { line: false });
+    dot(x, CL, 8.6, -3.4, 1.5, 1.4); dot(x, o.iris ?? '#6a4420', 8.6, -3.4, 0.8, 0.8); dot(x, '#ffffff', 8.9, -3.8, 0.35); stroke(x, K.B[0], 0.8, [[6.4, -5.2], [8.8, -5.6], [11, -4.4]]); });
+}
+const pawClaws = (x: Ctx, L: readonly (readonly [number, number])[]) => { for (const [px, py] of L) for (let i = 0; i < 4; i++) tri(x, '#141010', px + i * 1.6, py - 0.9, px + i * 1.6 + 1.1, py - 0.7, px + i * 1.6 + 2.4, py + 1.3); };
+
+/** Brown bear: the salmon run. Planted in a rushing river, shoulder hump high, a fat salmon thrashing crosswise in its jaws. */
+function grizzly(x: Ctx, st: number, s: Spec) { const K = kit(st, s), SAL = ['#5a2a2e', '#a04a4e', '#d0706c', '#e89a92', '#c8ccd0', '#f4f6f8'];
+  quad(x, K, { spine: [[20, 36, 10.4], [31, 33, 12.4], [44, 31, 13], [55, 26, 14], [63, 25, 11.4], [69, 26, 9]], pawR: 4.6, belly: 0.25,
+    mark: x => { x.globalAlpha = 0.5; part(x, tube([[20, 28, 4], [34, 23, 5], [48, 19, 5.4], [58, 16, 5], [66, 20, 4]], 1, 1), K.BL, { line: false, flat: true }); x.globalAlpha = 1; },
+    tail: [[12, 34, 3.4], [9, 37, 2.6]], tailCap: 1.2, fh: H(30, 42, 32, 4.4), ff: Fo(64, 40, 68, 4.4), nh: H(24, 43, 23, 5.2), nf: Fo(57, 41, 57, 5.4) },
+    () => bearHead(x, K, 72, 27.6, 0.08, 1.22, { open: 0.5, hold: () => { at(x, 13, 6, 1.36, 1, () => { part(x, tubeLoop([[-9, 0], [-13.6, -3.6], [-12.4, 0], [-13.6, 3.6]]), SAL, { lw: 0.5 }); part(x, tubeLoop([[-10, 0], [-4, -3.2], [4, -3.4], [9, -1.4], [10.6, 0.6], [8, 2.6], [2, 3.4], [-5, 2.6]]), SAL, { lw: 0.55, fn: x => { x.globalAlpha = 0.9; part(x, tubeLoop([[-9, 0.4], [0, 1], [9, 0.8], [6, 3], [-4, 3]]), ['#c8ccd0', '#dadde0', '#e8eaec', '#f2f4f6', '#fafbfc', '#ffffff'], { line: false, flat: true }); x.globalAlpha = 1; for (let i = 0; i < 6; i++) dot(x, '#3a1c20', -6 + i * 2.6, -1.6 + (i % 2) * 0.8, 0.5); } }); dot(x, CL, 7.4, -0.6, 0.8); }); } }));
+  surface(x, 51, 6, 90, [[14, 6, -3], [30, 7, -1], [50, 5, 0], [66, 7, 2]], 10); }
+
+/** Cave bear: reared to its full height domed forehead, arms spread with long claws, roaring. */
+function caveBear(x: Ctx, st: number, s: Spec) { const K = kit(st, s);
+  quad(x, K, { spine: [[42, 48, 12], [45, 39, 13], [50, 30, 13], [55, 22, 12], [59, 16, 9.6], [61, 12, 8]], pawR: 4.8, belly: 0.5,
+    tail: [[34, 50, 3.4], [31, 52, 2.6]], tailCap: 1.2,
+    fh: { p: [[48, 50, 7.4], [56, 54, 6], [52, 57.4, 4.6]], paw: [57, 59, 0] }, ff: { p: [[60, 22, 6], [71, 22, 4.8], [79, 16, 4]], paw: [81.6, 13.6, -0.8] },
+    nh: { p: [[41, 50, 8.6], [50, 55, 6.6], [44, 57.6, 5]], paw: [50, 59, 0] }, nf: { p: [[55, 27, 7.4], [65, 34, 5.8], [74, 31, 4.8]], paw: [77.6, 29.6, -0.4] } },
+    () => { claws(x, 83.4, 12, -0.8, 1.6); claws(x, 79.6, 28.8, -0.3, 1.6); pawClaws(x, [[49, 59.4], [56, 59.4]]); bearHead(x, K, 62, 7.6, -0.42, 1.24, { open: 1 }); }); }
+
+/** Polar bear: the long-necked sea bear pacing the edge of an ice floe, head low and reaching, big furred paws, black nose and eye on cream-white. */
+function polar(x: Ctx, st: number, s: Spec) { const K = kit(st, s), ICE = ['#5a8eb0', '#8ab8d4', '#b8daec', '#d8eef8', '#eef8fc', '#ffffff'];
+  part(x, tubeLoop([[2, 60], [6, 55], [30, 54], [62, 54.6], [88, 55.6], [94, 60], [80, 66], [20, 66]]), ICE, { lw: 0.6, fn: x => { for (const [a, b, c, d] of [[14, 58, 26, 64], [40, 57, 46, 65], [64, 58, 76, 64]] as const) line(x, ICE[1], 1, a, b, c, d); } });
+  quad(x, K, { spine: [[19, 34, 10.4], [30, 31, 12.4], [43, 31, 12.6], [55, 33, 11.4], [64, 36, 9], [72, 39.6, 7.2], [78, 43, 6.2]], pawR: 4.8, belly: 0.3,
+    mark: x => { x.globalAlpha = 0.5; stroke(x, K.B[1], 1.1, [[50, 27], [47, 35], [50, 43]]); stroke(x, K.B[1], 1.1, [[30, 27], [26, 35], [28, 43]]); x.globalAlpha = 1; },
+    tail: [[11, 33, 3.2], [8, 36, 2.4]], tailCap: 1.2, fh: H(29, 40, 33, 4.2), ff: Fo(62, 40, 69, 4.2), nh: H(23, 41, 21, 5), nf: Fo(55, 41, 55, 5.2) },
+    () => { pawClaws(x, [[23, 59.4], [57, 59.4], [71, 59.4]]); bearHead(x, K, 80, 45, 0.3, 1.06, { sn: 1.16, pale: false, iris: '#1a1410' }); }); }
+
+/** Short-faced bear: the tallest and fastest bear, running on long legs, lean body, short broad muzzle. */
+function shortFace(x: Ctx, st: number, s: Spec) { const K = kit(st, s);
+  quad(x, K, { spine: [[20, 30, 9], [31, 27, 10.6], [44, 26, 10.8], [55, 24, 11.4], [63, 21, 9.4], [69, 17.6, 7.6]], pawR: 4.4, belly: 0.35,
+    tail: [[12, 29, 3], [9, 32, 2.2]], tailCap: 1.2,
+    fh: { p: [[28, 34, 5.6], [20, 44, 4.2], [12, 50, 3.2], [8, 56, 2.9]], paw: [7, 58.4, -0.3] }, ff: { p: [[62, 30, 5.4], [72, 38, 4], [80, 42, 3.1], [86, 48, 2.8]], paw: [88.6, 50, 0.5] },
+    nh: { p: [[24, 35, 6.6], [30, 46, 4.8], [24, 53, 3.6], [26, 57, 3.3]], paw: [29, 59, 0] }, nf: { p: [[56, 31, 6.4], [60, 43, 4.6], [58, 52, 3.6], [60, 57, 3.3]], paw: [63, 59, 0] } },
+    () => { pawClaws(x, [[29, 59.4], [63, 59.4]]); claws(x, 90.6, 51, 0.6, 1.1); bearHead(x, K, 72, 14.6, -0.06, 1.16, { sn: 0.74, open: 0.55 }); }); }
+
+// ---------------------------------------------------------------- terror bird
+/** Terror bird: a flightless killer taller than a man, mid-stride on long running legs, neck drawn back to hammer down with a hatchet beak as long as its skull, small useless wings, stiff tail fan. */
+function terror(x: Ctx, st: number, s: Spec) { const K = kit(st, s), HORN = ['#5a4410', '#9a7a20', '#c8a430', '#e4c450', '#f2da7a', '#fbeeb0'], SCL = ['#3a3220', '#5e5234', '#82744a', '#a49664', '#c2b684', '#dcd2a8'];
+  const feath = (x: Ctx) => { pattern(x, K, 'feathers', -10, -10, 110, 80, 3); };
+  const foot = (fx: number, fy: number) => { for (const [dx, dy] of [[8, 0.6], [6, -1.6], [-3.4, 0.4]] as const) { line(x, SCL[0], 2.6, fx, fy, fx + dx, fy + dy); line(x, SCL[3], 1.6, fx, fy, fx + dx, fy + dy); tri(x, CL, fx + dx - 0.4, fy + dy - 1, fx + dx - 0.4, fy + dy + 1, fx + dx + (dx > 0 ? 3.4 : -2.6), fy + dy + 1.2); } };
+  const leg = (hip: Pt, heel: Pt, ft: Pt, R: string[]) => { part(x, tube([[heel[0], heel[1], 2], [(heel[0] + ft[0]) / 2 + 0.6, (heel[1] + ft[1]) / 2, 1.8], [ft[0], ft[1], 2]], 0.6, 0.6), SCL, { lw: 0.55, fn: x => { for (let i = 0; i < 6; i++) line(x, SCL[0], 0.6, heel[0] - 3 + (ft[0] - heel[0]) * i / 6, heel[1] + (ft[1] - heel[1]) * i / 6, heel[0] + 3 + (ft[0] - heel[0]) * i / 6, heel[1] + (ft[1] - heel[1]) * i / 6 + 0.6); } }); foot(ft[0], ft[1] + 1);
+    part(x, tube([[hip[0], hip[1], 6.4], [(hip[0] + heel[0]) / 2 + 1.6, (hip[1] + heel[1]) / 2, 4.6], [heel[0], heel[1], 2.4]], 0.7, 0.6), R, { lw: 0.6, fn: feath }); };
+  leg([44, 28], [59, 39], [66, 54], K.D);
+  x.save(); x.translate(0, -9);                                                                                    // far leg, reaching forward
+  for (let i = 0; i < 6; i++) part(x, tubeLoop([[21, 30 + i * 1.6], [9 - i * 0.6, 24 + i * 3.4], [7.6 - i * 0.4, 27 + i * 3.4], [20, 33.6 + i * 1.4]]), i % 2 ? K.D : K.B, { lw: 0.45 });   // tail fan
+  const body: TubePt[] = [[18, 33, 5], [27, 31, 9.4], [38, 30, 11.6], [48, 28, 10.6], [54, 25, 8]];
+  part(x, tube(body, 0.8, 0.7), K.B, { soft: 1.3, lw: 0.65, fn: x => { x.globalAlpha = 0.9; part(x, tube(off(body, -0.7, 0.42), 0.6, 0.6), K.BL, { line: false, flat: true }); x.globalAlpha = 1; feath(x); } });
+  part(x, tubeLoop([[26, 26], [36, 23.6], [46, 26], [44, 33], [34, 37], [24, 34]]), K.D, { lw: 0.5, fn: x => { feath(x); for (let i = 0; i < 5; i++) stroke(x, K.D[0], 0.8, [[28 + i * 3.6, 26.6], [27 + i * 3.6, 31], [25.6 + i * 3.6, 35]]); } });   // the small folded wing
+  const neck: TubePt[] = [[53, 26, 7], [58, 19, 5.4], [59, 12, 4.4], [56, 5.6, 4]];
+  part(x, tube(neck, 0.7, 0.7), K.B, { soft: 1.2, lw: 0.65, fn: x => { x.globalAlpha = 0.9; part(x, tube(off(neck, -0.7, 0.4), 0.6, 0.6), K.BL, { line: false, flat: true }); x.globalAlpha = 1; feath(x); } });
+  at(x, 56, 5, 0.34, 0.98, () => {
+    for (let i = 0; i < 4; i++) part(x, tubeLoop([[-2, -3 + i * 0.4], [-8 + i, -6.4 + i * 2.4], [-7 + i, -4 + i * 2.4], [-1, -0.6 + i * 0.6]]), K.D, { lw: 0.4 });                               // crest
+    part(x, poly([[4, 0.4], [19, 1.6], [16.4, 6.4], [5, 4]]), GAPE, { line: false, flat: true });
+    x.save(); x.translate(3, 2); x.rotate(0.3); x.translate(-3, -2);
+    part(x, tubeLoop([[1, 1.6], [9, 2.2], [17, 2.4], [18.4, 3.4], [15, 5.2], [7, 5.6], [1, 5]]), HORN, { lw: 0.6 });                                                                              // lower mandible
+    x.restore();
+    part(x, tubeLoop([[-3.4, -4.6], [1, -6.2], [6, -5.2], [8, -2], [7, 2.4], [1, 4.6], [-3.6, 3]]), K.B, { lw: 0.6, fn: feath });                                                                // skull
+    part(x, tubeLoop([[5, -5.6], [11, -7], [18, -5.6], [22.4, -1.6], [23.4, 3.2], [21.6, 6.6], [20, 3.4], [16, 1.6], [9, 1.6], [5.6, 1.4]]), HORN, { lw: 0.65, fn: x => { x.globalAlpha = 0.7; part(x, tubeLoop([[18, -3], [22.6, 0], [22.8, 5], [20.6, 3]]), ['#2a1c08', '#3a280c', '#4a3410', '#5a4014', '#6a4c18', '#7a581c'], { line: false, flat: true }); x.globalAlpha = 1; } });   // the hatchet beak, dark at the hook
+    dot(x, CL, 11.6, -3.6, 0.9, 0.6);
+    stroke(x, K.B[0], 1.5, [[-0.6, -4.8], [3, -5.6], [6.4, -3.4]]); dot(x, CL, 3.2, -2.6, 2, 1.8); dot(x, '#f0c020', 3.2, -2.6, 1.3, 1.2); dot(x, CL, 3.5, -2.6, 0.6, 0.6);
+  });
+  x.restore();
+  leg([38, 29], [35, 44], [40, 57.6], K.B);                                                                                   // near leg, planted
+}
+
+export const PLANS: Record<string, (x: Ctx, st: number, s: Spec) => void> = { nile, saltie, gator, deino, sarco, cobra, mamba, retic, anaconda, titan, panda, grizzly, caveBear, polar, shortFace, terror };
