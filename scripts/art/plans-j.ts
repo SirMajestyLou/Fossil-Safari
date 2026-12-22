@@ -144,14 +144,13 @@ function tiger(x: Ctx, st: number, s: Spec) { const K = kit(st, s), C = '#1c1410
     nh: { p: [[30, 49, 7.8], [41, 54.6, 5.2], [33, 57.6, 3.6]], paw: [39, 59, 0] }, nf: { p: [[55, 25, 6.2], [66, 28.6, 4.6], [75, 24.6, 3.6]], paw: [78.6, 23, -0.5] } },
     () => { claws(x, 82.6, 6.6, -0.8, 1.2); claws(x, 80.4, 22.4, -0.4, 1.2); catHead(x, K, 65, 9.6, -0.3, 1.1, { open: 1, fang: 1.7, ruff: true, iris: '#f0d040', earBack: C, face: x => { dot(x, '#fffaf0', 5.6, -4.6, 2.4, 1.3); dot(x, '#fffaf0', 1.4, 2, 3, 2.4); for (const [a, b, c, d] of [[-2, -5.6, 1.6, -3.6], [-3, -0.6, 0.6, 0.4], [-2.4, 3, 1.4, 3.4]] as const) line(x, C, 1.2, a, b, c, d); } }); }); }
 
-/** Sabre-tooth cat: the ambush crouch. Chest low to the ground, haunches bunched high to spring, forelegs stretched out ahead, bear-heavy shoulders, bobtail up, jaws swung wide with both long sabres clear. */
+/** Sabre-tooth cat: built like a bear in front. Huge neck and shoulders dropping to a low rump and a bobtail, jaws swung wide open the way it struck, both long sabres clear, a heavy forepaw raised with claws out. */
 function sabre(x: Ctx, st: number, s: Spec) { const K = kit(st, s), sab = st === 2 ? 11 : st === 1 ? 6 : 3;
-  quad(x, K, { spine: [[22, 35, 9], [32, 33, 10.8], [44, 35, 11.2], [55, 39, 11.8], [63, 41.6, 9.6], [69, 42.6, 7.8]], pawR: 4, belly: 0.75,
-    mark: both(spots(12, 50, 1.5, K.B[1], 0.5), x => { x.globalAlpha = 0.5; for (let i = 0; i < 6; i++) line(x, K.B[0], 1.6, 24 + i * 6, 23 + i * 0.6, 27 + i * 6, 33 + i * 0.8); x.globalAlpha = 1; }),
-    tail: [[16, 31, 2.9], [12, 26, 2.6]], tailCap: 1.2,
-    fh: { p: [[31, 40, 6.6], [40, 50, 4.6], [33, 56, 3.2]], paw: [38, 59, 0] }, ff: { p: [[62, 45, 5.6], [72, 51, 4.2], [82, 53.6, 3.4]], paw: [86, 55.4, 0] },
-    nh: { p: [[24, 40, 8], [34, 50.6, 5.4], [25, 56.4, 3.8]], paw: [31, 59, 0] }, nf: { p: [[57, 46, 6.8], [66, 54, 4.8], [76, 57, 3.8]], paw: [80.4, 58.6, 0] } },
-    () => { claws(x, 83, 58.2, 0.1, 1.1); catHead(x, K, 72, 39.6, -0.1, 1.14, { sabre: sab, open: 1.5, fang: 0.01, broad: 1.08, iris: '#e8e070', earBack: '#6a4a28' }); }); }
+  quad(x, K, { spine: [[22, 40, 7.4], [32, 37, 9.4], [45, 33, 11], [57, 27.6, 13], [65, 23, 11], [70, 19.6, 8.6]], mark: both(spots(12, 50, 1.5, K.B[1], 0.5), x => { x.globalAlpha = 0.5; for (let i = 0; i < 6; i++) line(x, K.B[0], 1.6, 30 + i * 6, 22 - i * 1.4, 33 + i * 6, 32 - i * 1.4); x.globalAlpha = 1; }), pawR: 4, belly: 0.75,
+    tail: [[17, 40, 2.8], [12, 43, 2.5]], tailCap: 1.2,
+    fh: H(29, 43, 32, 3.6), ff: { p: [[67, 34, 6], [76, 40, 4.4], [83, 37, 3.4]], paw: [86.6, 35.4, -0.5] }, nh: H(24, 44, 23, 4.3), nf: Fo(59, 38, 59, 5.2) },
+    () => { claws(x, 88, 34.8, -0.5, 1.15); for (let i = 0; i < 8; i++) tri(x, K.B[1], 46 + i * 2.8, 22.4 - i * 1.1, 49.6 + i * 2.8, 21.4 - i * 1.1, 46 + i * 2.8, 17.4 - i * 1.1);
+      catHead(x, K, 73.6, 17.6, -0.42, 1.14, { sabre: sab, open: 1.7, fang: 0.01, broad: 1.08, iris: '#e8e070', earBack: '#6a4a28' }); }); }
 
 /** Grey wolf: thick winter coat, deep chest and heavy ruff, planted on all fours with its muzzle thrown up in a howl, brush tail hanging. */
 function wolf(x: Ctx, st: number, s: Spec) { const K = kit(st, s);
