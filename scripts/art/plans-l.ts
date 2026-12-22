@@ -120,6 +120,17 @@ function veloci(x: Ctx, st: number, s: Spec) { const K = kit(st, s), F = ramp('#
     na: { p: [[51, 34, 2.2], [56, 38, 1.6], [60, 40, 1.2]], foot: [61, 40.6, 0.5], hand: true, k: 0.9 } },
     () => dHead(x, K, 61, 33, 0.3, 0.64, { open: 0.7, sn: 1.1, deep: 0.85, iris: '#f4c020', under: () => plume(x, F, [[0, -4], [-5, -9], [-9, -6], [-8, 0], [-3, 3]], 5, 2, -2) })); }
 
+/** Velociraptor, version two: the stalk. Small, lean and low, head sunk below the hips, stiff tail out behind, one foot lifted with the sickle claw cocked, quill feathers on arm, crest and tail tip. */
+function veloci2(x: Ctx, st: number, s: Spec) { const K = kit(st, s);
+  const quills = (bx: number, by: number, a0: number, a1: number, n: number, len: number) => { for (let pass = 0; pass < 2; pass++) for (let i = 0; i < n; i++) { const a = a0 + (a1 - a0) * i / (n - 1), l = len * (0.75 + 0.25 * Math.sin(i / (n - 1) * 3.14)); line(x, pass ? (i % 2 ? '#f4ecd4' : '#3a2414') : CL, pass ? 1.5 : 2.7, bx, by, bx + Math.cos(a) * l, by + Math.sin(a) * l); } };
+  dino(x, K, { spine: [[2, 21, 1], [13, 23, 1.9], [25, 26, 3.8], [35, 29, 6.6], [45, 30, 6.6], [52, 26, 4.8], [57, 21, 4]], belly: 0.7,
+    back: () => quills(4, 21.4, 2.5, 3.9, 6, 8),
+    mark: x => { bars(x, '#3a2414', 0.9, 6, 62, 12, 10, 42, 1.4, 2); stroke(x, '#f4ecd4', 2, [[46, 36], [53, 31], [58, 25]], 0.9); },
+    nl: { p: [[35, 33, 5.6], [40, 42, 3.7], [34, 50, 2.1], [38, 56.4, 1.9]], sickle: true }, fl: { p: [[40, 33, 5.2], [48, 39, 3.5], [46, 46, 2], [52, 49, 1.8]], foot: [53, 50, -0.2], sickle: true, k: 1.2 },
+    mid: () => quills(49, 32, 2.2, 3.5, 6, 10),
+    na: { p: [[50, 32, 2.3], [56, 36, 1.7], [61, 36, 1.3]], foot: [62, 36.4, 0.2], hand: true, k: 1 } },
+    () => dHead(x, K, 58, 19, 0.14, 0.68, { open: 0.7, sn: 1.12, deep: 0.85, iris: '#f4c020', under: () => quills(0, -4, 3.3, 4.3, 5, 7) })); }
+
 /** Utahraptor: the display. Standing tall on one leg, the other raised to show the great sickle claw, head back in a scream, crest up. */
 function utah(x: Ctx, st: number, s: Spec) { const K = kit(st, s), F = ramp('#16120e'), RED = ramp('#c8321c');
   dino(x, K, { spine: [[2, 44, 1.2], [12, 41, 2.4], [24, 37, 4.8], [35, 33, 8.2], [45, 28, 8.2], [51, 21, 5.8], [54, 14, 4.6]], fur: true, belly: 0.5,
@@ -296,4 +307,5 @@ function tikta(x: Ctx, st: number, s: Spec) { const K = kit(st, s), S: TubePt[] 
     dot(x, CL, 5.6, -4.2, 1.4, 1.3); dot(x, '#e8d040', 5.6, -4.2, 0.8); dot(x, CL, 5.8, -4.2, 0.4); dot(x, CL, 16.4, -0.8, 0.5); });
   surface(x, 53.6, -2, 44, [[4, 4, -1], [40, 5, 2]], 8); }
 
-export const PLANS: Record<string, (x: Ctx, st: number, s: Spec) => void> = { allo, rex, giga, carno, spino, veloci, utah, galli, pachy, iguano, para, theri3, stego, anky, trike, brachio, diplo, argent, megal, dimet, tikta };
+export const PLANS: Record<string, (x: Ctx, st: number, s: Spec) => void> = { allo, rex, giga, carno, spino, veloci: veloci2, utah, galli, pachy, iguano, para, theri3, stego, anky, trike, brachio, diplo, argent, megal, dimet, tikta };
+void veloci;
