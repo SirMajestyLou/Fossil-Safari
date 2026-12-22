@@ -349,6 +349,40 @@ function panda8(x: Ctx, st: number, s: Spec) { const K0 = kit(st, s);
   void s; void st;
 }
 
+/** Giant panda, version nine: the same solid bear, sat down. Facing you on its rock, broad white belly, black legs out in front with the soles showing, black arms from the shoulder yoke, bamboo cane clamped in its jaws and steadied with one paw. */
+function panda9(x: Ctx, st: number, s: Spec) { const K0 = kit(st, s);
+  const BK = ['#040405', '#0e0e12', '#1c1c22', '#2e2e38', '#464650', '#666672'], BF = ['#020203', '#060608', '#0c0c10', '#141418', '#1c1c22', '#26262e'], WH = ['#565a62', '#8e9298', '#bcbec2', '#dcdcda', '#f2f1ec', '#ffffff'], WD = ['#44484e', '#70747a', '#989a9e', '#b8b8b6', '#d0cfca', '#e4e3de'], BAM = ['#1e4a14', '#30701e', '#48962c', '#66b440', '#8ccc5e', '#b8e48c'], RK = ['#3a3c40', '#585a5e', '#787a7c', '#989a9a', '#b4b6b4', '#d0d2ce'];
+  const K: Kit = { ...K0, B: WH, D: WD, BL: WH };
+  const cane = (x0: number, y0: number, x1: number, y1: number, w: number) => { const L = Math.hypot(x1 - x0, y1 - y0), n = Math.max(2, Math.round(L / 9)), ux = (x1 - x0) / L, uy = (y1 - y0) / L, nx = -uy, ny = ux;
+    line(x, '#123010', w + 1.1, x0, y0, x1, y1);
+    for (let i = 0; i < n; i++) { const a0 = i / n, a1 = (i + 1) / n, ax = x0 + (x1 - x0) * a0, ay = y0 + (y1 - y0) * a0, bx = x0 + (x1 - x0) * a1, by = y0 + (y1 - y0) * a1; line(x, BAM[i % 2 ? 2 : 3], w, ax, ay, bx, by); line(x, BAM[5], w * 0.28, ax - nx * w * 0.2 + ux, ay - ny * w * 0.2 + uy, bx - nx * w * 0.2 - ux, by - ny * w * 0.2 - uy); }
+    for (let i = 1; i < n; i++) { const px = x0 + (x1 - x0) * i / n, py = y0 + (y1 - y0) * i / n; line(x, BAM[0], 1.3, px - nx * w * 0.5, py - ny * w * 0.5, px + nx * w * 0.5, py + ny * w * 0.5); } };
+  const leaf = (lx: number, ly: number, a: number, k = 1) => at(x, lx, ly, a, k, () => part(x, tubeLoop([[0, 0], [4, -2.9], [10, -2.2], [16, 0], [10, 2.2], [4, 2.9]]), BAM, { lw: 0.55, fn: x => line(x, BAM[0], 0.7, 1, 0, 14, 0) }));
+  const spray = (lx: number, ly: number, a: number, k = 1) => { for (const d of [-0.5, 0.5]) leaf(lx, ly, a + d, k); };
+  const PAD = ['#7a5a4c', '#987462', '#b48e7a', '#cca892', '#e0c0aa', '#f0d6c2'];
+  cane(5, 62, 6, 14, 3.6); spray(6, 15, -1.57, 0.8); cane(14, 62, 16, -6, 4.6); spray(16, -5, -0.6); spray(16, -5, -2.5);
+  part(x, tubeLoop([[4, 66], [8, 60], [22, 58], [50, 59], [74, 58], [84, 61], [86, 66]]), RK, { lw: 0.6, fn: x => { stroke(x, RK[0], 0.9, [[24, 60], [30, 66]]); stroke(x, RK[0], 0.9, [[62, 59], [58, 66]]); } });
+  const hair = (x: Ctx) => { x.globalAlpha = 0.85; };
+  part(x, tubeLoop([[28, 57], [25, 42], [29, 27], [44, 20], [59, 27], [63, 42], [60, 57], [44, 60]]), WH, { lw: 0.75, soft: 1.6, fn: x => { x.globalAlpha = 0.55; stroke(x, WH[1], 1.1, [[37, 42], [36, 49], [38, 55]]); stroke(x, WH[1], 1.1, [[51, 42], [52, 49], [50, 55]]); x.globalAlpha = 1; } });
+  part(x, tubeLoop([[27, 36], [29, 26], [36, 21], [52, 21], [59, 26], [61, 36], [52, 31], [36, 31]]), BK, { lw: 0.55 });                       // the yoke
+  for (const k of [-1, 1]) { const X = (v: number) => 44 + k * v;                                                                                // hind legs, soles to the viewer
+    part(x, tube([[X(11), 52, 7.6], [X(19), 56, 6.6], [X(25), 55, 6]], 1, 0.8), BK, { lw: 0.65, fn: x => { hair(x); stroke(x, BK[5], 1.6, [[X(9), 47.6], [X(18), 50.6], [X(24), 50]]); x.globalAlpha = 1; } });
+    part(x, ell(X(27), 53, 5, 6.2), BK, { lw: 0.65 }); part(x, ell(X(27), 54.6, 2.9, 3.2), PAD, { line: false }); for (let i = 0; i < 3; i++) dot(x, PAD[4], X(27) - 2.6 + i * 2.6, 49.4 + Math.abs(i - 1) * 0.7, 1.15); }
+  part(x, tube([[31, 29, 6.8], [26, 38, 6], [29, 47, 5.4]], 1, 0.9), BK, { lw: 0.65, fn: x => { hair(x); line(x, BK[5], 1.6, 27, 31, 23.6, 40); x.globalAlpha = 1; } });   // arm resting on the knee
+  for (let i = 0; i < 3; i++) tri(x, '#f4eedc', 27.6 + i * 1.9, 51, 28.8 + i * 1.9, 51, 28.6 + i * 2, 53.6);
+  part(x, tube([[57, 29, 6.8], [64, 36, 5.8], [68, 28, 5.2]], 1, 0.9), BK, { lw: 0.65, fn: x => { hair(x); line(x, BK[5], 1.6, 61, 30, 66.6, 37); x.globalAlpha = 1; } });  // arm lifting the cane
+      at(x, 44, 9, 0, 1, () => { const EYE = [0, 0];
+        for (const k of [-1, 1]) part(x, ell(k * 11.2, -10.4, 4.4, 4.2), BK, { lw: 0.6 });
+        part(x, tubeLoop([[-14.6, 0], [-13, -8], [-6, -12.6], [6, -12.6], [13, -8], [14.6, 0], [11.6, 8.6], [0, 12.4], [-11.6, 8.6]]), WH, { lw: 0.75, soft: 1.5 });
+        for (const k of [-1, 1]) { at(x, k * 5.8, -1.6, k * -0.55, 1, () => part(x, ell(0, 0, 3.3, 4.8), BF, { line: false, flat: true })); x.fillStyle = '#ffffff'; x.fillRect(k * 5.6 - 0.75 + EYE[k < 0 ? 0 : 1], -3.6, 1.5, 1.7);  }
+        part(x, ell(0, 4.6, 5.6, 4), ['#a0a29c', '#c4c6c0', '#dcddd6', '#eeeee8', '#f8f8f2', '#ffffff'], { line: false });
+        part(x, ell(0, 2.6, 2.7, 1.8), BF, { line: false, flat: true }); line(x, '#101014', 0.9, 0, 4.2, 0, 5.8);
+        for (const k of [-1, 1]) tri(x, '#fffdf4', k * 4.2, 6.4, k * 2.2, 6.6, k * 3.2, 9.2); });
+  cane(34, 19, 72, 24, 4); spray(72, 24, 0.1, 0.85); leaf(34, 19, 2.9, 0.8);
+  part(x, ell(68.6, 25, 4.6, 4.2), BF, { lw: 0.6 }); for (let i = 0; i < 3; i++) tri(x, '#f4eedc', 66 + i * 1.9, 21.6, 67.2 + i * 1.9, 21.6, 67 + i * 1.9, 19);
+  void s; void st; void K; void poly;
+}
+
 /** Brown bear: the salmon run. Planted in a rushing river, shoulder hump high, head up with a big red sockeye salmon held crosswise in its jaws, tail still flapping. */
 function grizzly(x: Ctx, st: number, s: Spec) { const K = kit(st, s), RED = ['#5a0e10', '#8e1a1a', '#c02a24', '#dc4434', '#ec6a52', '#f8a088'], GRN = ['#1e3a1c', '#2e5a2a', '#44783a', '#5e9650', '#80b470', '#a8d098'];
   quad(x, K, { spine: [[20, 36, 10.4], [31, 33, 12.4], [44, 31, 13], [55, 26, 14], [62, 23, 11.4], [67, 21, 9]], pawR: 4.6, belly: 0.25,
@@ -425,5 +459,5 @@ function terror(x: Ctx, st: number, s: Spec) { const K = kit(st, s), HORN = ['#5
   leg([38, 29], [35, 44], [40, 57.6], K.B);                                                                                   // near leg, planted
 }
 
-void [panda, panda2, panda3, panda4, panda5, panda6, panda7, caveBear];
-export const PLANS: Record<string, (x: Ctx, st: number, s: Spec) => void> = { nile, saltie, gator, deino, sarco, cobra, mamba, retic, anaconda, titan, panda: panda8, grizzly, caveBear: caveBear2, polar, shortFace, terror };
+void [panda, panda2, panda3, panda4, panda5, panda6, panda7, panda8, caveBear];
+export const PLANS: Record<string, (x: Ctx, st: number, s: Spec) => void> = { nile, saltie, gator, deino, sarco, cobra, mamba, retic, anaconda, titan, panda: panda9, grizzly, caveBear: caveBear2, polar, shortFace, terror };
