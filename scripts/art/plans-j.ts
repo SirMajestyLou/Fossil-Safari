@@ -182,7 +182,7 @@ function thyla(x: Ctx, st: number, s: Spec) { const K = kit(st, s), C = '#1e120a
 
 /** Spotted hyena: the hunched prowl. Long forelegs and high shoulders, back falling away to a low rump on short hind legs, thick neck carrying the head slung low and forward, round ears, blunt black muzzle in a grin, dark blotches fading down the legs, black feet and tail brush. */
 function hyena(x: Ctx, st: number, s: Spec) { const K = kit(st, s), DK = '#1e140e', sp = spots(23, 90, 2.1, '#2e1c0e', 0.95), fade = spots(31, 90, 1.5, '#2e1c0e', 0.85), socks: Mark = x => { x.globalAlpha = 0.9; x.fillStyle = DK; x.fillRect(-20, 53, 140, 9); x.globalAlpha = 1; };
-  quad(x, K, { spine: [[21, 42, 6.6], [31, 39, 8.4], [43, 34, 9.4], [54, 29, 10.4], [62, 28, 9], [69, 31, 7.2], [74, 34, 6]], legMark: both(fade, socks), belly: 0.7,
+  quad(x, K, { spine: [[21, 41.4, 5.6], [31, 38.4, 7.1], [43, 33.4, 8], [54, 28.6, 9], [62, 27.6, 7.9], [69, 30.6, 6.5], [74, 33.6, 5.6]], legMark: both(fade, socks), belly: 0.7,
     mark: both(x => { x.globalAlpha = 0.45; part(x, tube([[20, 37, 3], [32, 33, 3.6], [44, 27.6, 4], [55, 22, 4.2], [64, 22, 3.4]], 1, 1), ramp('#6a4a26'), { line: false, flat: true }); x.globalAlpha = 0.6;
       stroke(x, '#4a3018', 1.1, [[50, 26], [47, 34], [50, 42]]); stroke(x, '#4a3018', 1.1, [[33, 34], [29, 41], [31, 48]]); for (let i = 0; i < 4; i++) line(x, '#4a3018', 0.8, 37 + i * 3.2, 37 - i * 0.8, 36 + i * 3.2, 43 - i * 0.6);
       for (let i = 0; i < 5; i++) line(x, '#4a3018', 0.9, 60 + i * 2.2, 24 + i * 1.3, 58.6 + i * 2.2, 31 + i * 1.5); x.globalAlpha = 1; }, sp),
