@@ -119,12 +119,16 @@ function leopard(x: Ctx, st: number, s: Spec) { const K = kit(st, s), ro = roset
     nh: { p: [[25, 38, 5.6], [24.6, 48, 3.8], [25.6, 57, 2.8]], paw: [25.6, 60, 1.5] }, nf: { p: [[56, 37, 4.8], [58, 47, 3.4], [57, 56, 2.6]], paw: [57, 59, 1.5] } },
     () => catHead(x, K, 69, 25.6, 0.1, 1, { face: spots(8, 26, 1, '#20140a'), iris: '#b8d070', earBack: '#20140a' })); }
 
-/** Jaguar: the stockiest big cat. Short thick legs, barrel body, a huge broad head with the strongest bite, jaws open, big rosettes with spots inside. */
-function jaguar(x: Ctx, st: number, s: Spec) { const K = kit(st, s), ro = rosettes(3, 44, 4.6, '#1a100a', '#9a5614', true), sp = spots(6, 110, 2, '#1a100a', 1);
-  quad(x, K, { spine: [[21, 36, 8.8], [32, 34.6, 10.6], [46, 34.6, 11.4], [58, 32.6, 11.6], [66, 30, 9.6], [71, 28, 7.8]], mark: ro, legMark: sp, pawR: 3.7, belly: 0.75,
-    tail: [[16, 36, 2.8], [9, 41, 2.6], [5, 48, 2.4], [8, 54, 2.2]], tailCap: 1, tailMark: both(sp, hbands('#1a100a', 46, 58, 3, 1.5)),
-    fh: H(29, 41, 31, 3.5), ff: Fo(65, 39, 69, 3.6), nh: H(24, 42, 23, 4.2), nf: Fo(59, 40, 58, 4.4) },
-    () => catHead(x, K, 75, 28.6, 0.04, 1.14, { open: 0.85, fang: 1.5, broad: 1.14, face: spots(8, 22, 1.1, '#1a100a'), iris: '#d8d060', earBack: '#1a100a' })); }
+/** Jaguar: the stockiest big cat and the one that hunts in water. Wading a river shallows with a forepaw lifted dripping, barrel body low, huge broad head snarling, coat crowded with big rosettes that carry spots inside. */
+function jaguar(x: Ctx, st: number, s: Spec) { const K = kit(st, s), ro = rosettes(3, 78, 3.7, '#160c06', '#8a4a10', true), sp = spots(6, 130, 1.9, '#160c06', 1), W = ['#123a5c', '#1e5a86', '#2e7cae', '#52a0cc', '#8cc6e4', '#d0ecf8'];
+  quad(x, K, { spine: [[21, 35, 9], [32, 33.6, 10.8], [46, 33.6, 11.6], [58, 33, 11.6], [66, 33, 9.6], [71, 34, 7.8]], mark: ro, legMark: sp, pawR: 3.7, belly: 0.75,
+    tail: [[16, 34, 2.9], [9, 30, 2.7], [4, 23, 2.5], [6, 16, 2.3], [11, 13, 2]], tailCap: 1, tailMark: both(sp, hbands('#160c06', 10, 36, 3.2, 1.6)),
+    fh: H(29, 40, 31, 3.6), ff: { p: [[66, 40, 5.6], [74, 46, 4.2], [80, 44, 3.3]], paw: [83.6, 43, -0.4] }, nh: H(24, 41, 23, 4.3), nf: Fo(59, 40, 58, 4.5) },
+    () => { claws(x, 85.4, 42.4, -0.3, 1.1); for (const [dx, dy] of [[82, 49], [85, 52.6], [80, 54]] as const) { dot(x, '#123a5c', dx, dy, 1.5, 1.9); dot(x, '#d0ecf8', dx, dy, 0.9, 1.3); }
+      catHead(x, K, 74, 33.6, 0.14, 1.14, { open: 0.85, fang: 1.5, broad: 1.14, face: spots(8, 22, 1.1, '#160c06'), iris: '#d8d060', earBack: '#160c06' });
+      const top: Pt[] = Array.from({ length: 23 }, (_, i) => [4 + i * 4, 54.6 + Math.sin(i * 1.7) * 0.9] as Pt);
+      part(x, poly([...top, [92, 63], [4, 63]]), W, { lw: 0.5, fn: x => { for (let i = 0; i < 7; i++) stroke(x, W[5], 0.8, [[8 + i * 12, 58.4 + (i % 2)], [13 + i * 12, 57.6 + (i % 2)], [18 + i * 12, 58.6 + (i % 2)]], 0.9); } });
+      for (const lx of [23, 31, 58]) { stroke(x, '#ffffff', 1.3, [[lx - 5, 54.8], [lx, 53.6], [lx + 5, 54.8]]); } stroke(x, '#ffffff', 1, top, 0.8); }); }
 
 /** Lion: the male in full roar, head thrown up under a huge dark mane that runs down the chest, deep-chested and planted wide, tufted tail lashing. */
 function lion(x: Ctx, st: number, s: Spec) { const K = kit(st, s), male = st === 2 && s.mane !== false, M = ramp('#3e240e');
@@ -168,19 +172,22 @@ function dire(x: Ctx, st: number, s: Spec) { const K = kit(st, s);
     fh: H(27, 39, 31, 2.9), ff: Fo(64, 39, 69, 2.9), nh: H(22, 40, 20, 3.4), nf: Fo(59, 40, 59, 3.4), pawR: 3 },
     () => dogHead(x, K, 77, 39, 0.26, 1.2, { open: 0.4, sn: 0.9, iris: '#e0a030', dark: '#2a2018' })); }
 
-/** Tasmanian tiger: a dog-shaped marsupial. Deep chest, short legs, a stiff tail that runs straight out of the body like a kangaroo's, bold dark bars from mid-back over the rump and tail base only, round ears, and its famous threat-yawn with the jaws swung enormously wide. */
-function thyla(x: Ctx, st: number, s: Spec) { const K = kit(st, s), C = '#24160c';
-  const bars: Mark = x => { x.globalAlpha = 0.96; x.fillStyle = C; for (let i = 0; i < 13; i++) { const sx = 6 + i * 3.6, len = 5 + Math.sin(Math.min(1, i / 9) * Math.PI * 0.62) * 15, w = 1.1; x.beginPath(); x.moveTo(sx - w, 16); x.lineTo(sx + w, 16); x.lineTo(sx + w * 0.7 + 1, 24 + len); x.lineTo(sx + 0.4, 26 + len); x.closePath(); x.fill(); } x.globalAlpha = 1; };
-  quad(x, K, { spine: [[24, 36, 7.4], [34, 34.6, 8.6], [46, 34, 9], [57, 32.6, 9.2], [64, 30, 7.4], [69, 27, 6]], mark: bars, legMark: () => {}, belly: 0.8,
-    tail: [[22, 37, 5.2], [13, 39.6, 3.8], [4, 42.6, 2.6], [-4, 45.6, 1.5]], tailCap: 0.8, tailMark: bars,
-    fh: { p: [[31, 40, 4.4], [36, 48, 3], [31, 53.6, 2], [32.6, 58, 1.9]] }, ff: Fo(62, 38, 66, 2.6), nh: { p: [[26, 41, 5.2], [31.6, 49.6, 3.5], [25, 54.6, 2.2], [26.6, 58, 2.1]] }, nf: Fo(57, 39, 57, 3), pawR: 2.8 },
-    () => dogHead(x, K, 71, 25, -0.3, 1.04, { open: 2, sn: 0.94, ears: 'round', iris: '#3a2814' })); }
+/** Tasmanian tiger: a wolf-shaped marsupial on the scent. Long muzzle carried low, round ears pricked, deep chest, long hocks, a stiff tail running straight out of the body like a kangaroo's, and bold dark bars from mid-back over the rump and tail base only. */
+function thyla(x: Ctx, st: number, s: Spec) { const K = kit(st, s), C = '#1e120a';
+  const bars: Mark = x => { x.globalAlpha = 0.97; x.fillStyle = C; for (let i = 0; i < 12; i++) { const sx = 5 + i * 3.9, len = 5 + Math.sin(Math.min(1, i / 8) * Math.PI * 0.6) * 16, w = 1.25; x.beginPath(); x.moveTo(sx - w, 16); x.lineTo(sx + w, 16); x.lineTo(sx + w * 0.7 + 1.2, 24 + len); x.lineTo(sx + 0.6, 26 + len); x.closePath(); x.fill(); } x.globalAlpha = 1; };
+  quad(x, K, { spine: [[23, 35, 7.6], [34, 33.6, 9], [46, 34.6, 9.4], [57, 37, 9.2], [64, 40.6, 7.6], [69, 44, 6.2]], mark: bars, legMark: () => {}, belly: 0.85,
+    tail: [[21, 36, 5.4], [12, 37.6, 4], [3, 39.6, 2.8], [-6, 42, 1.6]], tailCap: 0.8, tailMark: bars,
+    fh: { p: [[30, 39, 4.6], [36, 47.6, 3.2], [30, 53, 2.2], [32, 58, 2.1]] }, ff: Fo(63, 42, 68, 2.7), nh: { p: [[25, 40, 5.6], [31.6, 49, 3.8], [24, 54, 2.4], [26, 58, 2.3]] }, nf: Fo(57, 43, 56, 3.2), pawR: 2.9 },
+    () => dogHead(x, K, 71.6, 46, 0.42, 1.04, { open: 0, sn: 0.86, ears: 'round', iris: '#2a1c10' })); }
 
 /** Spotted hyena: the hunched prowl. Long forelegs and high shoulders, back falling away to a low rump on short hind legs, thick neck carrying the head slung low and forward, round ears, blunt black muzzle in a grin, dark blotches fading down the legs, black feet and tail brush. */
 function hyena(x: Ctx, st: number, s: Spec) { const K = kit(st, s), DK = '#1e140e', sp = spots(23, 90, 2.1, '#2e1c0e', 0.95), fade = spots(31, 90, 1.5, '#2e1c0e', 0.85), socks: Mark = x => { x.globalAlpha = 0.9; x.fillStyle = DK; x.fillRect(-20, 53, 140, 9); x.globalAlpha = 1; };
-  quad(x, K, { spine: [[21, 42, 6.6], [31, 39, 8.4], [43, 34, 9.4], [54, 29, 10.4], [62, 28, 9], [69, 31, 7.2], [74, 34, 6]], mark: sp, legMark: both(fade, socks), belly: 0.7,
+  quad(x, K, { spine: [[21, 42, 6.6], [31, 39, 8.4], [43, 34, 9.4], [54, 29, 10.4], [62, 28, 9], [69, 31, 7.2], [74, 34, 6]], legMark: both(fade, socks), belly: 0.7,
+    mark: both(x => { x.globalAlpha = 0.45; part(x, tube([[20, 37, 3], [32, 33, 3.6], [44, 27.6, 4], [55, 22, 4.2], [64, 22, 3.4]], 1, 1), ramp('#6a4a26'), { line: false, flat: true }); x.globalAlpha = 0.6;
+      stroke(x, '#4a3018', 1.1, [[50, 26], [47, 34], [50, 42]]); stroke(x, '#4a3018', 1.1, [[33, 34], [29, 41], [31, 48]]); for (let i = 0; i < 4; i++) line(x, '#4a3018', 0.8, 37 + i * 3.2, 37 - i * 0.8, 36 + i * 3.2, 43 - i * 0.6);
+      for (let i = 0; i < 5; i++) line(x, '#4a3018', 0.9, 60 + i * 2.2, 24 + i * 1.3, 58.6 + i * 2.2, 31 + i * 1.5); x.globalAlpha = 1; }, sp),
     tail: [[17, 42, 2.2], [13, 47, 2.8], [12.6, 52, 2.2]], tailCap: 1, tailMark: x => { x.globalAlpha = 0.95; x.fillStyle = DK; x.fillRect(6, 46, 14, 10); x.globalAlpha = 1; },
-    pre: () => { for (let i = 0; i < 13; i++) tri(x, '#4a301a', 31 + i * 2.7, 31 - i * 1.02, 34.4 + i * 2.7, 30.4 - i * 1.02, 31.6 + i * 2.7, 25.4 - i * 1.02); },
+    pre: () => { for (let i = 0; i < 15; i++) tri(x, i % 2 ? '#3a2412' : '#5a3a1c', 27 + i * 2.7, 33 - i * 1.02, 30.8 + i * 2.7, 32.4 - i * 1.02, 27.4 + i * 2.7, 26.6 - i * 1.02 - (i % 3)); },
     fh: H(30, 45, 33, 2.7), ff: Fo(62, 37, 67, 2.9), nh: H(25, 46, 24, 3.2), nf: Fo(56, 38, 58, 3.6), pawR: 3 },
     () => dogHead(x, K, 76, 35.6, 0.3, 1.06, { open: 0.5, sn: 0.6, ears: 'round', iris: '#e0b040', dark: DK, face: spots(8, 8, 1.2, '#3a2412') })); }
 
