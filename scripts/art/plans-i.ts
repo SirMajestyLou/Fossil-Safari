@@ -455,24 +455,31 @@ function basilo2(x: Ctx, st: number, s: Spec) {
 /** Great white shark breaching: the whole animal launched up out of the sea, jaws wide. */
 function gws2(x: Ctx, st: number, s: Spec) {
   const K = kit(st, s), WH = K.BL, FOAM = ['#6aa2c4', '#8ec0dc', '#b4daee', '#d4ecf8', '#eaf6fc', '#ffffff'];
-  x.save(); x.translate(50, 34); x.rotate(-0.9); x.translate(-50, -36);
+  x.save(); x.translate(50, 29); x.rotate(-0.9); x.translate(-50, -36);
   fan(x, K.D, [[19, 36], [13, 27], [5, 14.6], [8.6, 27], [11.6, 36], [8.6, 44.6], [5, 55], [13, 45]]);
   fan(x, K.D, [[29, 31], [27.6, 27.4], [31.6, 30.4]]); fan(x, K.D, [[30, 40.6], [28, 44.6], [33, 41.6]]); fan(x, K.D, [[44, 44.6], [40, 50.6], [47, 46.4]]);
   fan(x, K.D, [[62, 44], [57, 54.6], [53, 63.6], [56, 51], [58, 44]]);
   fan(x, K.B, [[51, 24], [44, 23.6], [49, 12.4], [52.6, 8], [54.4, 14], [58.6, 23.4]]);
+  part(x, tubeLoop([[63, 45], [72, 47.2], [80, 46.6], [86.8, 42.2], [88, 44.6], [82.4, 50], [73, 51.4], [64.6, 49.4]]), WH, { lw: 0.55 });   // lower jaw, dropped open
   const spine: TubePt[] = [[14, 36, 1.9], [24, 36, 4.6], [38, 35.4, 9.4], [52, 35, 12.2], [64, 35.4, 12], [74, 36, 9.8], [82, 36.6, 6.6], [88.6, 37, 3.4]];
   part(x, tube(spine, 1, 0.5), K.B, { soft: 1.3, fn: x => { part(x, tube(spine.map(p => [p[0], p[1] + p[2] * 0.66, p[2] * 0.5] as TubePt), 1, 0.5), WH, { line: false, flat: true }); pattern(x, K, 'none', 10, 20, 94, 50, 5);
     for (let i = 0; i < 5; i++) stroke(x, K.B[0], 0.8, [[66.6 - i * 2.2, 29], [65.4 - i * 2.2, 35.6], [66.8 - i * 2.2, 42]], 0.9);
     for (const [a, b, c, d] of [[30, 30, 37, 33], [46, 28, 50, 33], [40, 36, 45, 34.6], [57, 27.6, 60, 30.6]] as const) { x.globalAlpha = 0.7; line(x, K.B[5], 0.5, a, b, c, d); } x.globalAlpha = 1; } });
-  part(x, tubeLoop([[70, 42], [79, 41], [88, 39.6], [89, 46], [83, 53.6], [73, 52]]), MOUTH, { lw: 0.5, flat: true }); stroke(x, '#d87a7a', 1.1, [[71, 42.4], [80, 41.2], [88, 39.8]]);
-  part(x, tubeLoop([[68.6, 50.6], [75, 52.6], [82, 52.4], [88, 47.4], [89, 50.6], [83, 57.6], [72.6, 56.4]]), WH, { lw: 0.55 });
-  for (let i = 0; i < 7; i++) { const tx = 73 + i * 2.2, ty = 42.3 - i * 0.36; tri(x, '#ffffff', tx - 1.1, ty, tx + 1.1, ty, tx + 0.1, ty + 3.3); }
-  for (let i = 0; i < 6; i++) { const tx = 75 + i * 2.1, ty = 52.4 - i * 0.8; tri(x, '#f6f2e6', tx - 1, ty, tx + 1, ty, tx, ty - 2.7); }
+  part(x, tubeLoop([[69, 42.6], [77, 40.8], [85.6, 39.2], [87.2, 41], [83, 45.4], [76, 47.4], [70, 46.4]]), MOUTH, { lw: 0.7, flat: true });      // the mouth, set into the underside of the head
+  stroke(x, '#d88a8a', 0.9, [[70, 42.6], [77.6, 41], [85.6, 39.6]]);                                                                         // upper gum
+  for (let i = 0; i < 8; i++) { const tx = 71 + i * 2, ty = 42.6 - i * 0.42; tri(x, '#ffffff', tx - 0.95, ty, tx + 0.95, ty, tx + 0.1, ty + 2.5); }
+  for (let i = 0; i < 6; i++) { const tx = 72.6 + i * 2, ty = 46.8 - i * 0.5; tri(x, '#f6f2e6', tx - 0.85, ty, tx + 0.85, ty, tx, ty - 2); }
   dot(x, K.B[0], 89, 36.4, 0.6, 0.4); dot(x, '#08080c', 79.6, 33.6, 1.7, 1.7); dot(x, '#ffffff', 79, 33, 0.5);
   fan(x, K.B, [[64, 44.6], [59, 55], [52, 66], [55.6, 52], [59, 45]]);
   x.restore();
-  const r = rng(21); for (let i = 0; i < 16; i++) { const px = 12 + r() * 46, py = 60 + r() * 9, rr = 3 + r() * 4.4; part(x, ell(px, py, rr, rr * 0.8), FOAM, { lw: 0.4, flat: i % 3 === 0 }); }               // the sea thrown up around the tail
-  for (let i = 0; i < 14; i++) dot(x, r() < 0.5 ? '#eaf6fc' : '#b4daee', 6 + r() * 60, 40 + r() * 20, 0.7 + r() * 0.8);
+  // the sea it bursts from: spray thrown up around the body, a broken wave surface, falling drops
+  const SEA = ['#0e2c4a', '#1c4c78', '#2c6ea0', '#4a94c4', '#86c0e0', '#c8e6f6'], r = rng(21);
+  for (const [bx, w, h, lean] of [[14, 5, 20, -5], [22, 6, 28, -3], [31, 5, 17, -1], [44, 5, 15, 3], [52, 6, 24, 5], [60, 5, 14, 7], [8, 4, 11, -6], [66, 4, 9, 8]] as const)
+    part(x, tubeLoop([[bx - w, 67], [bx - w * 0.5 + lean * 0.4, 67 - h * 0.6], [bx + lean, 66 - h], [bx + w * 0.5 + lean * 0.5, 67 - h * 0.5], [bx + w, 67]]), FOAM, { lw: 0.45 });
+  const top: Pt[] = Array.from({ length: 19 }, (_, i) => [-2 + i * 4.4, 65.4 + Math.sin(i * 1.9) * 1.7] as Pt);
+  part(x, poly([...top, [78, 77], [-2, 77]]), SEA, { lw: 0.5, fn: x => { for (let i = 0; i < 6; i++) stroke(x, SEA[5], 0.6, [[2 + i * 12, 69 + (i % 2)], [7 + i * 12, 68 + (i % 2)], [12 + i * 12, 69.4 + (i % 2)]], 0.8); } });
+  stroke(x, '#ffffff', 1.3, top);
+  for (let i = 0; i < 18; i++) { const px = 2 + r() * 72, py = 30 + r() * 30; if (Math.abs(px - 40 - (60 - py) * 0.9) < 12) continue; dot(x, '#16385c', px, py, 1.25 + r() * 0.5); dot(x, r() < 0.5 ? '#eaf6fc' : '#b4daee', px, py, 0.8 + r() * 0.5); }
 }
 
 export const PLANS: Record<string, (x: Ctx, st: number, s: Spec) => void> = { dunk, coel, eel, piranha, ghost, proto, raff, komodo: komodo2, tortoise: tortoise2, ginkgo, saguaro, dragonTree, seaTurtle: seaTurtle2, oak, theri: theri2, corpse: corpse2, basilo: basilo2, gws: gws2 };
