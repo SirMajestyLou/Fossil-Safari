@@ -81,13 +81,21 @@ elif os.environ.get('SHEET')=='4':
      ('4  Hard brow, glint in the eye',FIN,{**T3,19:"LLLLLHLDDDDDLHHH.....",20:"MMMMMMMMMKWLLLLHH...."}),
      ('5  Uneven fangs, some longer',FIN,{**T3,29:"WWKWKKKWKKKWKK......."}),
      ('6  Red gums, blood on the chin',FIN,{**T3,27:"WWKRRRRRRRRRRRRK.....",32:"WWWWRRWWRWW..........",33:"SSWWRRWSRS..........."})]
+elif os.environ.get('SHEET')=='5':
+    FIN=[(42.6,21.6),(38.8,14.4),(36.8,10),(34.6,9.6),(35.2,13),(34.2,17.5),(31.4,23)]
+    T3={**FANG,**SCAR,28:"WWKWRWRWRWRWRWK......",30:"WWKRRRRRRRRRK........",31:"WWWRWRWRWRWK.........",32:"WWWWRWWWRWW..........",33:"SSWWRWWSRS...........",34:"SSSSR...R............",35:"SS..R................"}
+    U5={**T3,29:"WWKWKKKWKKKWKK......."}
+    MOUTHS=[('A  Uneven fangs (your first pick)',FIN,U5),
+     ('B  Blend: uneven fangs + red gums + chin blood',FIN,{**U5,27:"WWKRRRRRRRRRRRRK.....",32:"WWWWRRWWRWW..........",33:"SSWWRRWSRS..........."})]
 else: MOUTHS=[(a,None,b) for a,b in MOUTHS]
 if __name__=='__main__' and os.environ.get('SHEET'):
     from PIL import ImageDraw, ImageFont
     Z=6; PAD=8; LAB=28; cw=N*Z+PAD*2; ch=N*Z+PAD*2+LAB
-    sheet=Image.new('RGB',(cw*3+PAD,ch*2+PAD),(28,23,16)); dd=ImageDraw.Draw(sheet); F=ImageFont.load_default(size=18)
+    if len(MOUTHS)==2: Z=9; cw=N*Z+PAD*2; ch=N*Z+PAD*2+LAB
+    COLS=2 if len(MOUTHS)==2 else 3; RW=(len(MOUTHS)+COLS-1)//COLS
+    sheet=Image.new('RGB',(cw*COLS+PAD,ch*RW+PAD),(28,23,16)); dd=ImageDraw.Draw(sheet); F=ImageFont.load_default(size=18)
     for i,(name,DORSAL,rows) in enumerate(MOUTHS):
-        PATCH=hv(rows); im=make(); im.save('/tmp/sharkbig-m%d.png'%(i+1)); X=PAD+(i%3)*cw; Y=PAD+(i//3)*ch
+        PATCH=hv(rows); im=make(); im.save('/tmp/sharkbig-m%d.png'%(i+1)); X=PAD+(i%COLS)*cw; Y=PAD+(i//COLS)*ch
         dd.rectangle([X,Y,X+cw-PAD,Y+ch-PAD],fill=(90,154,84)); big=im.resize((N*Z,N*Z),Image.NEAREST); sheet.paste(big,(X+PAD//2,Y+PAD//2),big); dd.text((X+10,Y+ch-PAD-LAB+2),name,fill=(10,24,8),font=F)
     sheet.save(OUT); sys.exit(0)
 if __name__=='__main__':
