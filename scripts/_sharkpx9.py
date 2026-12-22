@@ -46,11 +46,11 @@ class Shark:
         for p in P:
             q=s.pt(*p); x,y=int(q[0]),int(q[1])
             if 0<=x<N and 0<=y<N: px[x,y]=c+(255,)
-    def draw(s,im,jaw='teeth'):
+    def draw(s,im,jaw='teeth',rear=True):
         d=ImageDraw.Draw(im); px=im.load()
-        s.poly(d,[(9,30),(7,25),(4,17),(2,16),(3,23),(5,31),(4,36),(2,41),(4,41),(7,37),(10,33)],D)
+        if rear: s.poly(d,[(9,30),(7,25),(4,17),(2,16),(3,23),(5,31),(4,36),(2,41),(4,41),(7,37),(10,33)],D)
         s.poly(d,[(42,21.6),(38,14),(36,10),(33,10),(34,15),(33,19),(31,23)],D)
-        s.poly(d,[(20,26.4),(17,22),(15,22),(16,27.6)],D); s.poly(d,[(25,38),(22,43),(19,43),(21,38)],D); s.poly(d,[(16,35),(14,39),(12,39),(13,35)],D)
+        if rear: s.poly(d,[(20,26.4),(17,22),(15,22),(16,27.6)],D); s.poly(d,[(25,38),(22,43),(19,43),(21,38)],D); s.poly(d,[(16,35),(14,39),(12,39),(13,35)],D)
         if jaw=='open2':
             s.poly(d,[(49.4,35.2),(57.4,37.4),(56.6,39.6),(52,39.4),(48.2,37.8)],W); s.poly(d,[(48.2,37.8),(52,39.4),(56.6,39.6),(56.9,38.8),(52,38.4),(48.6,37)],S)
         if jaw=='open':
@@ -74,7 +74,8 @@ class Shark:
                 else:
                     f=(off-m)/max(1e-6,h-m); col=W if f<0.62 else S
                 px[x,y]=col+(255,)
-        s.dots(px,[(36.6,12.5),(37.5,14.5),(38.5,16.5),(39.5,18.5)],M); s.dots(px,[(4.5,19.5),(5.5,22.5),(6.5,26.5),(5.5,37.5)],M)
+        s.dots(px,[(36.6,12.5),(37.5,14.5),(38.5,16.5),(39.5,18.5)],M)
+        if rear: s.dots(px,[(4.5,19.5),(5.5,22.5),(6.5,26.5),(5.5,37.5)],M)
         s.poly(d,[(47,37),(44,42),(41,46),(38,48),(37,47),(38,43),(40,38)],D); s.dots(px,[(45.5,39.5),(44.5,41.5),(43.5,43.5)],M)
         for gx in (43.5,45.5,47.5): d.line([s.pt(gx,28.3),s.pt(gx,31.6)],fill=O,width=1)
         e=s.pt(55,28); ex,ey=int(e[0]-0.5),int(e[1]-0.5)
@@ -153,12 +154,13 @@ def p7():
 def p8(): im=new(); Shark([(4,26),(18,29),(34,31),(48,33),(60,37)],1.0).draw(im,'open'); return im
 def p9():
     im=new(); Shark([(10,12),(22,13),(36,20),(45,32),(46,46),(40,57)],1.0).draw(im,'shut'); return im
+MIXJAW=[(24,50,'KKK'),(25,48,'KKSWS'),(26,46,'KKSWS'),(27,44,'KKSWS'),(28,43,'KSWS')]  # closed mouth: a dark line along the jaw with tooth tips under it
 def p10():
     # the mix: bursting from the splash like the breach, body arcing forward like the leap, jaws open
-    im=new(); Shark([(7,64),(12,50),(21,37),(33,27),(46,22),(58,23)],1.06).draw(im,'none'); px=im.load()
+    im=new(); Shark([(7,64),(12,50),(21,37),(33,27),(46,22),(58,23)],1.06).draw(im,'none',rear=False); px=im.load()
     # jaws set pixel by pixel: dark gape under the snout, one row of teeth above and below, slim lower jaw
     PAL={'W':W,'S':S,'K':K,'R':R}
-    for y,x0,row in [(25,50,'SSSS'),(26,43,'WWWWKWKWKWK.'),(27,43,'WWWKKKKKKKK.'),(28,43,'WWWKRRRKKK..'),(29,43,'WWWKKWKWKW..'),(30,43,'SWWWWWWWWW..'),(31,43,'SSWWWWWWS...'),(32,43,'SSSSSSSS....'),(33,43,'..........')]:
+    for y,x0,row in MIXJAW:
         for i,ch in enumerate(row): px[x0+i,y]=(0,0,0,0) if ch=='.' else PAL[ch]+(255,)
     for y in range(56,N):
         for x in range(N): px[x,y]=(0,0,0,0)
