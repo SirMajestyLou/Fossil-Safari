@@ -435,6 +435,18 @@ function polar(x: Ctx, st: number, s: Spec) { const K = kit(st, s), ICE = ['#1e5
     () => { for (const [cx, cy, a] of [[87, 35.4, 0.5], [80, 46.6, 0.7]] as const) at(x, cx, cy, a, 1, () => { for (let i = -1.5; i <= 1.5; i++) tri(x, CL, 0, i * 1.7 - 0.8, 0, i * 1.7 + 0.8, 5.4, i * 2 + 0.8); });
       bearHead(x, K, 77, 13.6, -0.1, 1.14, { sn: 1.16, pale: false, iris: '#1a1410', open: 0.85 }); }); }
 
+/** Polar bear, second design: lord of the pack ice. One unbroken sheet of sea ice under all four paws, the long neck stretched out low, jaws open in a warning, an iceberg on the horizon behind. */
+function polar2(x: Ctx, st: number, s: Spec) { const K = kit(st, s), ICE = ['#1e5a8a', '#3a82b4', '#62a8d4', '#96cbea', '#c6e6f6', '#eaf8fe'], SNOW = ['#9cc4dc', '#c4e0f0', '#e0f0f8', '#f2fafd', '#ffffff', '#ffffff'], SEA = ['#040c16', '#081624', '#0c2034', '#102c46', '#163a5a', '#1e4c72'];
+  at(x, -4, 57 - 57 * 0.7, 0, 0.7, () => part(x, poly([[0, 57], [4, 30], [9, 38], [14, 12], [21, 32], [26, 24], [33, 57]]), ICE, { lw: 0.65, fn: x => { part(x, poly([[14, 12], [21, 32], [18, 57], [11, 57], [9, 38]]), SNOW, { line: false, flat: true }); line(x, ICE[0], 0.9, 14, 12, 13, 57); line(x, ICE[0], 0.9, 26, 24, 25, 57); line(x, ICE[0], 0.9, 4, 30, 6, 57); } }));
+  part(x, poly([[-6, 63], [100, 63], [100, 69], [-6, 69]]), SEA, { lw: 0.5, fn: x => { for (let i = 0; i < 12; i++) stroke(x, SEA[5], 0.8, [[-2 + i * 9, 66 + (i % 2)], [2 + i * 9, 65.4 + (i % 2)], [6 + i * 9, 66.4 + (i % 2)]], 0.9); } });
+  part(x, poly([[-4, 66], [-3, 59], [2, 57.6], [92, 57.6], [97, 59], [98, 66], [90, 67.4], [4, 67.4]]), ICE, { lw: 0.7, fn: x => { for (let i = 0; i < 9; i++) { const fx = 4 + i * 11; line(x, ICE[0], 0.9, fx, 61, fx + (i % 2 ? 2.4 : -2.4), 68); part(x, poly([[fx + 2, 61], [fx + 6, 61], [fx + 4.6, 65]]), ICE.map((c, k) => ICE[Math.min(5, k + 2)]), { line: false, flat: true }); } } });
+  part(x, poly([[-3, 59], [1, 56], [20, 55.4], [48, 56], [76, 55.4], [93, 56], [97, 59], [90, 61.4], [50, 60.6], [6, 61.4]]), SNOW, { lw: 0.6, fn: x => { for (const [cx, cy] of [[12, 58], [36, 58.6], [70, 58.4], [86, 58.6]] as const) stroke(x, ICE[2], 0.9, [[cx - 4, cy], [cx, cy + 1], [cx + 4, cy + 0.4]], 0.9); } });
+  quad(x, K, { spine: [[17, 35, 10.4], [29, 32, 13], [42, 31, 13.4], [54, 30, 12.4], [63, 28.6, 9.6], [71, 27.4, 7.6], [77, 27, 6.6]], pawR: 5, belly: 0.3,
+    mark: x => { x.globalAlpha = 0.55; stroke(x, '#7a98b4', 1.3, [[50, 22], [46, 32], [50, 41]]); stroke(x, '#7a98b4', 1.3, [[29, 23], [24, 33], [27, 42]]); stroke(x, '#7a98b4', 1.1, [[62, 22], [65, 31]]); x.globalAlpha = 1; },
+    tail: [[8.6, 35, 3.2], [6, 38.6, 2.4]], tailCap: 1.2,
+    fh: H(30, 40, 35, 4.8), ff: Fo(62, 38, 70, 4.6), nh: H(23, 41, 19, 5.6), nf: Fo(54, 40, 55, 5.6) },
+    () => { pawClaws(x, [[21.6, 59.4], [58, 59.4], [37.6, 59.4], [72.6, 59.4]]); bearHead(x, K, 79, 25.6, 0.16, 1.12, { sn: 1.16, pale: false, iris: '#1a1410', open: 0.6 }); }); }
+
 /** Short-faced bear: the giant that drove other hunters off their kills. Towering on long legs over a picked ribcage, one forepaw planted on it, short broad muzzle snarling. */
 function shortFace(x: Ctx, st: number, s: Spec) { const K = kit(st, s), BN = ['#6a6250', '#a09880', '#c8c0a8', '#e2dcc8', '#f2eee0', '#ffffff'];
   quad(x, K, { spine: [[20, 28, 9.6], [31, 25, 11.4], [44, 24, 11.8], [55, 22, 12.6], [63, 21, 10.2], [69, 22, 8.2]], pawR: 4.6, belly: 0.35,
@@ -475,4 +487,5 @@ function terror(x: Ctx, st: number, s: Spec) { const K = kit(st, s), HORN = ['#5
 }
 
 void [panda, panda2, panda3, panda4, panda5, panda6, panda7, panda8, caveBear];
-export const PLANS: Record<string, (x: Ctx, st: number, s: Spec) => void> = { nile, saltie, gator, deino, sarco, cobra, mamba, retic, anaconda, titan, panda: panda9, grizzly, caveBear: caveBear2, polar, shortFace, terror };
+export const PLANS: Record<string, (x: Ctx, st: number, s: Spec) => void> = { nile, saltie, gator, deino, sarco, cobra, mamba, retic, anaconda, titan, panda: panda9, grizzly, caveBear: caveBear2, polar: polar2, shortFace, terror };
+void [polar];

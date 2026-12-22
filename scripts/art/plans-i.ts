@@ -589,11 +589,11 @@ function gws2(x: Ctx, st: number, s: Spec) {
     for (const [a, b, c, d] of [[30, 30, 37, 33], [46, 28, 50, 33], [40, 36, 45, 34.6], [57, 27.6, 60, 30.6]] as const) { x.globalAlpha = 0.7; line(x, K.B[5], 0.5, a, b, c, d); } x.globalAlpha = 1; } });
   // the jaws: a dark wedge opening under the pointed snout, the lower jaw swung down, a full row of teeth on each
   const GAPE = ramp('#3a0c12');
-  part(x, poly([[64, 43.4], [75, 41.4], [87.6, 40.2], [86, 44], [82, 49.4], [73, 47.4], [65, 45.4]]), GAPE, { lw: 0.6, flat: true });
-  part(x, tube([[61, 46.4, 3.2], [70, 48.4, 2.9], [77, 50.2, 2.2], [82, 51.2, 1.4]], 0.9, 0.3), WH, { lw: 0.6 });
+  part(x, poly([[64, 43.4], [75, 41.4], [87.6, 40.2], [86.6, 42.6], [82, 46.8], [73, 45.8], [65, 44.8]]), GAPE, { lw: 0.6, flat: true });
+  part(x, tube([[61, 45.4, 3.2], [70, 46.8, 2.9], [77, 48, 2.2], [82.6, 48.4, 1.4]], 0.9, 0.3), WH, { lw: 0.6 });
   stroke(x, '#c8686e', 1.1, [[66, 43.2], [76, 41.4], [87, 40.2]]);
-  for (let i = 0; i < 6; i++) { const tx = 68.4 + i * 3.4, ty = 42.6 - i * 0.44; tri(x, '#ffffff', tx - 1.7, ty, tx + 1.7, ty - 0.2, tx + 0.3, ty + 4.4); }
-  for (let i = 0; i < 5; i++) { const tx = 68.6 + i * 3, ty = 46 + i * 0.62; tri(x, '#ffffff', tx - 1.5, ty, tx + 1.5, ty + 0.3, tx + 0.4, ty - 2.9); }
+  for (let i = 0; i < 6; i++) { const tx = 68.4 + i * 3.4, ty = 42.6 - i * 0.44; tri(x, '#ffffff', tx - 1.7, ty, tx + 1.7, ty - 0.2, tx + 0.3, ty + 3.3); }
+  for (let i = 0; i < 5; i++) { const tx = 68.6 + i * 3, ty = 44.8 + i * 0.4; tri(x, '#ffffff', tx - 1.5, ty, tx + 1.5, ty + 0.3, tx + 0.4, ty - 2.2); }
   dot(x, K.B[0], 89, 36.4, 0.6, 0.4); dot(x, '#08080c', 79.6, 32.6, 2.1, 2.1); dot(x, '#ffffff', 78.9, 31.9, 0.7);
   fan(x, K.B, [[64, 44.6], [59, 55], [52, 66], [55.6, 52], [59, 45]]);
   x.restore();
