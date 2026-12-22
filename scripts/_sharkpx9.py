@@ -51,6 +51,8 @@ class Shark:
         s.poly(d,[(9,30),(7,25),(4,17),(2,16),(3,23),(5,31),(4,36),(2,41),(4,41),(7,37),(10,33)],D)
         s.poly(d,[(42,21.6),(38,14),(36,10),(33,10),(34,15),(33,19),(31,23)],D)
         s.poly(d,[(20,26.4),(17,22),(15,22),(16,27.6)],D); s.poly(d,[(25,38),(22,43),(19,43),(21,38)],D); s.poly(d,[(16,35),(14,39),(12,39),(13,35)],D)
+        if jaw=='open2':
+            s.poly(d,[(49.4,35.2),(57.4,37.4),(56.6,39.6),(52,39.4),(48.2,37.8)],W); s.poly(d,[(48.2,37.8),(52,39.4),(56.6,39.6),(56.9,38.8),(52,38.4),(48.6,37)],S)
         if jaw=='open':
             s.poly(d,[(57.5,34),(49,35.6),(47,40.6),(51,42),(56,40)],W); s.poly(d,[(49,39.6),(47,40.6),(51,42),(56,40),(55.4,39.2)],S)
         # body: every pixel takes the band of its nearest spine sample
@@ -81,7 +83,12 @@ class Shark:
                 if 0<=ex+dx<N and 0<=ey+dy<N: px[ex+dx,ey+dy]=K+(255,)
         if 0<=ex+1<N and 0<=ey<N: px[ex+1,ey]=W+(255,)
         s.dots(px,[(59.5,30.5)],O); s.dots(px,[(51.5,25.5),(52.5,26.5),(27.5,26.5),(28.5,27.5),(29.5,27.5)],H)
-        if jaw=='shut': d.line([s.pt(58,33.6),s.pt(54,34.6),s.pt(50,36.2)],fill=K,width=1)
+        if jaw=='open2':
+            s.poly(d,[(58.6,33.3),(49.2,35.2),(53,36.4),(57.4,37.5)],K)
+            for i in range(5): s.dots(px,[(57.6-i*1.9,34.3+i*0.4)],W)
+            for i in range(4): s.dots(px,[(56.2-i*1.9,36.9-i*0.5)],W)
+        elif jaw=='none': pass
+        elif jaw=='shut': d.line([s.pt(58,33.6),s.pt(54,34.6),s.pt(50,36.2)],fill=K,width=1)
         elif jaw=='teeth':
             d.line([s.pt(58.4,33.5),s.pt(54,34.5),s.pt(49.4,36.3)],fill=K,width=1)
             for i in range(9): s.dots(px,[(57.6-i,34.6+i*0.3)],W if i%2==0 else R)
@@ -148,7 +155,11 @@ def p9():
     im=new(); Shark([(10,12),(22,13),(36,20),(45,32),(46,46),(40,57)],1.0).draw(im,'shut'); return im
 def p10():
     # the mix: bursting from the splash like the breach, body arcing forward like the leap, jaws open
-    im=new(); Shark([(7,64),(12,50),(21,37),(33,27),(46,22),(58,23)],1.06).draw(im,'open'); px=im.load()
+    im=new(); Shark([(7,64),(12,50),(21,37),(33,27),(46,22),(58,23)],1.06).draw(im,'none'); px=im.load()
+    # jaws set pixel by pixel: dark gape under the snout, one row of teeth above and below, slim lower jaw
+    PAL={'W':W,'S':S,'K':K,'R':R}
+    for y,x0,row in [(25,50,'SSSS'),(26,43,'WWWWKWKWKWK.'),(27,43,'WWWKKKKKKKK.'),(28,43,'WWWKRRRKKK..'),(29,43,'WWWKKWKWKW..'),(30,43,'SWWWWWWWWW..'),(31,43,'SSWWWWWWS...'),(32,43,'SSSSSSSS....'),(33,43,'..........')]:
+        for i,ch in enumerate(row): px[x0+i,y]=(0,0,0,0) if ch=='.' else PAL[ch]+(255,)
     for y in range(56,N):
         for x in range(N): px[x,y]=(0,0,0,0)
     water(im,56,1,62,6,[(6,10,-3),(13,14,-2),(20,9,2),(27,6,3),(33,4,2),(1,6,-1)]); return im
