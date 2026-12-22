@@ -6,9 +6,9 @@ import { rng } from './lib';
 import { tube, poly, ell, tubeLoop, part, clipTo, stroke, eye, line, dot, tri, ramp, dark, type TubePt, type Pt } from './geom';
 import { kit, pattern, type Spec, type Kit } from './plans-a';
 
-const MOUTH = ['#2a0e10', '#3e1416', '#5a1e20', '#70282a', '#8a3436', '#a04446'];
+const MOUTH = ['#4a0c10', '#7a1418', '#a01c22', '#b8262c', '#c83a3e', '#d85054'];
 const IV = ['#5a4a34', '#9a8a6c', '#cdbf9e', '#e6dcc2', '#f4eedc', '#fffcf2'];
-const BARK = ramp('#6a4a30');
+const BARK = ramp('#6a4a30'), GREENR = ramp('#4c8a3a'), LIMB = ['#2e2a26', '#5a544c', '#7e786e', '#a09a8e', '#beb8aa', '#d8d2c4'];
 type Mark = (x: Ctx) => void;
 type Leg = { p: TubePt[]; paw?: [number, number, number] };
 type Rig = { spine: TubePt[]; tail: TubePt[]; tailCap?: number; fh: Leg; ff: Leg; nh: Leg; nf: Leg; pawR?: number; mark?: Mark; legMark?: Mark; tailMark?: Mark; pre?: () => void; fur?: boolean; belly?: number };
@@ -32,27 +32,27 @@ function quad(x: Ctx, K: Kit, r: Rig, head: () => void) {
 }
 const at = (x: Ctx, hx: number, hy: number, a: number, k: number, fn: () => void) => { x.save(); x.translate(hx, hy); x.rotate(a); x.scale(k, k); fn(); x.restore(); };
 
-type CatO = { open?: number; ruff?: boolean; sabre?: number; mane?: string; iris?: string; tear?: boolean; face?: Mark; earBack?: string; broad?: number };
+type CatO = { open?: number; ruff?: boolean; sabre?: number; mane?: string; iris?: string; tear?: boolean; face?: Mark; earBack?: string; broad?: number; fang?: number };
 function catHead(x: Ctx, K: Kit, hx: number, hy: number, a: number, k: number, o: CatO = {}) {
-  at(x, hx, hy, a, k, () => { const op = o.open ?? 0, b = o.broad ?? 1;
+  at(x, hx, hy, a, k, () => { const op = o.open ?? 0, b = o.broad ?? 1, fg = o.fang ?? 1;
     if (o.mane) { const M = ramp(o.mane); part(x, tubeLoop([[2, -10.6], [-5, -12], [-12, -8], [-15, 0], [-14, 9], [-8, 15], [0, 15.6], [5, 11], [3, 5], [-1, 0], [1, -6]]), M, { soft: 1.2, fn: x => { const r = rng(7); for (let i = 0; i < 90; i++) { const px = -15 + r() * 20, py = -12 + r() * 28; x.globalAlpha = 0.8; line(x, r() < 0.5 ? M[1] : M[5], 0.5, px, py, px - 1.4, py + 3.6); } x.globalAlpha = 1; } }); }
     part(x, tubeLoop([[0.4, -5.6], [1, -9.8], [3.6, -10.4], [5.4, -6.4]]), K.D, { lw: 0.45 });                                            // far ear
     x.save(); x.translate(1.6, 3.6); x.rotate(op * 0.62); x.translate(-1.6, -3.6);
     part(x, tubeLoop([[0.6, 3.4], [6, 4.2], [11, 3.8], [13.3, 3.4], [13.1, 5.4], [9, 6.8 * b], [3, 6.6 * b]]), K.BL, { lw: 0.5 });      // lower jaw
-    if (op > 0.2) { tri(x, '#fbf6e6', 10.8, 3.9, 12.2, 3.9, 11.6, 1.6); for (let i = 0; i < 3; i++) tri(x, '#efe8d2', 6 + i * 1.5, 4.1, 7 + i * 1.5, 4.1, 6.5 + i * 1.5, 3); }
+    if (op > 0.2) { tri(x, '#fbf6e6', 10.8 - fg * 0.2, 3.9, 12.2 + fg * 0.2, 3.9, 11.6, 3.9 - 2.3 * fg); for (let i = 0; i < 3; i++) tri(x, '#efe8d2', 6 + i * 1.5, 4.1, 7 + i * 1.5, 4.1, 6.5 + i * 1.5, 3); }
     x.restore();
     if (op > 0.1) part(x, tubeLoop([[2.6, 3.4], [13.2, 2.6], [13.4 - op * 3, 3.2 + op * 7.6], [3.6, 4.6 + op * 2]]), MOUTH, { line: false, flat: true });
     part(x, tubeLoop([[-3, -5.6 * b], [2, -7.4 * b], [7, -6.4 * b], [10.6, -3.8], [13.4, -1.8], [14.2, 0.6], [13.4, 3], [9, 3.6], [4, 4.2], [-2, 4.8 * b], [-4, 0]]), K.B, { lw: 0.55, fn: x => { pattern(x, K, 'fur', -6, -9, 16, 7, 9);
       x.globalAlpha = 0.85; dot(x, K.BL[4], 10.8, 1.6, 3.8, 2.3); x.globalAlpha = 1; } });
     if (o.face) clipTo(x, tubeLoop([[-3, -5.6 * b], [2, -7.4 * b], [7, -6.4 * b], [9, -3.8], [8, 0], [4, 4.2], [-2, 4.8 * b], [-4, 0]]), () => o.face!(x));
     if (o.ruff) for (let i = 0; i < 5; i++) tri(x, K.BL[3], -2.6 + i * 1.1, 3.6 + i * 0.3, -0.6 + i * 1.1, 4 + i * 0.3, -3.6 + i * 1.2, 8 + i * 0.2);    // cheek ruff
-    if (op > 0.2) { tri(x, '#fffaf0', 10.6, 3.2, 12.2, 3, 11.2, 6.2); for (let i = 0; i < 3; i++) tri(x, '#f4eedc', 6.6 + i * 1.3, 3.7, 7.5 + i * 1.3, 3.65, 7 + i * 1.3, 4.8); }
-    if (o.sabre) part(x, tube([[11.2, 3, 1.05], [11.2, 3 + o.sabre * 0.5, 0.9], [10.2, 3 + o.sabre, 0.1]], 0.3, 0.3), IV, { lw: 0.4 });
+    if (op > 0.2) { tri(x, '#fffaf0', 10.6 - fg * 0.3, 3.2, 12.2 + fg * 0.3, 3, 11.2, 3.2 + 3 * fg); for (let i = 0; i < 3; i++) tri(x, '#f4eedc', 6.6 + i * 1.3, 3.7, 7.5 + i * 1.3, 3.65, 7 + i * 1.3, 4.8); }
+    if (o.sabre) { part(x, tube([[12.4, 2.6, 1.5], [12.6, 2.6 + o.sabre * 0.5, 1.3], [11.4, 2.6 + o.sabre, 0.2]], 0.3, 0.3), dark(IV, 0.8), { lw: 0.5 }); part(x, tube([[10.6, 3, 1.7], [10.8, 3 + o.sabre * 0.5, 1.5], [9.6, 3 + o.sabre, 0.2]], 0.3, 0.3), ['#8a8270', '#d8d2c0', '#f4f0e4', '#ffffff', '#ffffff', '#ffffff'], { lw: 0.6 }); }
     part(x, tubeLoop([[-3, -5], [-2.6, -9.6], [0, -10.6], [2.4, -6.6]]), K.B, { lw: 0.5, fn: x => { dot(x, o.earBack ?? '#b88a7a', -0.6, -7.4, 1.2, 1.9); } });  // near ear
     tri(x, '#1a100c', 13, -1.4, 14.6, 0, 13, 0.8);                                                                                       // nose
     if (op < 0.2) stroke(x, K.B[0], 0.5, [[14, 1.2], [11.4, 3.2], [7.4, 3.4]]);
     if (o.tear) stroke(x, '#1c120a', 0.7, [[7.2, -1.6], [8.6, 1], [10.6, 3.2]]);
-    eye(x, 6.6, -2.7, 1.15 * K.er, K.B[0], o.iris ?? '#d8b040'); stroke(x, K.B[0], 0.5, [[4.6, -4.2], [6.6, -4.6], [8.8, -3.6]]);
+    eye(x, 6.6, -2.7, 1.5 * K.er, K.B[0], o.iris ?? '#d8b040'); stroke(x, K.B[0], 0.9, [[4.2, -4.6], [6.6, -4.9], [9.2, -3.4]]);
     for (let i = 0; i < 3; i++) dot(x, K.B[0], 9.6 + i * 1.1, 1.4 + (i % 2) * 0.7, 0.24); });
 }
 type DogO = { open?: number; ears?: 'point' | 'round'; sn?: number; iris?: string; face?: Mark; dark?: string };
@@ -84,68 +84,76 @@ const vstripes = (c: string, step: number, w: number, y0 = 0, y1 = 64): Mark => 
 const hbands = (c: string, y0: number, y1: number, step: number, w: number): Mark => x => { x.globalAlpha = 0.9; for (let y = y0; y < y1; y += step) line(x, c, w, -24, y, 116, y + 1.2); x.globalAlpha = 1; };
 const both = (...m: Mark[]): Mark => x => m.forEach(f => f(x));
 
+const claws = (x: Ctx, px: number, py: number, a: number, k = 1) => at(x, px, py, a, k, () => { for (let i = -1; i <= 1; i++) tri(x, '#f4eedc', 1.6, i * 1.5 - 0.6, 1.6, i * 1.5 + 0.6, 4.6, i * 1.7 + 0.6); });
 // ---------------------------------------------------------------- the animals
-/** Cougar: a plain tawny cat in a low stalk, belly near the ground, long heavy tail held just off it. */
-function cougar(x: Ctx, st: number, s: Spec) { const K = kit(st, s);
-  quad(x, K, { spine: [[20, 44, 6], [32, 42.6, 7.4], [46, 42.6, 7.6], [58, 40.6, 8], [66, 40, 6.4], [73, 41.6, 5]], tail: [[17, 45, 2.4], [9, 49, 2.3], [3, 46, 2.2], [3, 38, 2.1], [8, 32, 1.9]], tailCap: 1,
-    tailMark: x => { x.globalAlpha = 0.85; part(x, ell(7, 33, 4.6, 4.6), ramp('#2a1a10'), { line: false, flat: true }); x.globalAlpha = 1; },
-    fh: { p: [[26, 45, 4], [34, 50, 2.9], [28, 55, 1.7], [31, 58, 1.6]] }, ff: { p: [[62, 44, 3.4], [70, 50, 2.3], [72, 55, 1.6], [78, 57.8, 1.5]], paw: [80.6, 58.8, 0] },
-    nh: { p: [[22, 46, 5], [30, 51.6, 3.4], [22.6, 55.6, 1.9], [24.6, 58, 1.8]] }, nf: { p: [[58, 44, 4.2], [62, 51.6, 2.7], [60.6, 55.6, 1.8], [61.6, 58, 1.7]] } },
-    () => catHead(x, K, 76, 42, 0.16, 0.92, { earBack: '#2a1a10', iris: '#c8b040' })); }
+/** Cougar: muscular and long-bodied, forepaws up on a boulder, small round head snarling, very long heavy tail with a dark tip. */
+function cougar(x: Ctx, st: number, s: Spec) { const K = kit(st, s), ROCK = ramp('#7a766e');
+  quad(x, K, { spine: [[22, 37, 8], [33, 34.6, 9.4], [46, 32, 9.4], [57, 27.6, 9.8], [64, 22.6, 7.8], [69, 18, 6.2]], pawR: 3.3, belly: 0.8,
+    tail: [[18, 38, 3.2], [11, 43, 3.1], [6, 50, 3], [7, 56, 2.9], [13, 58, 2.7]], tailCap: 1,
+    tailMark: x => { x.globalAlpha = 0.9; part(x, ell(12, 57.6, 5, 4), ramp('#2a1a10'), { line: false, flat: true }); x.globalAlpha = 1; },
+    pre: () => part(x, tubeLoop([[56, 60], [58, 50], [64, 44], [76, 42.6], [86, 46], [91, 54], [92, 60]]), ROCK, { lw: 0.6, fn: x => { for (const [a, b, c, d] of [[62, 48, 70, 52], [74, 45, 80, 56], [84, 50, 88, 58]] as const) line(x, ROCK[0], 1, a, b, c, d); } }),
+    fh: H(30, 41, 33, 3.2), ff: { p: [[65, 30, 4.6], [70, 36, 3.2], [75, 41, 2.3]], paw: [78, 42.6, 0] },
+    nh: H(24, 42, 23, 3.9), nf: { p: [[60, 32, 5.6], [64, 39, 3.8], [68, 44, 2.6]], paw: [71, 45.4, 0] } },
+    () => catHead(x, K, 72, 15.6, -0.12, 1.16, { open: 0.55, earBack: '#2a1a10', iris: '#d8c040' })); }
 
-/** Cheetah: caught at full stretch in mid-air, spine flexed, long tail streaming behind as a rudder. */
-function cheetah(x: Ctx, st: number, s: Spec) { const K = kit(st, s), sp = spots(5, 210, 1.45, '#1c120a', 1);
-  quad(x, K, { spine: [[17, 35, 4.2], [28, 33, 5.2], [40, 33.6, 5], [52, 33, 6.8], [61, 31, 6], [68, 28.6, 4.2]], belly: 0.75,
-    tail: [[15, 34, 2], [7, 30, 1.9], [1, 23, 1.8], [-1, 15, 1.7], [2, 9, 1.5]], tailCap: 1, tailMark: both(sp, x => { for (const ty of [20, 16, 12]) line(x, '#1c120a', 1.7, -6, ty, 8, ty - 1.4); dot(x, '#fbf6ea', 2.4, 8.4, 1.8); }),
-    mark: sp, pawR: 2.1,
-    fh: { p: [[22, 35, 3.6], [13, 40, 2.4], [5, 41, 1.5], [-2, 44, 1.2]], paw: [-4.6, 45.4, -0.5] }, ff: { p: [[60, 34, 3], [71, 38, 2], [81, 37.6, 1.4], [89, 39, 1.1]], paw: [91.4, 39.8, 0.3] },
-    nh: { p: [[20, 37, 4.4], [12, 43.6, 2.8], [3, 46, 1.7], [-4, 50, 1.4]], paw: [-6.4, 51.6, -0.6] }, nf: { p: [[57, 36, 3.6], [67, 42, 2.3], [77, 43.6, 1.5], [85, 46.6, 1.2]], paw: [87.4, 47.6, 0.4] } },
-    () => catHead(x, K, 71, 27.6, -0.05, 0.74, { tear: true, face: spots(9, 30, 0.8, '#1c120a'), iris: '#d89a30', earBack: '#1c120a' })); }
+/** Cheetah: caught at full stretch in mid-air, spine flexed, long tail streaming up behind as a rudder. */
+function cheetah(x: Ctx, st: number, s: Spec) { const K = kit(st, s), sp = spots(5, 150, 1.9, '#1c120a', 1);
+  x.save(); x.translate(44, 36); x.rotate(-0.12); x.translate(-44, -36);
+  quad(x, K, { spine: [[17, 35, 6.8], [28, 32.6, 8], [40, 33, 7.4], [52, 32, 10], [60, 29, 8], [66, 26, 5.8]], belly: 0.8,
+    tail: [[15, 34, 2.3], [8, 30, 2.2], [3, 23, 2.1], [2, 15, 2], [6, 9, 1.8]], tailCap: 1, tailMark: both(sp, x => { for (const ty of [20, 15.6, 11.6]) line(x, '#1c120a', 2, -4, ty, 12, ty - 1.4); dot(x, '#fbf6ea', 6.4, 8.4, 2); }),
+    mark: sp, pawR: 3.1,
+    fh: { p: [[22, 37, 5.2], [15, 43, 3.6], [9, 45, 2.5], [4, 48, 2]], paw: [2, 49.6, -0.5] }, ff: { p: [[59, 35, 4.6], [68, 39, 3.3], [76, 38.6, 2.4], [82, 40, 1.9]], paw: [84.6, 40.8, 0.3] },
+    nh: { p: [[20, 39, 6.6], [13, 47, 4.3], [7, 50.6, 2.9], [2, 54.6, 2.3]], paw: [0, 56.4, -0.6] }, nf: { p: [[56, 37, 5.6], [64, 44.6, 3.7], [72, 47, 2.6], [78, 50, 2.1]], paw: [80.6, 51.2, 0.4] } },
+    () => catHead(x, K, 70, 23.6, 0.04, 1.08, { tear: true, face: spots(9, 22, 1, '#1c120a'), iris: '#d89a30', earBack: '#1c120a' }));
+  x.restore(); }
 
-/** Leopard: draped along a tree limb, legs and tail hanging, the way it rests and keeps its kills. */
-function leopard(x: Ctx, st: number, s: Spec) { const K = kit(st, s), ro = rosettes(4, 95, 2.5, '#20140a', '#a8701e'), sp = spots(6, 170, 1.3, '#20140a', 1);
-  quad(x, K, { spine: [[22, 36, 6], [34, 35, 7], [48, 35, 7.2], [60, 34, 6.6], [68, 32.4, 5.2]], mark: ro, legMark: sp, tailMark: both(sp, hbands('#20140a', 50, 62, 2.6, 1.1)),
-    tail: [[19, 37, 2], [13, 44, 1.9], [11.6, 53, 1.7], [15, 59, 1.6], [20, 60.6, 1.4]], tailCap: 1,
-    pre: () => part(x, tube([[2, 45, 3.4], [30, 43.4, 4.2], [60, 43, 4], [96, 40, 3]], 0.6, 0.6), BARK, { fn: x => { for (let i = 0; i < 24; i++) line(x, BARK[1], 0.45, 2 + i * 4, 38, 4 + i * 4, 50); } }),
-    fh: { p: [[33, 40, 3.6], [34, 48, 2.3], [33, 55, 1.6]], paw: [33, 57.4, 1.5] }, ff: { p: [[64, 38, 3], [67, 46, 2], [66, 52, 1.5]], paw: [66, 54.4, 1.5] },
-    nh: { p: [[27, 40, 4.4], [26.6, 49, 2.6], [27.6, 56, 1.8]], paw: [27.6, 58.6, 1.5] }, nf: { p: [[59, 39, 3.6], [61, 47.6, 2.3], [60, 54, 1.7]], paw: [60, 56.6, 1.5] } },
-    () => catHead(x, K, 71, 32.6, 0.2, 0.94, { face: spots(8, 34, 0.8, '#20140a'), iris: '#b8d070', earBack: '#20140a' })); }
+/** Leopard: draped along a thick tree limb with its legs and tail hanging loose, the way it rests and keeps its kills; coat packed with rosettes. */
+function leopard(x: Ctx, st: number, s: Spec) { const K = kit(st, s), ro = rosettes(4, 60, 4.4, '#140c06', '#9a5c14'), sp = spots(6, 150, 1.7, '#20140a', 1);
+  quad(x, K, { spine: [[19, 33, 8.4], [31, 32, 9.8], [45, 32, 10], [57, 30, 9.6], [64, 26, 7.8]], mark: ro, legMark: sp, pawR: 3, belly: 0.8, tailMark: both(sp, hbands('#20140a', 44, 62, 3.4, 1.6)),
+    tail: [[15, 34, 2.8], [9, 41, 2.7], [7.6, 50, 2.5], [11, 56.6, 2.3], [17, 57.6, 2]], tailCap: 1,
+    pre: () => { part(x, tube([[10, 50, 6], [28, 48.4, 6.8], [58, 48, 6.4], [82, 45, 5]], 0.6, 0.6), LIMB, { lw: 0.7, fn: x => { for (let i = 0; i < 12; i++) line(x, LIMB[0], 1, 0 + i * 8, 40, 4 + i * 8, 56); } });
+      for (const [lx, ly, a] of [[83, 40, -0.6], [85, 46, 0.3], [11, 44, -2.2]] as const) at(x, lx, ly, a, 1, () => part(x, tubeLoop([[0, 0], [3.4, -2.2], [7.4, 0], [3.4, 2.2]]), GREENR, { lw: 0.4 })); },
+    fh: { p: [[31, 38, 4.4], [32, 44, 3]], paw: [32, 44, 1.5] }, ff: { p: [[62, 36, 3.8], [64, 43, 2.7]], paw: [64, 43, 1.5] },
+    nh: { p: [[25, 38, 5.6], [24.6, 48, 3.8], [25.6, 57, 2.8]], paw: [25.6, 60, 1.5] }, nf: { p: [[56, 37, 4.8], [58, 47, 3.4], [57, 56, 2.6]], paw: [57, 59, 1.5] } },
+    () => catHead(x, K, 69, 22, 0.1, 1.5, { face: spots(8, 26, 1, '#20140a'), iris: '#b8d070', earBack: '#20140a' })); }
 
-/** Jaguar: the stockiest big cat, short legs, barrel body, a huge head with the strongest bite, large rosettes with spots inside. */
-function jaguar(x: Ctx, st: number, s: Spec) { const K = kit(st, s), ro = rosettes(3, 52, 3.5, '#1a100a', '#9a5614', true), sp = spots(6, 130, 1.6, '#1a100a', 1);
-  quad(x, K, { spine: [[21, 37, 7.4], [32, 36, 9], [46, 36.4, 9.6], [58, 35, 9.8], [66, 34, 8.2], [72, 35, 6.6]], mark: ro, legMark: sp, pawR: 3.1,
-    tail: [[17, 37, 2.3], [10, 43, 2.1], [7, 50, 1.9], [9, 55, 1.7]], tailCap: 1, tailMark: both(sp, hbands('#1a100a', 49, 58, 2.6, 1.2)),
-    fh: H(29, 40, 31, 2.9), ff: Fo(64, 40, 68, 2.9), nh: H(24, 41, 23, 3.4), nf: Fo(59, 41, 58, 3.5) },
-    () => catHead(x, K, 76, 36.6, 0.3, 1.24, { open: 0.45, broad: 1.12, face: spots(8, 30, 0.9, '#1a100a'), iris: '#c8c060', earBack: '#1a100a' })); }
+/** Jaguar: the stockiest big cat. Short thick legs, barrel body, a huge broad head with the strongest bite, jaws open, big rosettes with spots inside. */
+function jaguar(x: Ctx, st: number, s: Spec) { const K = kit(st, s), ro = rosettes(3, 44, 4.6, '#1a100a', '#9a5614', true), sp = spots(6, 110, 2, '#1a100a', 1);
+  quad(x, K, { spine: [[21, 36, 8.8], [32, 34.6, 10.6], [46, 34.6, 11.4], [58, 32.6, 11.6], [66, 30, 9.6], [71, 28, 7.8]], mark: ro, legMark: sp, pawR: 3.7, belly: 0.75,
+    tail: [[16, 36, 2.8], [9, 41, 2.6], [5, 48, 2.4], [8, 54, 2.2]], tailCap: 1, tailMark: both(sp, hbands('#1a100a', 46, 58, 3, 1.5)),
+    fh: H(29, 41, 31, 3.5), ff: Fo(65, 39, 69, 3.6), nh: H(24, 42, 23, 4.2), nf: Fo(59, 40, 58, 4.4) },
+    () => catHead(x, K, 75, 26.6, 0.04, 1.5, { open: 0.85, fang: 1.5, broad: 1.14, face: spots(8, 22, 1.1, '#1a100a'), iris: '#d8d060', earBack: '#1a100a' })); }
 
-/** Lion: standing tall and roaring, the male under a full dark mane, tail ending in a tuft. */
-function lion(x: Ctx, st: number, s: Spec) { const K = kit(st, s), male = st === 2 && s.mane !== false;
-  quad(x, K, { spine: [[20, 33, 6.6], [32, 31.6, 8], [46, 31, 8.4], [58, 28.6, 9.2], [66, 25, 7.4], [72, 21, 6]],
-    tail: [[16, 33, 1.9], [9, 39, 1.6], [6, 47, 1.4], [8, 53, 1.3]], tailCap: 0.6, tailMark: x => part(x, ell(8.4, 54, 2.6, 3.4), ramp('#3a2414'), { line: false, flat: true }),
-    fh: H(28, 36, 31, 2.8), ff: Fo(63, 34, 67, 2.7), nh: H(23, 37, 22, 3.3), nf: Fo(58, 35, 58, 3.3), pawR: 3 },
-    () => catHead(x, K, 75, 19.6, -0.3, 1.14, { open: 0.85, mane: male ? '#6a4420' : undefined, iris: '#c89a40', earBack: '#3a2414' })); }
+/** Lion: the male in full roar, head thrown up under a huge dark mane that runs down the chest, deep-chested and planted wide, tufted tail lashing. */
+function lion(x: Ctx, st: number, s: Spec) { const K = kit(st, s), male = st === 2 && s.mane !== false, M = ramp('#5a3618');
+  quad(x, K, { spine: [[20, 34, 7.8], [32, 32, 9.4], [46, 31, 10], [58, 28, 11], [66, 24, 9], [71, 20, 7.2]], belly: 0.7,
+    tail: [[16, 34, 2.2], [8, 32, 2], [3, 25, 1.8], [4, 17, 1.6]], tailCap: 0.6, tailMark: x => part(x, ell(4.4, 15.6, 3.2, 4.2), ramp('#3a2414'), { line: false, flat: true }),
+    fh: H(29, 38, 32, 3.3), ff: Fo(64, 36, 70, 3.4), nh: H(24, 39, 22, 3.9), nf: Fo(58, 37, 58, 4.2), pawR: 3.6 },
+    () => { if (male) part(x, tubeLoop([[54, 22], [64, 26], [70, 36], [66, 46], [58, 48], [52, 40], [50, 30]]), M, { soft: 1.2, fn: x => { const r = rng(5); for (let i = 0; i < 60; i++) { const px = 50 + r() * 20, py = 22 + r() * 26; line(x, r() < 0.5 ? M[1] : M[4], 0.7, px, py, px - 1, py + 4); } } });
+      catHead(x, K, 74, 17.6, -0.38, 1.36, { open: 1, fang: 1.6, mane: male ? '#6a4420' : undefined, iris: '#e0b040', earBack: '#3a2414' }); }); }
 
-/** Tiger: the biggest cat at full size, deep chest and heavy shoulders, head up in a snarl, tail curled high. */
-function tiger(x: Ctx, st: number, s: Spec) { const K = kit(st, s), vs = vstripes('#1c1410', 5.6, 3.4), hb = hbands('#1c1410', 36, 60, 4, 2);
-  quad(x, K, { spine: [[24, 34, 8.4], [34, 32, 10], [48, 31, 10.6], [60, 28.6, 11], [68, 24.6, 9], [74, 20.6, 7.4]], mark: vs, legMark: hb, pawR: 3.6, belly: 0.85,
-    tail: [[19, 33, 2.7], [12, 29.6, 2.5], [8.6, 21.6, 2.3], [11.6, 13.6, 2.1], [17, 10.6, 1.8]], tailCap: 1, tailMark: both(hbands('#1c1410', 8, 36, 4, 2), x => dot(x, '#1c1410', 17.6, 10.4, 2.4)),
-    fh: H(32, 38, 36, 3.5), ff: Fo(67, 36, 73, 3.5), nh: H(26, 39, 25, 4.2), nf: Fo(61, 37, 62, 4.4) },
-    () => catHead(x, K, 78, 19.6, -0.08, 1.36, { open: 0.6, ruff: true, iris: '#e8c040', earBack: '#1c1410', face: x => { for (const [a, b, c, d] of [[-1, -6, 2.4, -3], [1.6, -7.4, 4.4, -4.6], [-2.8, -1, 1.4, 0.6], [-2.2, 2.4, 1.8, 3], [4.8, -6.8, 6.4, -5]] as const) line(x, '#1c1410', 1.5, a, b, c, d); } })); }
+/** Tiger: the biggest cat at full size, deep chest and heavy shoulders, roaring with long fangs bared, one huge forepaw raised to strike with claws out, tail curled high. */
+function tiger(x: Ctx, st: number, s: Spec) { const K = kit(st, s), vs = vstripes('#1c1410', 6, 3.2), hb = hbands('#1c1410', 30, 60, 4.4, 2);
+  quad(x, K, { spine: [[24, 34, 9], [34, 32, 10.6], [48, 31, 11.2], [60, 28.6, 11.8], [68, 24.6, 9.6], [74, 20.6, 7.8]], mark: vs, legMark: hb, pawR: 3.9, belly: 0.85,
+    tail: [[19, 33, 2.9], [12, 29.6, 2.7], [8.6, 21.6, 2.5], [11.6, 13.6, 2.3], [17, 10.6, 2]], tailCap: 1, tailMark: both(hbands('#1c1410', 8, 36, 4, 2), x => dot(x, '#1c1410', 17.6, 10.4, 2.6)),
+    fh: H(32, 38, 36, 3.8), ff: { p: [[68, 34, 5.6], [77, 39, 4.2], [84, 35, 3.2]], paw: [87.6, 33, -0.6] }, nh: H(26, 39, 25, 4.6), nf: Fo(61, 37, 62, 4.8) },
+    () => { claws(x, 89, 32.4, -0.6, 1.1); catHead(x, K, 78, 17.6, -0.3, 1.5, { open: 1, fang: 1.7, ruff: true, iris: '#f0d040', earBack: '#1c1410', face: x => { for (const [a, b, c, d] of [[-1, -6, 2.4, -3], [1.6, -7.4, 4.4, -4.6], [-2.8, -1, 1.4, 0.6], [-2.2, 2.4, 1.8, 3], [4.8, -6.8, 6.4, -5]] as const) line(x, '#1c1410', 1.5, a, b, c, d); } }); }); }
 
-/** Sabre-tooth cat: bear-heavy forequarters sloping down to a bobtail, mouth shut with both sabres past the chin. */
-function sabre(x: Ctx, st: number, s: Spec) { const K = kit(st, s);
-  quad(x, K, { spine: [[21, 37, 6.4], [32, 34.6, 8], [46, 32, 9.2], [58, 28.6, 10.4], [66, 27, 8.6], [72, 28, 6.8]], mark: spots(12, 60, 0.9, K.B[1], 0.5), pawR: 3.3,
-    tail: [[17, 36, 2.2], [12, 38.6, 2]], tailCap: 1.2,
-    fh: H(28, 40, 31, 3), ff: Fo(65, 36, 70, 3.4), nh: H(23, 41, 22, 3.5), nf: Fo(59, 37, 59, 4.2) },
-    () => catHead(x, K, 76, 28, 0.22, 1.18, { sabre: st === 2 ? 8.6 : st === 1 ? 5 : 2.4, open: 0.12, broad: 1.06, iris: '#d8d070', earBack: '#6a4a28' })); }
+/** Sabre-tooth cat: built like a bear in front. Huge neck and shoulders dropping to a low rump and a bobtail, jaws swung wide open the way it struck, both long sabres clear, a heavy forepaw raised with claws out. */
+function sabre(x: Ctx, st: number, s: Spec) { const K = kit(st, s), sab = st === 2 ? 11 : st === 1 ? 6 : 3;
+  quad(x, K, { spine: [[22, 40, 7.4], [32, 37, 9.4], [45, 33, 11], [57, 27.6, 13], [65, 23, 11], [70, 19.6, 8.6]], mark: both(spots(12, 50, 1.5, K.B[1], 0.5), x => { x.globalAlpha = 0.5; for (let i = 0; i < 6; i++) line(x, K.B[0], 1.6, 30 + i * 6, 22 - i * 1.4, 33 + i * 6, 32 - i * 1.4); x.globalAlpha = 1; }), pawR: 4, belly: 0.75,
+    tail: [[17, 40, 2.8], [12, 43, 2.5]], tailCap: 1.2,
+    fh: H(29, 43, 32, 3.6), ff: { p: [[67, 34, 6], [76, 40, 4.4], [83, 37, 3.4]], paw: [86.6, 35.4, -0.5] }, nh: H(24, 44, 23, 4.3), nf: Fo(59, 38, 59, 5.2) },
+    () => { claws(x, 88, 34.8, -0.5, 1.15); for (let i = 0; i < 8; i++) tri(x, K.B[1], 46 + i * 2.8, 22.4 - i * 1.1, 49.6 + i * 2.8, 21.4 - i * 1.1, 46 + i * 2.8, 17.4 - i * 1.1);
+      catHead(x, K, 74, 15.6, -0.42, 1.44, { sabre: sab, open: 1.25, fang: 0.01, broad: 1.08, iris: '#e8e070', earBack: '#6a4a28' }); }); }
 
-/** Grey wolf: planted on all fours, muzzle thrown up in a howl, brush tail hanging. */
+/** Grey wolf: thick winter coat, deep chest and heavy ruff, planted on all fours with its muzzle thrown up in a howl, brush tail hanging. */
 function wolf(x: Ctx, st: number, s: Spec) { const K = kit(st, s);
-  quad(x, K, { spine: [[21, 35, 6], [32, 34, 7], [46, 34, 7.2], [57, 32, 7.8], [63, 27, 6.2], [66.6, 21, 5]], belly: 0.8,
-    mark: x => { x.globalAlpha = 0.5; part(x, tube([[18, 30, 3], [34, 28, 3.4], [50, 27.6, 3.6], [62, 23, 3]], 1, 1), dark(K.A, 1), { line: false, flat: true }); x.globalAlpha = 1; },
-    tail: [[18, 36, 2.6], [12, 42, 3.4], [9, 50, 3.2], [8, 56, 1.6]], tailCap: 1, tailMark: x => { x.globalAlpha = 0.7; dot(x, K.A[1], 8, 55, 3, 3); x.globalAlpha = 1; },
-    fh: H(28, 38, 31, 2.3), ff: Fo(61, 37, 64, 2.2), nh: H(23, 39, 22, 2.7), nf: Fo(57, 38, 56, 2.6), pawR: 2.4 },
-    () => { for (let i = 0; i < 9; i++) tri(x, K.A[2], 60 - i * 0.5, 22 + i * 1.6, 61.6 - i * 0.3, 23.4 + i * 1.6, 56.6 - i * 0.4, 24.4 + i * 1.8); dogHead(x, K, 68, 18.6, -1.02, 0.98, { open: 0.5, iris: '#d8b040' }); }); }
+  quad(x, K, { spine: [[21, 35, 7.6], [32, 33.6, 9], [46, 33.4, 9.4], [57, 31, 10.2], [63, 26, 8.4], [66.6, 20, 6.8]], belly: 0.8,
+    mark: x => { x.globalAlpha = 0.55; part(x, tube([[18, 28.6, 3.6], [34, 26, 4.2], [50, 25.4, 4.4], [62, 21, 3.6]], 1, 1), dark(K.A, 1), { line: false, flat: true }); x.globalAlpha = 1; },
+    tail: [[17, 36, 3.2], [11, 42, 4.4], [8, 50, 4.2], [7, 56.6, 2.2]], tailCap: 1, tailMark: x => { x.globalAlpha = 0.7; dot(x, K.A[1], 7, 55, 3.6, 3.6); x.globalAlpha = 1; },
+    fh: H(28, 39, 31, 2.9), ff: Fo(62, 37, 65, 2.9), nh: H(23, 40, 22, 3.4), nf: Fo(57, 38, 56, 3.5), pawR: 3 },
+    () => { for (let i = 0; i < 10; i++) tri(x, K.A[2], 61 - i * 0.5, 20 + i * 1.9, 63 - i * 0.3, 21.6 + i * 1.9, 56 - i * 0.4, 23 + i * 2.1); dogHead(x, K, 68, 16.6, -1.02, 1.2, { open: 0.5, iris: '#e8c040' }); }); }
 
 /** Dire wolf: heavier than any living wolf, broad head held low, hackles up, tail straight out behind. */
 function dire(x: Ctx, st: number, s: Spec) { const K = kit(st, s);
@@ -162,12 +170,12 @@ function thyla(x: Ctx, st: number, s: Spec) { const K = kit(st, s), bars: Mark =
     fh: { p: [[29, 39, 3.2], [33.6, 47, 2.2], [28, 53, 1.3], [29.6, 58, 1.2]] }, ff: Fo(62, 38, 65, 2), nh: { p: [[24, 40, 3.8], [29, 48.6, 2.6], [22.6, 54, 1.5], [24, 58, 1.4]] }, nf: Fo(58, 39, 57, 2.3), pawR: 2.3 },
     () => dogHead(x, K, 73, 28.6, -0.12, 0.96, { open: 1.25, sn: 0.92, ears: 'round', iris: '#5a4020' })); }
 
-/** Spotted hyena: high shoulders sloping to a low rump, thick neck, round ears, head up and laughing. */
-function hyena(x: Ctx, st: number, s: Spec) { const K = kit(st, s), sp = spots(41, 100, 2, '#33200f', 1), socks: Mark = x => { x.globalAlpha = 0.6; x.fillStyle = '#2a1c14'; x.fillRect(-20, 50, 140, 12); x.globalAlpha = 1; };
-  quad(x, K, { spine: [[22, 38, 5.8], [32, 36, 7.4], [44, 33, 8.2], [55, 29.6, 9], [62, 26, 7.6], [68, 21, 6], [72, 17.6, 5.2]], mark: sp, legMark: both(sp, socks),
-    tail: [[19, 38, 1.8], [15, 44, 2.1], [14, 50, 1.6]], tailCap: 1, tailMark: x => { x.globalAlpha = 0.85; x.fillStyle = '#2a1c14'; x.fillRect(8, 44, 14, 10); x.globalAlpha = 1; },
-    pre: () => { for (let i = 0; i < 17; i++) tri(x, K.A[2], 30 + i * 2.5, 30.4 - i * 0.86, 32.6 + i * 2.5, 30 - i * 0.86, 30.4 + i * 2.5, 26.4 - i * 0.86); },
-    fh: H(30, 42, 33, 2.3), ff: Fo(61, 36, 64, 2.4), nh: H(25, 43, 24, 2.7), nf: Fo(56, 37, 56, 2.9), pawR: 2.6 },
-    () => dogHead(x, K, 74, 16.6, -0.1, 1.06, { open: 0.7, sn: 0.72, ears: 'round', iris: '#3a2a1a', dark: '#2a1c14', face: spots(8, 14, 1, '#33200f') })); }
+/** Spotted hyena: massive neck and forequarters, back sloping hard to a low rump, big round ears, dark muzzle and legs, bristling crest, jaws open in a laugh. */
+function hyena(x: Ctx, st: number, s: Spec) { const K = kit(st, s), sp = spots(41, 70, 2.9, '#2a1a0c', 1), socks: Mark = x => { x.globalAlpha = 0.75; x.fillStyle = '#241812'; x.fillRect(-20, 47, 140, 15); x.globalAlpha = 1; };
+  quad(x, K, { spine: [[23, 40, 7], [33, 37, 8.8], [45, 32.6, 10], [56, 27.6, 11.4], [63, 22.6, 9.6], [68, 17.6, 8], [71, 14, 7]], mark: sp, legMark: both(sp, socks), belly: 0.7,
+    tail: [[19, 40, 2.4], [14, 46, 3], [13, 52, 2.4]], tailCap: 1, tailMark: x => { x.globalAlpha = 0.9; x.fillStyle = '#241812'; x.fillRect(6, 45, 16, 12); x.globalAlpha = 1; },
+    pre: () => { for (let i = 0; i < 15; i++) tri(x, '#3a2616', 30 + i * 2.8, 30 - i * 1.3, 33.6 + i * 2.8, 29 - i * 1.3, 30 + i * 2.8, 23.6 - i * 1.3); },
+    fh: H(31, 44, 34, 3), ff: Fo(62, 36, 66, 3.2), nh: H(26, 45, 25, 3.6), nf: Fo(56, 38, 57, 4), pawR: 3.3 },
+    () => dogHead(x, K, 74, 12.6, 0.06, 1.42, { open: 0.75, sn: 0.66, ears: 'round', iris: '#e0b040', dark: '#241812', face: spots(8, 10, 1.3, '#2a1a0c') })); }
 
 export const PLANS: Record<string, (x: Ctx, st: number, s: Spec) => void> = { cougar, cheetah, leopard, jaguar, lion, tiger, sabre, wolf, dire, thyla, hyena };
