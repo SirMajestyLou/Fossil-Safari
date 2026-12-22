@@ -441,11 +441,11 @@ function polar2(x: Ctx, st: number, s: Spec) { const K = kit(st, s), ICE = ['#1e
   part(x, poly([[-6, 63], [100, 63], [100, 69], [-6, 69]]), SEA, { lw: 0.5, fn: x => { for (let i = 0; i < 12; i++) stroke(x, SEA[5], 0.8, [[-2 + i * 9, 66 + (i % 2)], [2 + i * 9, 65.4 + (i % 2)], [6 + i * 9, 66.4 + (i % 2)]], 0.9); } });
   part(x, poly([[-4, 66], [-3, 59], [2, 57.6], [92, 57.6], [97, 59], [98, 66], [90, 67.4], [4, 67.4]]), ICE, { lw: 0.7, fn: x => { for (let i = 0; i < 9; i++) { const fx = 4 + i * 11; line(x, ICE[0], 0.9, fx, 61, fx + (i % 2 ? 2.4 : -2.4), 68); part(x, poly([[fx + 2, 61], [fx + 6, 61], [fx + 4.6, 65]]), ICE.map((c, k) => ICE[Math.min(5, k + 2)]), { line: false, flat: true }); } } });
   part(x, poly([[-3, 59], [1, 56], [20, 55.4], [48, 56], [76, 55.4], [93, 56], [97, 59], [90, 61.4], [50, 60.6], [6, 61.4]]), SNOW, { lw: 0.6, fn: x => { for (const [cx, cy] of [[12, 58], [36, 58.6], [70, 58.4], [86, 58.6]] as const) stroke(x, ICE[2], 0.9, [[cx - 4, cy], [cx, cy + 1], [cx + 4, cy + 0.4]], 0.9); } });
-  quad(x, K, { spine: [[17, 35, 10.4], [29, 32, 13], [42, 31, 13.4], [54, 30, 12.4], [63, 28.6, 9.6], [71, 27.4, 7.6], [77, 27, 6.6]], pawR: 5, belly: 0.3,
-    mark: x => { x.globalAlpha = 0.55; stroke(x, '#7a98b4', 1.3, [[50, 22], [46, 32], [50, 41]]); stroke(x, '#7a98b4', 1.3, [[29, 23], [24, 33], [27, 42]]); stroke(x, '#7a98b4', 1.1, [[62, 22], [65, 31]]); x.globalAlpha = 1; },
-    tail: [[8.6, 35, 3.2], [6, 38.6, 2.4]], tailCap: 1.2,
-    fh: H(30, 40, 35, 4.8), ff: Fo(62, 38, 70, 4.6), nh: H(23, 41, 19, 5.6), nf: Fo(54, 40, 55, 5.6) },
-    () => { pawClaws(x, [[21.6, 59.4], [58, 59.4], [37.6, 59.4], [72.6, 59.4]]); bearHead(x, K, 79, 25.6, 0.16, 1.12, { sn: 1.16, pale: false, iris: '#1a1410', open: 0.6 }); }); }
+  quad(x, K, { spine: [[16, 31, 12.6], [28, 27, 16], [42, 25.6, 16.6], [55, 25, 15.2], [64, 24.6, 11.6], [72, 24, 8.8], [78, 24, 7.4]], pawR: 5.6, belly: 0.3,
+    mark: x => { x.globalAlpha = 0.55; stroke(x, '#7a98b4', 1.3, [[51, 14], [46, 27], [51, 40]]); stroke(x, '#7a98b4', 1.3, [[29, 15], [23, 29], [27, 42]]); stroke(x, '#7a98b4', 1.1, [[63, 17], [66, 29]]); x.globalAlpha = 1; },
+    tail: [[5.6, 31, 3.4], [3, 35, 2.6]], tailCap: 1.2,
+    fh: H(30, 39, 35, 5.6), ff: Fo(63, 37, 71, 5.4), nh: H(22, 40, 18, 6.6), nf: Fo(54, 39, 55, 6.6) },
+    () => { pawClaws(x, [[20.6, 59.4], [58, 59.4], [37.6, 59.4], [73.6, 59.4]]); bearHead(x, K, 80.6, 22.6, 0.16, 1.2, { sn: 1.16, pale: false, iris: '#1a1410', open: 0.6 }); }); }
 
 /** Short-faced bear: the giant that drove other hunters off their kills. Towering on long legs over a picked ribcage, one forepaw planted on it, short broad muzzle snarling. */
 function shortFace(x: Ctx, st: number, s: Spec) { const K = kit(st, s), BN = ['#6a6250', '#a09880', '#c8c0a8', '#e2dcc8', '#f2eee0', '#ffffff'];

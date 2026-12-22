@@ -588,12 +588,12 @@ function gws2(x: Ctx, st: number, s: Spec) {
     for (let i = 0; i < 5; i++) stroke(x, K.B[0], 0.8, [[66.6 - i * 2.2, 29], [65.4 - i * 2.2, 35.6], [66.8 - i * 2.2, 42]], 0.9);
     for (const [a, b, c, d] of [[30, 30, 37, 33], [46, 28, 50, 33], [40, 36, 45, 34.6], [57, 27.6, 60, 30.6]] as const) { x.globalAlpha = 0.7; line(x, K.B[5], 0.5, a, b, c, d); } x.globalAlpha = 1; } });
   // the jaws: a dark wedge opening under the pointed snout, the lower jaw swung down, a full row of teeth on each
-  const GAPE = ramp('#3a0c12');
-  part(x, poly([[64, 43.4], [75, 41.4], [87.6, 40.2], [86.6, 42.6], [82, 46.8], [73, 45.8], [65, 44.8]]), GAPE, { lw: 0.6, flat: true });
+  const GAPE = ramp('#24060a');
+  part(x, poly([[64, 43.4], [75, 41.4], [87.6, 40.2], [86.6, 43], [82, 47.6], [73, 46.6], [65, 45.2]]), GAPE, { lw: 0.6, flat: true });
   part(x, tube([[61, 45.4, 3.2], [70, 46.8, 2.9], [77, 48, 2.2], [82.6, 48.4, 1.4]], 0.9, 0.3), WH, { lw: 0.6 });
   stroke(x, '#c8686e', 1.1, [[66, 43.2], [76, 41.4], [87, 40.2]]);
-  for (let i = 0; i < 6; i++) { const tx = 68.4 + i * 3.4, ty = 42.6 - i * 0.44; tri(x, '#ffffff', tx - 1.7, ty, tx + 1.7, ty - 0.2, tx + 0.3, ty + 3.3); }
-  for (let i = 0; i < 5; i++) { const tx = 68.6 + i * 3, ty = 44.8 + i * 0.4; tri(x, '#ffffff', tx - 1.5, ty, tx + 1.5, ty + 0.3, tx + 0.4, ty - 2.2); }
+  for (let i = 0; i < 6; i++) { const tx = 67.6 + i * 3.6, ty = 42.6 - i * 0.48; tri(x, '#ffffff', tx - 1, ty, tx + 1, ty - 0.2, tx + 0.1, ty + 4.2); }
+  for (let i = 0; i < 5; i++) { const tx = 69.4 + i * 3.6, ty = 46 + i * 0.3; tri(x, '#ffffff', tx - 0.9, ty, tx + 0.9, ty + 0.2, tx + 0.1, ty - 2.8); }
   dot(x, K.B[0], 89, 36.4, 0.6, 0.4); dot(x, '#08080c', 79.6, 32.6, 2.1, 2.1); dot(x, '#ffffff', 78.9, 31.9, 0.7);
   fan(x, K.B, [[64, 44.6], [59, 55], [52, 66], [55.6, 52], [59, 45]]);
   x.restore();
