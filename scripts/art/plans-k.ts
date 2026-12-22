@@ -323,9 +323,13 @@ function panda7(x: Ctx, st: number, s: Spec) { const K0 = kit(st, s);
 function panda8(x: Ctx, st: number, s: Spec) { const K0 = kit(st, s);
   const BK = ['#040405', '#0e0e12', '#1c1c22', '#2e2e38', '#464650', '#666672'], BF = ['#020203', '#060608', '#0c0c10', '#141418', '#1c1c22', '#26262e'], WH = ['#565a62', '#8e9298', '#bcbec2', '#dcdcda', '#f2f1ec', '#ffffff'], WD = ['#44484e', '#70747a', '#989a9e', '#b8b8b6', '#d0cfca', '#e4e3de'], BAM = ['#1e4a14', '#30701e', '#48962c', '#66b440', '#8ccc5e', '#b8e48c'], RK = ['#3a3c40', '#585a5e', '#787a7c', '#989a9a', '#b4b6b4', '#d0d2ce'];
   const K: Kit = { ...K0, B: WH, D: WD, BL: WH };
-  const cane = (x0: number, y0: number, x1: number, y1: number, w: number) => { line(x, BAM[0], w + 1.3, x0, y0, x1, y1); line(x, BAM[3], w, x0, y0, x1, y1); for (let t = 0.12; t < 1; t += 0.22) { const px = x0 + (x1 - x0) * t, py = y0 + (y1 - y0) * t, nx = -(y1 - y0), ny = x1 - x0, n = Math.hypot(nx, ny) || 1; line(x, BAM[0], 1, px - nx / n * w * 0.7, py - ny / n * w * 0.7, px + nx / n * w * 0.7, py + ny / n * w * 0.7); } };
-  const leaf = (lx: number, ly: number, a: number, k = 1) => at(x, lx, ly, a, k, () => part(x, tubeLoop([[0, 0], [5, -2.4], [13, 0], [5, 2.4]]), BAM, { lw: 0.5 }));
-  cane(12, 62, 14, -6, 2.4); leaf(14, -3, -0.5); leaf(14, -3, -2.6); leaf(13.6, 10, -2.8, 0.8);
+  const cane = (x0: number, y0: number, x1: number, y1: number, w: number) => { const L = Math.hypot(x1 - x0, y1 - y0), n = Math.max(2, Math.round(L / 9)), ux = (x1 - x0) / L, uy = (y1 - y0) / L, nx = -uy, ny = ux;
+    line(x, '#123010', w + 1.1, x0, y0, x1, y1);
+    for (let i = 0; i < n; i++) { const a0 = i / n, a1 = (i + 1) / n, ax = x0 + (x1 - x0) * a0, ay = y0 + (y1 - y0) * a0, bx = x0 + (x1 - x0) * a1, by = y0 + (y1 - y0) * a1; line(x, BAM[i % 2 ? 2 : 3], w, ax, ay, bx, by); line(x, BAM[5], w * 0.28, ax - nx * w * 0.2 + ux, ay - ny * w * 0.2 + uy, bx - nx * w * 0.2 - ux, by - ny * w * 0.2 - uy); }
+    for (let i = 1; i < n; i++) { const px = x0 + (x1 - x0) * i / n, py = y0 + (y1 - y0) * i / n; line(x, BAM[0], 1.3, px - nx * w * 0.5, py - ny * w * 0.5, px + nx * w * 0.5, py + ny * w * 0.5); } };
+  const leaf = (lx: number, ly: number, a: number, k = 1) => at(x, lx, ly, a, k, () => part(x, tubeLoop([[0, 0], [4, -2.9], [10, -2.2], [16, 0], [10, 2.2], [4, 2.9]]), BAM, { lw: 0.55, fn: x => line(x, BAM[0], 0.7, 1, 0, 14, 0) }));
+  const spray = (lx: number, ly: number, a: number, k = 1) => { for (const d of [-0.5, 0.5]) leaf(lx, ly, a + d, k); };
+  cane(3, 62, 4, 16, 3.6); spray(4, 17, -1.57, 0.8); cane(12, 62, 14, -4, 4.6); spray(14, -3, -0.6); spray(14, -3, -2.5);
   part(x, tubeLoop([[6, 66], [9, 59], [20, 57], [50, 58], [74, 57], [82, 60], [84, 66]]), RK, { lw: 0.6, fn: x => { stroke(x, RK[0], 0.9, [[24, 59], [30, 66]]); stroke(x, RK[0], 0.9, [[62, 58], [58, 66]]); for (const mx of [12, 40, 72]) part(x, ell(mx, 58.6, 5, 1.5), BAM, { line: false, flat: true }); } });
   const black: Mark = x => part(x, poly([[-20, -20], [120, -20], [120, 80], [-20, 80]]), BK, { line: false, fn: x => { x.globalAlpha = 0.85; for (const lx of [22, 57]) line(x, BK[5], 1.8, lx - 2.6, 38, lx - 2.8, 54); x.globalAlpha = 1; } });
   quad(x, K, { spine: [[19, 30, 12], [30, 26, 14.6], [43, 25, 15.2], [55, 24, 15], [63, 25, 12.6], [68, 26, 10.4]], pawR: 5.6, belly: 0.2,
@@ -337,11 +341,11 @@ function panda8(x: Ctx, st: number, s: Spec) { const K0 = kit(st, s);
             at(x, 73, 17, 0.04, 1.02, () => {
         for (const k of [-1, 1]) part(x, ell(k * 11.2, -10.4, 4.4, 4.2), BK, { lw: 0.6 });
         part(x, tubeLoop([[-14.6, 0], [-13, -8], [-6, -12.6], [6, -12.6], [13, -8], [14.6, 0], [11.6, 8.6], [0, 12.4], [-11.6, 8.6]]), WH, { lw: 0.75, soft: 1.5 });
-        for (const k of [-1, 1]) { at(x, k * 5.8, -1.6, k * -0.55, 1, () => part(x, ell(0, 0, 2.9, 4.4), BK, { line: false, flat: true })); dot(x, '#ffffff', k * 5.2, -2.4, 1.05); dot(x, '#050506', k * 5, -2.2, 0.5); stroke(x, '#050506', 1.3, [[k * 2.2, -5.8], [k * 9.2, -8]]); }
+        for (const k of [-1, 1]) { at(x, k * 5.8, -1.6, k * -0.55, 1, () => part(x, ell(0, 0, 3.3, 4.8), BF, { line: false, flat: true })); dot(x, '#ffffff', k * 5.3 + 0.5, -2.2, 1.55);  }
         part(x, ell(0, 4.6, 5.6, 4), ['#a0a29c', '#c4c6c0', '#dcddd6', '#eeeee8', '#f8f8f2', '#ffffff'], { line: false });
         part(x, ell(0, 2.6, 2.7, 1.8), BF, { line: false, flat: true }); line(x, '#101014', 0.9, 0, 4.2, 0, 5.8);
         for (const k of [-1, 1]) tri(x, '#fffdf4', k * 4.2, 6.4, k * 2.2, 6.6, k * 3.2, 9.2); });
-      cane(62, 27, 86, 23.4, 2.8); leaf(86, 23.4, -0.6, 0.9); leaf(86, 23.4, 0.4, 0.9); leaf(62, 27, 2.7, 0.9); });
+      cane(60, 27.6, 86, 23.4, 4); spray(86, 23.4, -0.15, 0.85); leaf(60, 27.6, 2.8, 0.8); });
   void s; void st;
 }
 
