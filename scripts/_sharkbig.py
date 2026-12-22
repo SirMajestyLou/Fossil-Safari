@@ -87,12 +87,20 @@ elif os.environ.get('SHEET')=='5':
     U5={**T3,29:"WWKWKKKWKKKWKK......."}
     MOUTHS=[('A  Uneven fangs (your first pick)',FIN,U5),
      ('B  Blend: uneven fangs + red gums + chin blood',FIN,{**U5,27:"WWKRRRRRRRRRRRRK.....",32:"WWWWRRWWRWW..........",33:"SSWWRRWSRS..........."})]
+elif os.environ.get('SHEET')=='6':
+    FIN=[(42.6,21.6),(38.8,14.4),(36.8,10),(34.6,9.6),(35.2,13),(34.2,17.5),(31.4,23)]
+    T3={**FANG,**SCAR,28:"WWKWRWRWRWRWRWK......",30:"WWKRRRRRRRRRK........",31:"WWWRWRWRWRWK.........",32:"WWWWRWWWRWW..........",33:"SSWWRWWSRS...........",34:"SSSSR...R............",35:"SS..R................"}
+    U5={**T3,29:"WWKWKKKWKKKWKK......."}
+    SM={**FANG,**SCAR,27:"WWWWKKKKKKKKKKKK.....",28:"WWWWKWRWRWRWRWK......",29:"WWWWKWKKKWKKKK.......",30:"WWWWKRRRRRRRK........",31:"WWWWWRWRWRWK.........",32:"WWWWWWRWWRW..........",33:"SSWWWWRSSR...........",34:"SSSS..R..R...........",35:"SS....R.............."}
+    MOUTHS=[('A  Mouth as it was',FIN,U5),
+     ('B  Mouth a little smaller',FIN,SM),
+     ('C  Smaller, with red gums',FIN,{**SM,27:"WWWWKRRRRRRRRRRK....."})]
 else: MOUTHS=[(a,None,b) for a,b in MOUTHS]
 if __name__=='__main__' and os.environ.get('SHEET'):
     from PIL import ImageDraw, ImageFont
     Z=6; PAD=8; LAB=28; cw=N*Z+PAD*2; ch=N*Z+PAD*2+LAB
-    if len(MOUTHS)==2: Z=9; cw=N*Z+PAD*2; ch=N*Z+PAD*2+LAB
-    COLS=2 if len(MOUTHS)==2 else 3; RW=(len(MOUTHS)+COLS-1)//COLS
+    if len(MOUTHS)<=3: Z=9; cw=N*Z+PAD*2; ch=N*Z+PAD*2+LAB
+    COLS=len(MOUTHS) if len(MOUTHS)<=3 else 3; RW=(len(MOUTHS)+COLS-1)//COLS
     sheet=Image.new('RGB',(cw*COLS+PAD,ch*RW+PAD),(28,23,16)); dd=ImageDraw.Draw(sheet); F=ImageFont.load_default(size=18)
     for i,(name,DORSAL,rows) in enumerate(MOUTHS):
         PATCH=hv(rows); im=make(); im.save('/tmp/sharkbig-m%d.png'%(i+1)); X=PAD+(i%COLS)*cw; Y=PAD+(i//COLS)*ch
