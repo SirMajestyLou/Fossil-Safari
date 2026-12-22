@@ -121,6 +121,11 @@ elif os.environ.get('SHEET')=='10':
     # closed mouth set down inside the white jaw, clear of the grey and white body edge
     LOW={**SCAR,27:"WWWWWWWWWWWWWWWS.....",28:"WWWWooooooooooo......",29:"WWWWoWRWoWRWoWS......",30:"WWWWWWRWWWRWS........",31:"WWWWWWRWWWWS.........",32:"SSWWWWRWSSS..........",33:"SSSSSSRS.............",34:"SSSS..R..............",35:"......R.............."}
     MOUTHS=[('Mouth moved down into the jaw',FIN,LOW)]
+elif os.environ.get('SHEET')=='11':
+    FIN=[(42.6,21.6),(38.8,14.4),(36.8,10),(34.6,9.6),(35.2,13),(34.2,17.5),(31.4,23)]
+    # THE ONE (user, 2026-12-22): closed mouth low in the white jaw, teeth showing, three blood drips, blood on the chin, scars
+    ONE={**SCAR,27:"WWWWWWWWWWWWWWWS.....",28:"WWWWooooooooooo......",29:"WWWWoWRWoWRWoWR......",30:"WWWWWWRWWWRWS.R......",31:"WWWWWWRRWWRS.........",32:"SSWWWWRRSSR..........",33:"SSSSSSRS.............",34:"SSSS..R..............",35:"......R.............."}
+    MOUTHS=[('Final',FIN,ONE)]
 else: MOUTHS=[(a,None,b) for a,b in MOUTHS]
 if __name__=='__main__' and os.environ.get('SHEET'):
     from PIL import ImageDraw, ImageFont
