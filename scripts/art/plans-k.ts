@@ -217,7 +217,7 @@ function grizzly(x: Ctx, st: number, s: Spec) { const K = kit(st, s), RED = ['#5
     mark: x => { x.globalAlpha = 0.5; part(x, tube([[20, 28, 4], [34, 23, 5], [48, 19, 5.4], [58, 14, 5], [64, 14, 4]], 1, 1), K.BL, { line: false, flat: true }); x.globalAlpha = 1; },
     tail: [[12, 34, 3.4], [9, 37, 2.6]], tailCap: 1.2, fh: H(30, 42, 32, 4.4), ff: Fo(64, 40, 68, 4.4), nh: H(24, 43, 23, 5.2), nf: Fo(57, 41, 57, 5.4) },
     () => { bearHead(x, K, 69, 18.6, -0.1, 1.2, { open: 0.45 });
-      at(x, 90.6, 33, 1.42, 1.05, () => {                                                                                                   // the salmon, across the jaws: red body, green head, forked tail
+      at(x, 84, 27.6, 0.22, 1.3, () => {                                                                                                   // the salmon, across the jaws: red body, green head, forked tail
         part(x, tubeLoop([[-9, 0], [-15, -4.6], [-13, 0], [-15, 4.6]]), RED, { lw: 0.6 });
         part(x, tubeLoop([[-10, 0], [-4, -3.6], [4, -3.8], [8, -2.6], [8, 2.8], [2, 3.8], [-5, 3]]), RED, { lw: 0.65 }); part(x, tubeLoop([[-2, -3.6], [1, -6], [4, -3.6]]), RED, { lw: 0.5 });
         part(x, tubeLoop([[7.4, -2.8], [11, -1.8], [13.6, 0.4], [11, 2.6], [7.4, 3]]), GRN, { lw: 0.6 }); dot(x, '#ffffff', 10.6, -0.6, 0.9); dot(x, CL, 10.8, -0.6, 0.5); });
