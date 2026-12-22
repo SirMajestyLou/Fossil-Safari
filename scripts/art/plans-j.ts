@@ -6,7 +6,7 @@ import { rng } from './lib';
 import { tube, poly, ell, tubeLoop, part, clipTo, stroke, eye, line, dot, tri, ramp, dark, type TubePt, type Pt } from './geom';
 import { kit, pattern, type Spec, type Kit } from './plans-a';
 
-const MOUTH = ['#340a0e', '#541014', '#70161a', '#861e22', '#982a2e', '#a83a3e'];
+const MOUTH = ['#140406', '#1c0608', '#24080a', '#2c0a0c', '#340c10', '#3c1014'], TONGUE = ['#8a3a44', '#b85a62', '#d0747a', '#dc8a8e', '#e69ea0', '#f0b4b4'];
 const IV = ['#5a4a34', '#9a8a6c', '#cdbf9e', '#e6dcc2', '#f4eedc', '#fffcf2'];
 const BARK = ramp('#6a4a30'), GREENR = ramp('#4c8a3a'), LIMB = ['#2e2a26', '#5a544c', '#7e786e', '#a09a8e', '#beb8aa', '#d8d2c4'];
 type Mark = (x: Ctx) => void;
@@ -37,11 +37,13 @@ function catHead(x: Ctx, K: Kit, hx: number, hy: number, a: number, k: number, o
   at(x, hx, hy, a, k, () => { const op = o.open ?? 0, b = o.broad ?? 1, fg = o.fang ?? 1;
     if (o.mane) { const M = ramp(o.mane); part(x, tubeLoop([[2, -10.6], [-5, -12], [-12, -8], [-15, 0], [-14, 9], [-8, 15], [0, 15.6], [5, 11], [3, 5], [-1, 0], [1, -6]]), M, { soft: 1.2, fn: x => { const r = rng(7); for (let i = 0; i < 90; i++) { const px = -15 + r() * 20, py = -12 + r() * 28; x.globalAlpha = 0.8; line(x, r() < 0.5 ? M[1] : M[5], 0.5, px, py, px - 1.4, py + 3.6); } x.globalAlpha = 1; } }); }
     part(x, tubeLoop([[0.4, -5.6], [1, -9.8], [3.6, -10.4], [5.4, -6.4]]), K.D, { lw: 0.45 });                                            // far ear
-    x.save(); x.translate(1.6, 3.6); x.rotate(op * 0.62); x.translate(-1.6, -3.6);
-    part(x, tubeLoop([[0.6, 3.4], [6, 4.2], [11, 3.8], [13.3, 3.4], [13.1, 5.4], [9, 6.8 * b], [3, 6.6 * b]]), K.BL, { lw: 0.5 });      // lower jaw
+    if (op > 0.1) part(x, tubeLoop([[2.6, 3.2], [13, 2.6], [13.2 - op * 2, 3.4 + op * 4.8], [3.4, 4.6 + op * 1.2]]), MOUTH, { line: false, flat: true });       // the dark inside of the mouth, behind the jaw
+    x.save(); x.translate(1.6, 3.6); x.rotate(op * 0.4); x.translate(-1.6, -3.6);
+    part(x, tubeLoop([[0.6, 3.4], [6, 4.2], [11, 3.8], [12.6, 3.4], [12.4, 5.2], [9, 6.6 * b], [3, 6.6 * b]]), K.B, { lw: 0.5 });      // lower jaw
+    if (op > 0.2) part(x, tubeLoop([[4.4, 3.9], [8, 3.3], [10.4, 3.7], [8, 4.5]]), TONGUE, { line: false, flat: true });
     if (op > 0.2) { tri(x, '#fbf6e6', 10.8 - fg * 0.2, 3.9, 12.2 + fg * 0.2, 3.9, 11.6, 3.9 - 2.3 * fg); for (let i = 0; i < 3; i++) tri(x, '#efe8d2', 6 + i * 1.5, 4.1, 7 + i * 1.5, 4.1, 6.5 + i * 1.5, 3); }
     x.restore();
-    if (op > 0.1) part(x, tubeLoop([[2.6, 3.4], [13.2, 2.6], [13.4 - op * 3, 3.2 + op * 7.6], [3.6, 4.6 + op * 2]]), MOUTH, { line: false, flat: true });
+    
     part(x, tubeLoop([[-3, -5.6 * b], [2, -7.4 * b], [7, -6.4 * b], [10.6, -3.8], [13.4, -1.8], [14.2, 0.6], [13.4, 3], [9, 3.6], [4, 4.2], [-2, 4.8 * b], [-4, 0]]), K.B, { lw: 0.55, fn: x => { pattern(x, K, 'fur', -6, -9, 16, 7, 9);
       x.globalAlpha = 0.85; dot(x, K.BL[4], 10.8, 1.6, 3.8, 2.3); x.globalAlpha = 1; } });
     if (o.face) clipTo(x, tubeLoop([[-3, -5.6 * b], [2, -7.4 * b], [7, -6.4 * b], [9, -3.8], [8, 0], [4, 4.2], [-2, 4.8 * b], [-4, 0]]), () => o.face!(x));
@@ -60,11 +62,11 @@ function dogHead(x: Ctx, K: Kit, hx: number, hy: number, a: number, k: number, o
   at(x, hx, hy, a, k, () => { const op = o.open ?? 0, sn = o.sn ?? 1, X = (v: number) => (v > 8 ? 8 + (v - 8) * sn : v), S = (P: Pt[]) => P.map(p => [X(p[0]), p[1]] as Pt);
     const earP: Pt[] = [[-2.6, -4.4], [-1.8, -10.4], [0.2, -12], [2.8, -5.8]], ear = (dx: number, R: string[]) => (o.ears === 'round' ? part(x, ell(-0.4 + dx, -7.4, 2.7, 3.2, -0.15), R, { lw: 0.5, fn: x => dot(x, '#b88a7a', dx, -7, 1.3, 1.8) }) : part(x, tubeLoop(earP.map(p => [p[0] + dx, p[1]] as Pt)), R, { lw: 0.5, fn: x => tri(x, '#b88a7a', -1.4 + dx, -5.4, -0.2 + dx, -10, 1.4 + dx, -5.6) }));
     ear(3.4, K.D);
-    x.save(); x.translate(1.6, 3.6); x.rotate(op * 0.6); x.translate(-1.6, -3.6);
-    part(x, tubeLoop(S([[0.6, 3.4], [7, 3.8], [13, 3.2], [17.6, 2.8], [17.4, 4.4], [12, 5.8], [3, 6.2]])), K.BL, { lw: 0.5 });
-    if (op > 0.2) { tri(x, '#fbf6e6', X(15.2), 3.2, X(16.6), 3.1, X(16), 0.9); for (let i = 0; i < 4; i++) tri(x, '#efe8d2', X(7.6 + i * 1.7), 3.7, X(8.8 + i * 1.7), 3.6, X(8.2 + i * 1.7), 2.5); part(x, tubeLoop(S([[5, 3.9], [10, 3.6], [15, 3.4], [10, 4.6]])), ramp('#d86a6a'), { line: false, flat: true }); }
+    if (op > 0.1) part(x, tubeLoop(S([[2.6, 3.2], [17.6, 2], [17.8 - op * 2.6, 2.8 + op * 6], [3.6, 4.4 + op * 1.2]])), MOUTH, { line: false, flat: true });
+    x.save(); x.translate(1.6, 3.6); x.rotate(op * 0.4); x.translate(-1.6, -3.6);
+    part(x, tubeLoop(S([[0.6, 3.4], [7, 3.8], [13, 3.2], [17, 2.8], [16.8, 4.4], [12, 5.8], [3, 6.2]])), K.B, { lw: 0.5 });
+    if (op > 0.2) { tri(x, '#fbf6e6', X(15.2), 3.2, X(16.6), 3.1, X(16), 0.9); for (let i = 0; i < 4; i++) tri(x, '#efe8d2', X(7.6 + i * 1.7), 3.7, X(8.8 + i * 1.7), 3.6, X(8.2 + i * 1.7), 2.5); part(x, tubeLoop(S([[6, 3.9], [10, 3.5], [14, 3.5], [10, 4.5]])), TONGUE, { line: false, flat: true }); }
     x.restore();
-    if (op > 0.1) part(x, tubeLoop(S([[2.6, 3.2], [17.6, 2], [17.6 - op * 4, 2.8 + op * 9], [3.6, 4.4 + op * 2]])), MOUTH, { line: false, flat: true });
     part(x, tubeLoop(S([[-3, -5], [2, -6.8], [6.6, -5.6], [9.6, -3.2], [14, -2.4], [18, -1.6], [19.2, 0.4], [18.4, 2.4], [12, 3], [6, 3.8], [-1, 4.8], [-4, 0]])), K.B, { lw: 0.55, fn: x => { pattern(x, K, 'fur', -6, -9, 22, 7, 9);
       if (o.dark) { x.globalAlpha = 0.8; part(x, tubeLoop(S([[9, -3.4], [14, -2.6], [19.4, -0.6], [19, 3], [10, 3.6], [8, 0]])), ramp(o.dark), { line: false, flat: true }); x.globalAlpha = 1; } else { x.globalAlpha = 0.8; dot(x, K.BL[4], X(13), 1.4, 5 * sn, 1.9); x.globalAlpha = 1; } } });
     if (o.face) clipTo(x, tubeLoop([[-3, -5], [2, -6.8], [6.6, -5.6], [8, -2], [6, 3.8], [-1, 4.8], [-4, 0]]), () => o.face!(x));
@@ -145,7 +147,7 @@ function sabre(x: Ctx, st: number, s: Spec) { const K = kit(st, s), sab = st ===
     tail: [[17, 40, 2.8], [12, 43, 2.5]], tailCap: 1.2,
     fh: H(29, 43, 32, 3.6), ff: { p: [[67, 34, 6], [76, 40, 4.4], [83, 37, 3.4]], paw: [86.6, 35.4, -0.5] }, nh: H(24, 44, 23, 4.3), nf: Fo(59, 38, 59, 5.2) },
     () => { claws(x, 88, 34.8, -0.5, 1.15); for (let i = 0; i < 8; i++) tri(x, K.B[1], 46 + i * 2.8, 22.4 - i * 1.1, 49.6 + i * 2.8, 21.4 - i * 1.1, 46 + i * 2.8, 17.4 - i * 1.1);
-      catHead(x, K, 74, 15.6, -0.42, 1.44, { sabre: sab, open: 1.25, fang: 0.01, broad: 1.08, iris: '#e8e070', earBack: '#6a4a28' }); }); }
+      catHead(x, K, 74, 15.6, -0.42, 1.44, { sabre: sab, open: 1.7, fang: 0.01, broad: 1.08, iris: '#e8e070', earBack: '#6a4a28' }); }); }
 
 /** Grey wolf: thick winter coat, deep chest and heavy ruff, planted on all fours with its muzzle thrown up in a howl, brush tail hanging. */
 function wolf(x: Ctx, st: number, s: Spec) { const K = kit(st, s);
