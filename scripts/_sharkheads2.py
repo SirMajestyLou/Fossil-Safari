@@ -59,6 +59,18 @@ HEADS=[('1  Closed, hard frown',A),
  ('7  Ajar, blood on the teeth',ov(A,{26:"WWKWRWKWRWKWK.....",27:"WWKKRRRRRRKK......",28:"WWWRWRWKWRW.......",29:"SWWWRWWWWSS.......",30:"SSSSSSSS..........",31:"SSS..............."})),
  ('8  Clenched grin',ov(A,{25:"WWKKKKKKKKKKK.....",26:"WWKWKWKWKWKWK.....",27:"WWWKWKWKWKWK......",28:"WWWWKKKKKKK.......",29:"SWWWWWWWWS........",30:"SSSSSSS...........",31:"SS................"})),
  ('9  Long pointed snout, ajar',ov(P,{26:"WWKWKWKWKWKW......",27:"WWKKKKKKKKK.......",28:"WWWWWWWWWS........",29:"SSSSSSSS..........",30:"SSS..............."}))]
+AJ={26:"WWKWKWKWKWKWK.....",27:"WWKKRRRRKKKK......",28:"WWWKWKWKWKW.......",29:"SWWWWWWWWSS.......",30:"SSSSSSSS..........",31:"SSS..............."}
+BL={26:"WWKWRWKWRWKWK.....",27:"WWKKRRRRRRKK......",28:"WWWRWRWKWRW.......",29:"SWWWRWWWWSS.......",30:"SSSSSSSS..........",31:"SSS..............."}
+if os.environ.get('ROUND')=='3': HEADS=[
+ ('1  Jaws ajar (your pick 3)',ov(A,AJ)),
+ ('2  Blood on the teeth (your 7)',ov(A,BL)),
+ ('3  Ajar, a little wider',ov(A,{26:AJ[26],27:"WWKKKKKKKKKK......",28:"WWKKRRRRRKK.......",29:"WWWKWKWKWK........",30:"SWWWWWWWWS........",31:"SSSSSSSS.........."})),
+ ('4  Ajar, longer teeth',ov(A,{26:AJ[26],27:"WWKWKWKWKWKK......",28:"WWKKRRRRRKK.......",29:"WWWKWKWKWK........",30:"SWWWWWWWWS........",31:"SSSSSSS..........."})),
+ ('5  Ajar, a touch of blood',ov(A,{**AJ,26:"WWKWKWRWKWKWK.....",28:"WWWKWRWKWKW......."})),
+ ('6  Blood dripping off the jaw',ov(A,{**BL,29:"SWWWRWWRWSS.......",30:"SSSSRSSR..........",31:"SSS.R..R..........",32:"....R............."})),
+ ('7  Ajar, battle scars',ov(A,{**AJ,17:"LLLHLLLLLHH.......",18:"LLLLHLLLLLLHH.....",21:"MMMMMMMMMMHMMMLLH.",22:"DDDDDDDDDDDHMMoMLH"})),
+ ('8  Ajar, hard brow, glint in the eye',ov(A,{**AJ,18:"LLLLLLDDDDLHH.....",19:"MMMMMMMKWLLLLHH..."})),
+ ('9  Ajar, mouth cut further back',ov(A,{**AJ,26:"WKKWKWKWKWKWK.....",27:"WKKKRRRRKKKK......",28:"WWKWKWKWKWK......."}))]
 def make(rows):
     m.MIXJAW=[]; im=m.p10(); px=im.load()
     for y in range(11,35):
