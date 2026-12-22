@@ -212,7 +212,7 @@ function panda3(x: Ctx, st: number, s: Spec) {
 // ---------------------------------------------------------------- bears
 type BearO = { open?: number; sn?: number; nose?: string; iris?: string; pale?: boolean; hold?: () => void };
 /** a bear's head: domed skull, small round ears, short heavy muzzle, small eyes */
-function bearHead(x: Ctx, K: Kit, hx: number, hy: number, a: number, k: number, o: BearO = {}) {
+export function bearHead(x: Ctx, K: Kit, hx: number, hy: number, a: number, k: number, o: BearO = {}) {
   at(x, hx, hy, a, k, () => { const op = o.open ?? 0, sn = o.sn ?? 1, X = (v: number) => (v > 8 ? 8 + (v - 8) * sn : v), S = (P: Pt[]) => P.map(p => [X(p[0]), p[1]] as Pt);
     part(x, ell(2.6, -8, 2.5, 2.5), K.D, { lw: 0.5 });
     if (op > 0.1) part(x, tubeLoop(S([[3, 3], [17, 2], [17 - op * 2, 3 + op * 5.4], [4, 5 + op * 1.4]])), GAPE, { line: false, flat: true });
@@ -297,6 +297,28 @@ function panda6(x: Ctx, st: number, s: Spec) {
   void s; void st;
 }
 
+/** Giant panda, version seven: the bamboo breaker in profile. A real bear's build seen side-on, sat back on its haunches with hind legs out in front, both forepaws clamped on a thick cane and the heavy jaws snapping it in two. */
+function panda7(x: Ctx, st: number, s: Spec) { const K0 = kit(st, s);
+  const BK = ['#040405', '#0e0e12', '#1c1c22', '#2e2e38', '#44444e', '#62626e'], BF = ['#020203', '#08080a', '#101014', '#1a1a20', '#26262e', '#34343e'], WH = ['#6e6c66', '#a8a69c', '#d0cec4', '#e8e6dc', '#f6f5ee', '#ffffff'], WD = ['#5a5852', '#8e8c84', '#b4b2a8', '#d0cec4', '#e4e2d8', '#f2f0e8'], BAM = ['#1e4a14', '#30701e', '#48962c', '#66b440', '#8ccc5e', '#b8e48c'], PAD = ['#4a403c', '#625650', '#7a6c66', '#92847c', '#a89a92', '#bcb0a8'];
+  const K: Kit = { ...K0, B: WH, D: WD, BL: WH };
+  const hair = (x: Ctx) => { const r = rng(4); for (let i = 0; i < 150; i++) { x.globalAlpha = 0.6; const px = r() * 100, py = r() * 64; line(x, BK[5], 0.55, px, py, px - 1, py + 2.8); } x.globalAlpha = 1; };
+  const cane = (x0: number, y0: number, x1: number, y1: number, w: number) => { line(x, BAM[0], w + 1.3, x0, y0, x1, y1); line(x, BAM[3], w, x0, y0, x1, y1); line(x, BAM[5], w * 0.3, x0 - w * 0.2, y0, x1 - w * 0.2, y1); for (let t = 0.1; t < 1; t += 0.22) { const px = x0 + (x1 - x0) * t, py = y0 + (y1 - y0) * t; line(x, BAM[0], 1, px - w * 0.7, py - 0.3, px + w * 0.7, py + 0.3); } };
+  const leaf = (lx: number, ly: number, a: number, k = 1) => at(x, lx, ly, a, k, () => part(x, tubeLoop([[0, 0], [5, -2.4], [13, 0], [5, 2.4]]), BAM, { lw: 0.5 }));
+  for (const [bx, top] of [[14, 6]] as const) { cane(bx, 62, bx + 1.4, top, 2.2); leaf(bx + 1.4, top + 3, -0.5); leaf(bx + 1.4, top + 3, -2.6); leaf(bx + 1, top + 16, -2.8, 0.8); }
+                 // far hind leg
+  part(x, tube([[52, 22, 5.2], [62, 25, 4.4], [70, 20, 4]], 1, 0.8), BF, { lw: 0.6 });                                                              // far arm
+  part(x, tube([[27, 50, 13], [33, 39, 14], [40, 28, 12.6], [47, 19, 10]], 0.9, 0.95), WH, { lw: 0.75, soft: 1.6, fn: x => { x.globalAlpha = 0.55; for (let i = 0; i < 7; i++) stroke(x, WH[0], 0.9, [[20 + i * 3.6, 36 + (i % 2) * 3], [19 + i * 3.6, 43 + (i % 2) * 3], [21 + i * 3.6, 50 + (i % 2) * 3]]); x.globalAlpha = 1; } });
+  part(x, tubeLoop([[33, 24], [36, 16], [45, 13], [54, 17], [56, 28], [47, 33], [37, 31]]), BK, { lw: 0.55, fn: hair });                             // shoulder band
+  cane(62, 46, 77, 12, 3); cane(77, 12, 88, 2, 2.6); for (const [sx, sy] of [[73, 12], [77, 13], [75, 10]] as const) line(x, '#f4f0c8', 0.9, 77, 12, sx + 2 + (sx - 75) * 1.4, sy - 2 + (sy - 14) * 1.4); leaf(88, 2, -0.3); leaf(88, 2, -1.5); leaf(84, 6, 0.5, 0.8);
+  part(x, tube([[33, 52, 8.4], [48, 55, 6.6], [60, 55, 5.6]], 1, 0.8), BK, { lw: 0.65, fn: x => { hair(x); stroke(x, BK[5], 1.6, [[30, 47], [44, 50], [58, 51.4]], 0.8); } });                                                // near hind leg
+  part(x, ell(64.6, 54, 3.6, 5.2, 0.15), BK, { lw: 0.6 }); part(x, ell(65.4, 55, 2, 2.6), PAD, { line: false }); for (let i = 0; i < 4; i++) { dot(x, PAD[3], 64.2 + i * 0.9, 50.4 + Math.abs(i - 1.5) * 0.5, 0.75); tri(x, '#f4eedc', 63.6 + i * 1.1, 49.4, 64.6 + i * 1.1, 49.4, 64.6 + i * 1.3, 47.2); }
+  part(x, tube([[46, 23, 7.4], [54, 33, 6], [63, 31, 5.2]], 1, 0.8), BK, { lw: 0.65, fn: hair }); for (let i = 0; i < 4; i++) tri(x, '#f4eedc', 65.6, 27.6 + i * 1.7, 65.8, 28.8 + i * 1.7, 69, 28.6 + i * 1.9);   // near arm, fist on the cane
+  bearHead(x, K, 57, 7, 0.1, 1.3, { sn: 0.74, open: 0.55, pale: false, iris: '#2a1a10' });
+  at(x, 57, 7, 0.1, 1.3, () => { part(x, ell(2.8, -8, 2.7, 2.7), BF, { lw: 0.5 }); part(x, ell(-0.6, -8.2, 3.2, 3.2), BK, { lw: 0.55 });
+    at(x, 8.2, -2.8, 0.55, 1, () => part(x, ell(0, 0, 2.1, 3.1), BF, { line: false, flat: true })); dot(x, '#ffffff', 8.9, -3.6, 0.9); dot(x, '#050506', 9.1, -3.6, 0.45); stroke(x, '#050506', 1.2, [[6, -6.4], [10.8, -5]]); });
+  void s; void st;
+}
+
 /** Brown bear: the salmon run. Planted in a rushing river, shoulder hump high, head up with a big red sockeye salmon held crosswise in its jaws, tail still flapping. */
 function grizzly(x: Ctx, st: number, s: Spec) { const K = kit(st, s), RED = ['#5a0e10', '#8e1a1a', '#c02a24', '#dc4434', '#ec6a52', '#f8a088'], GRN = ['#1e3a1c', '#2e5a2a', '#44783a', '#5e9650', '#80b470', '#a8d098'];
   quad(x, K, { spine: [[20, 36, 10.4], [31, 33, 12.4], [44, 31, 13], [55, 26, 14], [62, 23, 11.4], [67, 21, 9]], pawR: 4.6, belly: 0.25,
@@ -373,5 +395,5 @@ function terror(x: Ctx, st: number, s: Spec) { const K = kit(st, s), HORN = ['#5
   leg([38, 29], [35, 44], [40, 57.6], K.B);                                                                                   // near leg, planted
 }
 
-void [panda, panda2, panda3, panda4, panda5, caveBear];
-export const PLANS: Record<string, (x: Ctx, st: number, s: Spec) => void> = { nile, saltie, gator, deino, sarco, cobra, mamba, retic, anaconda, titan, panda: panda6, grizzly, caveBear: caveBear2, polar, shortFace, terror };
+void [panda, panda2, panda3, panda4, panda5, panda6, caveBear];
+export const PLANS: Record<string, (x: Ctx, st: number, s: Spec) => void> = { nile, saltie, gator, deino, sarco, cobra, mamba, retic, anaconda, titan, panda: panda7, grizzly, caveBear: caveBear2, polar, shortFace, terror };
