@@ -137,7 +137,7 @@ function tiger(x: Ctx, st: number, s: Spec) { const K = kit(st, s), vs = vstripe
   quad(x, K, { spine: [[24, 34, 9], [34, 32, 10.6], [48, 31, 11.2], [60, 28.6, 11.8], [68, 24.6, 9.6], [74, 20.6, 7.8]], mark: vs, legMark: hb, pawR: 3.9, belly: 0.85,
     tail: [[19, 33, 2.9], [12, 29.6, 2.7], [8.6, 21.6, 2.5], [11.6, 13.6, 2.3], [17, 10.6, 2]], tailCap: 1, tailMark: both(hbands('#1c1410', 8, 36, 4, 2), x => dot(x, '#1c1410', 17.6, 10.4, 2.6)),
     fh: H(32, 38, 36, 3.8), ff: { p: [[68, 34, 5.6], [77, 39, 4.2], [84, 35, 3.2]], paw: [87.6, 33, -0.6] }, nh: H(26, 39, 25, 4.6), nf: Fo(61, 37, 62, 4.8) },
-    () => { claws(x, 89, 32.4, -0.6, 1.1); catHead(x, K, 78, 17.6, -0.3, 1.5, { open: 1, fang: 1.7, ruff: true, iris: '#f0d040', earBack: '#1c1410', face: x => { for (const [a, b, c, d] of [[-1, -6, 2.4, -3], [1.6, -7.4, 4.4, -4.6], [-2.8, -1, 1.4, 0.6], [-2.2, 2.4, 1.8, 3], [4.8, -6.8, 6.4, -5]] as const) line(x, '#1c1410', 1.5, a, b, c, d); } }); }); }
+    () => { claws(x, 89, 32.4, -0.6, 1.1); catHead(x, K, 78, 17.6, -0.3, 1.5, { open: 1, fang: 1.7, ruff: true, iris: '#f0d040', earBack: '#1c1410', face: x => { dot(x, '#fffaf0', 5.6, -4.6, 2.4, 1.3); dot(x, '#fffaf0', 1.4, 2, 3, 2.4); for (const [a, b, c, d] of [[-2, -5.6, 1.6, -3.6], [-3, -0.6, 0.6, 0.4], [-2.4, 3, 1.4, 3.4]] as const) line(x, '#1c1410', 1.2, a, b, c, d); } }); }); }
 
 /** Sabre-tooth cat: built like a bear in front. Huge neck and shoulders dropping to a low rump and a bobtail, jaws swung wide open the way it struck, both long sabres clear, a heavy forepaw raised with claws out. */
 function sabre(x: Ctx, st: number, s: Spec) { const K = kit(st, s), sab = st === 2 ? 11 : st === 1 ? 6 : 3;

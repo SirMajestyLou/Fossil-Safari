@@ -390,24 +390,24 @@ function komodo3(x: Ctx, st: number, s: Spec) {
 
 /** Komodo dragon, version four: the real animal. Long flat head with a tapering snout, thick loose neck, heavy barrel body carried on sprawled, bowed legs, forefeet up on a rock, long muscular tail, yellow forked tongue tasting the air. */
 function komodo4(x: Ctx, st: number, s: Spec) {
-  const K = kit(st, s), ROCK = ramp('#8a8070'), sk = (x: Ctx) => { pattern(x, K, 'scales', -4, 0, 116, 66, 3); const r = rng(8); for (let i = 0; i < 90; i++) { x.globalAlpha = 0.7; dot(x, r() < 0.5 ? K.B[5] : K.B[0], r() * 108, 10 + r() * 50, 0.7); } x.globalAlpha = 1; };
+  const K = kit(st, s), ROCK = ['#3a3a40', '#62626a', '#8a8a92', '#aaaab0', '#c6c6cc', '#dedee2'], sk = (x: Ctx) => { pattern(x, K, 'scales', -4, 0, 116, 66, 3); const r = rng(8); for (let i = 0; i < 90; i++) { x.globalAlpha = 0.7; dot(x, r() < 0.5 ? K.B[5] : K.B[0], r() * 108, 10 + r() * 50, 0.7); } x.globalAlpha = 1; };
   const claws = (px: number, py: number) => { for (let i = 0; i < 4; i++) tri(x, '#14100c', px + i * 1.9 - 1, py - 0.8, px + i * 1.9 + 0.6, py - 0.6, px + i * 1.9 + 2.4, py + 1.8); };
   const leg = (P: TubePt[], R: string[]) => { const e = P[P.length - 1]; part(x, tube(P, 0.5, 0.6), R, { lw: 0.6, fn: sk }); part(x, ell(e[0] + 2.4, e[1] + 1.4, 4.6, 2.1), R, { lw: 0.5 }); claws(e[0] + 2.6, e[1] + 2); };
   leg([[33, 48, 5], [26, 51, 4], [29, 56.4, 3.2]], K.D); leg([[63, 37, 4.6], [72, 39, 3.8], [76, 44.6, 3]], K.D);
-  part(x, tubeLoop([[58, 60], [60, 52], [66, 48], [80, 46.4], [90, 50], [95, 56], [96, 60]]), ROCK, { lw: 0.6, fn: x => { for (const [a, b, c, d] of [[64, 51, 72, 56], [78, 48, 83, 58], [88, 52, 91, 59]] as const) line(x, ROCK[0], 1, a, b, c, d); } });
-  const spine: TubePt[] = [[9, 30, 1.2], [4.6, 38, 2.6], [5, 47, 4], [11, 53.6, 5.4], [22, 54, 7.4], [33, 50, 10], [45, 44.6, 11.4], [55, 38, 10.4], [62, 31.6, 8.8], [67, 26, 7.6]];
+  part(x, tubeLoop([[54, 60], [57, 51], [65, 47], [80, 45.4], [91, 49], [97, 56], [98, 60]]), ROCK, { lw: 0.6, fn: x => { for (const [a, b, c, d] of [[64, 51, 72, 56], [78, 48, 83, 58], [88, 52, 91, 59]] as const) line(x, ROCK[0], 1, a, b, c, d); } });
+  const spine: TubePt[] = [[25, 21, 1.3], [16, 23, 2.8], [9, 30, 4.2], [7, 40, 5.6], [11, 49, 7], [21, 53, 8.8], [33, 50, 11.4], [45, 44.6, 12.4], [55, 38, 11.2], [62, 31.6, 9.4], [67, 26, 8]];
   part(x, tube(spine, 0.6, 0.6), K.B, { soft: 1.3, fn: x => { x.globalAlpha = 0.7; part(x, tube(spine.slice(3).map(p => [p[0] + 1.6, p[1] + p[2] * 0.7, p[2] * 0.42] as TubePt), 0.5, 0.6), K.BL, { line: false, flat: true }); x.globalAlpha = 1; sk(x);
     for (let i = 0; i < 5; i++) stroke(x, K.B[0], 0.9, [[54 + i * 2.6, 42 - i * 3.6], [58.6 + i * 2.4, 42 - i * 3.4], [62 + i * 2.2, 38.6 - i * 3.2]], 0.8);      // loose neck folds
-    for (let i = 0; i < 7; i++) stroke(x, K.B[0], 0.8, [[10 + i * 3.4, 49 + Math.min(i, 3) * 0.6], [11 + i * 3.4, 58]], 0.5); } });                              // tail rings
-  x.save(); x.translate(69, 23.6); x.rotate(-0.08); x.scale(1.12, 1.12);
+    } });                              // tail rings
+  x.save(); x.translate(69, 22.6); x.rotate(-0.1); x.scale(1.3, 1.3);
   x.save(); x.rotate(0.2);
   part(x, tubeLoop([[-1, 1.6], [10, 2.2], [22, 2], [24.6, 3], [22, 5], [11, 6.2], [1, 6.4]]), K.BL, { lw: 0.6, fn: sk });                                            // long lower jaw
   x.restore();
   part(x, poly([[4, 1.6], [25, 0.6], [24, 4.4], [6, 3.6]]), ramp('#7a2a2e'), { line: false, flat: true });
   part(x, tubeLoop([[-4, -4.4], [2, -6.4], [9, -6], [17, -4.2], [24, -2.6], [27.6, -0.6], [27, 1.6], [20, 2], [10, 2.4], [2, 3.6], [-4, 3]]), K.B, { lw: 0.6, fn: sk }); // long flat skull
   stroke(x, K.B[0], 0.9, [[27, 1.4], [18, 1.9], [8, 2.4]]);
-  for (const [a, b] of [[40, 0.4], [39, 6.6]] as const) { line(x, '#6a4a04', 2, 25, 2.6, 34, 3.6); line(x, '#f6d030', 1.4, 25, 2.6, 34, 3.6); line(x, '#6a4a04', 1.7, 34, 3.6, a, b); line(x, '#f6d030', 1.1, 34, 3.6, a, b); }
-  dot(x, '#0c0a08', 25, -0.9, 0.8, 0.6); stroke(x, K.B[0], 1.4, [[5, -4.2], [9.4, -4.6], [13, -3.2]]); dot(x, '#0c0a08', 9.4, -2.2, 1.9, 1.7); dot(x, '#c88a30', 9.4, -2.2, 1.1, 1); dot(x, '#0c0a08', 9.6, -2.2, 0.5, 0.8);
+  for (const [a, b] of [[34.6, 1.6], [34, 7.6]] as const) { line(x, '#6a4a04', 2.2, 25, 2.8, 30.6, 4.4); line(x, '#f8d430', 1.6, 25, 2.8, 30.6, 4.4); line(x, '#6a4a04', 1.9, 30.6, 4.4, a, b); line(x, '#f8d430', 1.3, 30.6, 4.4, a, b); }
+  dot(x, '#0c0a08', 25, -0.9, 0.8, 0.6); stroke(x, K.B[0], 1.4, [[5, -4.2], [9.4, -4.6], [13, -3.2]]); dot(x, '#0c0a08', 9.4, -2.2, 2.1, 1.9); dot(x, '#f0b020', 9.4, -2.2, 1.4, 1.3); dot(x, '#0c0a08', 9.6, -2.2, 0.5, 0.8);
   x.restore();
   leg([[27, 50, 7], [18, 53, 5.2], [20, 57, 4]], K.B); leg([[57, 40, 6.4], [65, 43.6, 5], [68, 47, 3.9]], K.B);
 }
