@@ -7,7 +7,8 @@ import { charSheet, LOOKS } from './chars';
 import { titleBg, battleBackdrop, BATTLE_KEYS, capsule } from './backdrops';
 import { buildFont } from './font';
 import { flipH, mk } from './lib';
-import { speciesSprite, hasSpec, shrink } from './render';
+import { hasSpec } from './render';
+import { chunkyFrame } from './chunky';
 import { pixelate } from './pixel';
 
 const root = path.resolve(import.meta.dirname, '../..');
@@ -28,8 +29,8 @@ const small = mk(SM * SMC, SM * Math.ceil(dex.length * 3 / SMC)), smx = small.ge
 for (let sh = 0; sh * PER < dex.length; sh++) {
   const atlas = mk(FR * 15, FR * Math.ceil(PER * 3 / 15)), ax = atlas.getContext('2d');
   dex.slice(sh * PER, sh * PER + PER).forEach((c, i) => { if (!hasSpec(c.id)) return; for (let st = 0; st < 3; st++) { const f = i * 3 + st, g = (c.number - 1) * 3 + st;
-    const spr = speciesSprite(c.id, st, FR);
-    ax.drawImage(spr as never, (f % 15) * FR, Math.floor(f / 15) * FR); smx.drawImage(pixelate(shrink(spr, SM), 1, { step: 6 }) as never, (g % SMC) * SM, Math.floor(g / SMC) * SM); } });
+    // 3.0: the chunky 8-bit finish. The big frame is the 64px sprite at 4x with hard edges; the icon atlas holds the same 64px sprite as it is.
+    ax.drawImage(chunkyFrame(c.id, st, FR) as never, (f % 15) * FR, Math.floor(f / 15) * FR); smx.drawImage(chunkyFrame(c.id, st, SM) as never, (g % SMC) * SM, Math.floor(g / SMC) * SM); } });
   save(`creatures/sheet-${sh}.png`, atlas);
 }
 save('creatures/small.png', small);

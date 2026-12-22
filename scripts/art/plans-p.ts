@@ -57,7 +57,6 @@ function anomalo(x: Ctx) { const OR = ramp('#d8501e'), DK = ramp('#7a1e10'), PL 
 
 /** Trilobite: the armoured crawler. Seen from above on the seabed: three-lobed shell, crescent eyes, a fringe of spines, feelers sweeping ahead. */
 function trilobite(x: Ctx) { const SH = ramp('#a87c48'), AX = ramp('#e0c080'), DK = ramp('#2a1a0c');
-  sand(x, 10, 82);
   at(x, 44, 38, -0.12, 1, () => {
     stroke(x, CL, 1.2, [[30, -4], [42, -14], [52, -13]]); stroke(x, CL, 1.2, [[30, 4], [42, 14], [52, 13]]); stroke(x, CL, 1.1, [[-30, -3], [-40, -8], [-46, -7]]); stroke(x, CL, 1.1, [[-30, 3], [-40, 8], [-46, 7]]);
     for (let i = 0; i < 9; i++) for (const k of [-1, 1]) { const sx = 8 - i * 4.6; jl(x, [[sx, k * 12], [sx - 2, k * 19], [sx - 5, k * 21]], '#b8905a', 1); }
@@ -175,7 +174,7 @@ function tarantula(x: Ctx) { const BR = ramp('#3a2418'), OR = '#e8742a';
 function scorpion(x: Ctx) { const BK = ramp('#26346a'), HL = '#6a8ad8', ST = ramp('#a83a16');
   sand(x, 8, 96);
   for (const P of [[[34, 46], [26, 38], [18, 58]], [[40, 46], [36, 36], [30, 58]], [[46, 46], [48, 36], [52, 58]], [[52, 46], [58, 38], [62, 58]]] as Pt[][]) jl(x, P, '#26325a', 1.9);
-  const T = along([[30, 44], [16, 40], [8, 26], [12, 10], [28, 0], [44, 4]], 6); T.forEach(({ p, a }, i) => at(x, p[0], p[1], a, 1, () => part(x, ell(0, 0, 5.6, 5.4 - i * 0.3), BK, { lw: 0.65, fn: x => { x.globalAlpha = 0.85; line(x, HL, 1.1, -2.6, -2.4 + i * 0.2, 2.6, -2.4 + i * 0.2); x.globalAlpha = 1; } })));
+  const T = along([[30, 44], [16, 40], [8, 26], [12, 10], [28, 0], [44, 4]], 9); T.forEach(({ p, a }, i) => at(x, p[0], p[1], a, 1, () => part(x, ell(0, 0, 5.6, 5.4 - i * 0.2), BK, { lw: 0.65, fn: x => { x.globalAlpha = 0.85; line(x, HL, 1.1, -2.6, -2.6 + i * 0.1, 2.6, -2.6 + i * 0.1); x.globalAlpha = 1; } })));
   part(x, ell(50, 8, 5.4, 4.6, 0.6), ST, { lw: 0.65 }); stroke(x, CL, 3, [[53, 11], [58, 17], [54, 24]]); stroke(x, '#f0c890', 1.4, [[53, 11], [58, 17], [54, 24]]);
   part(x, tube([[28, 45, 5.6], [40, 44, 7.4], [52, 44, 7], [60, 44, 5.4]], 1, 0.9), BK, { lw: 0.7, soft: 1.3, fn: x => { for (let i = 0; i < 7; i++) line(x, '#0a0e1c', 1.1, 30 + i * 4.4, 36, 29 + i * 4.4, 52); x.globalAlpha = 0.85; stroke(x, HL, 1.8, [[32, 40], [44, 38], [56, 39.6]]); x.globalAlpha = 1; } });
   for (const [far, dy] of [[true, -14], [false, 4]] as const) { const C = far ? '#141c34' : '#26325a'; jl(x, [[60, 43], [68, 40 + dy], [74, 42 + dy]], C, 3);
