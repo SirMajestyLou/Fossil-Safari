@@ -146,12 +146,28 @@ def p7():
 def p8(): im=new(); Shark([(4,26),(18,29),(34,31),(48,33),(60,37)],1.0).draw(im,'open'); return im
 def p9():
     im=new(); Shark([(10,12),(22,13),(36,20),(45,32),(46,46),(40,57)],1.0).draw(im,'shut'); return im
+def p10():
+    # the mix: bursting from the splash like the breach, body arcing forward like the leap, jaws open
+    im=new(); Shark([(7,64),(12,50),(21,37),(33,27),(46,22),(58,23)],1.06).draw(im,'open'); px=im.load()
+    for y in range(56,N):
+        for x in range(N): px[x,y]=(0,0,0,0)
+    water(im,56,1,62,6,[(6,10,-3),(13,14,-2),(20,9,2),(27,6,3),(33,4,2),(1,6,-1)]); return im
 NAMES=['1  Cruise, teeth showing','2  Rising strike','3  Dive','4  S-turn','5  Breach','6  Leap','7  Head-on','8  Open jaws','9  Hook turn']
 Z=5; PAD=8; LAB=28; cw=N*Z+PAD*2; ch=N*Z+PAD*2+LAB
 sheet=Image.new('RGB',(cw*3+PAD,ch*3+PAD),(28,23,16)); dd=ImageDraw.Draw(sheet)
 try: F=ImageFont.load_default(size=18)
 except Exception: F=ImageFont.load_default()
-for i,fn in enumerate([p1,p2,p3,p4,p5,p6,p7,p8,p9]):
+import os
+for i,fn in enumerate([p1,p2,p3,p4,p5,p6,p7,p8,p9]+([p10] if os.environ.get('MIX') else [])):
+    if i==9:
+        im=fn(); outline(im); im.save('/tmp/sharkpx-10.png'); Zb=10; b=Image.new('RGB',(N*Zb+40,N*Zb+40),(90,154,84)); g=im.resize((N*Zb,N*Zb),Image.NEAREST); b.paste(g,(20,20),g); b.save('/tmp/shark-mix.png')
+        import json, base64
+        q=im.copy(); qp=q.load(); sea=set(SEA)|{FOAM}
+        for yy in range(N):
+            for xx in range(N):
+                r,g2,b2,al=qp[xx,yy]
+                if al and (r,g2,b2) in sea: qp[xx,yy]=(r,g2,b2,254)
+        json.dump({'n':N,'data':base64.b64encode(q.tobytes()).decode()},open('/tmp/sharkpx-json/10.json','w')); break
     im=fn(); outline(im); X=PAD+(i%3)*cw; Y=PAD+(i//3)*ch
     dd.rectangle([X,Y,X+cw-PAD,Y+ch-PAD],fill=(90,154,84)); big=im.resize((N*Z,N*Z),Image.NEAREST); sheet.paste(big,(X+PAD//2,Y+PAD//2),big)
     dd.text((X+10,Y+ch-PAD-LAB+2),NAMES[i],fill=(10,24,8),font=F); im.save('/tmp/sharkpx-%d.png'%(i+1))
