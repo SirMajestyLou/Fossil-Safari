@@ -2,12 +2,12 @@
 // five different animals. All face right; ground is y = 60.
 import type { Ctx } from './lib';
 import { rng } from './lib';
-import { tube, poly, ell, tubeLoop, part, stroke, line, dot, tri, type TubePt, type Pt } from './geom';
+import { tube, poly, ell, tubeLoop, part, clipTo, stroke, line, dot, tri, type TubePt, type Pt } from './geom';
 import { kit, pattern, type Spec, type Kit } from './plans-a';
 
 const CL = '#0c0806', GAPE = ['#140406', '#1c0608', '#24080a', '#2c0a0c', '#340c10', '#3c1014'], TONGUE = ['#8a5a4a', '#b07a66', '#c8927c', '#d8a690', '#e4b8a4', '#f0ccba'];
 const WATER = ['#0e2c4a', '#1c4c78', '#2c6ea0', '#4a94c4', '#86c0e0', '#c8e6f6'], FOAM = ['#6aa2c4', '#8ec0dc', '#b4daee', '#d4ecf8', '#eaf6fc', '#ffffff'];
-const MUD = ['#2a1e12', '#4a3620', '#6a5030', '#8a6a42', '#a88658', '#c4a474'], REED = ['#1e3a14', '#30581e', '#447a2a', '#5c9a3a', '#7cb854', '#a4d47c'];
+const LIMB = ['#2e2a26', '#5a544c', '#7e786e', '#a09a8e', '#beb8aa', '#d8d2c4'], MUD = ['#2a1e12', '#4a3620', '#6a5030', '#8a6a42', '#a88658', '#c4a474'], REED = ['#1e3a14', '#30581e', '#447a2a', '#5c9a3a', '#7cb854', '#a4d47c'];
 const at = (x: Ctx, hx: number, hy: number, a: number, k: number, fn: () => void) => { x.save(); x.translate(hx, hy); x.rotate(a); x.scale(k, k); fn(); x.restore(); };
 
 /** unit normal on the animal's back at spine point i (points away from the belly) */
@@ -91,4 +91,58 @@ function sarco(x: Ctx, st: number, s: Spec) { const K = kit(st, s);
     legs: [{ p: [[32, 44, 5.2], [39, 50, 4.2], [35, 55, 3.4]], foot: [37, 57.6, 0], far: true }, { p: [[56, 42, 4.8], [62, 48, 3.8], [64, 55, 3.1]], foot: [66, 57.6, 0], far: true },
       { p: [[26, 46, 6.6], [33, 52, 5], [28, 55.6, 4.1]], foot: [30, 57.8, 0] }, { p: [[50, 43, 6.2], [45, 50, 4.8], [49, 55.6, 3.9]], foot: [51, 57.8, 0] }] }); }
 
-export const PLANS: Record<string, (x: Ctx, st: number, s: Spec) => void> = { nile, saltie, gator, deino, sarco };
+// ---------------------------------------------------------------- snakes
+type Mark = (x: Ctx) => void;
+type SnO = { segs: TubePt[][]; head: [number, number, number, number]; mark?: Mark; gape?: number; fangs?: boolean; mouth?: string; iris?: string; broad?: number; pre?: () => void; mid?: (i: number) => void; noTongue?: boolean };
+/** a snake as a run of overlapping body pieces (drawn back to front so coils cross properly), then the head */
+function snakeRig(x: Ctx, K: Kit, o: SnO) {
+  const skin = (x: Ctx) => pattern(x, K, 'scales', -40, -30, 170, 120, 3);
+  o.pre?.();
+  o.segs.forEach((S, i) => { const P = tube(S, 0.7, 0.7); part(x, P, K.B, { soft: 1.3, lw: 0.65, fn: x => { x.globalAlpha = 0.9; part(x, tube(off(S, -0.7, 0.4), 0.6, 0.6), K.BL, { line: false, flat: true }); x.globalAlpha = 1; skin(x); } });
+    if (o.mark) clipTo(x, P, () => o.mark!(x)); o.mid?.(i); });
+  const [hx, hy, ha, hk] = o.head, g = o.gape ?? 0, b = o.broad ?? 1;
+  at(x, hx, hy, ha, hk, () => {
+    if (!o.noTongue) for (const [a, c] of [[17.6, -0.8], [17.6, 1.9]] as const) { line(x, '#2a0a10', 1.1, 11, 0.6, 15, 0.5); line(x, '#2a0a10', 0.9, 15, 0.5, a, c); }
+    if (g > 0.05) { const M = o.mouth ?? '#f0b8b4'; part(x, poly([[1, 0.6], [12, -0.4], [11 * Math.cos(g) + 1, 1 + 11 * Math.sin(g)]]), [M, M, M, M, M, M], { lw: 0.5, flat: true }); }
+    x.save(); x.translate(0, 1); x.rotate(g); x.translate(0, -1);
+    part(x, tubeLoop([[-3, 0.6], [5, 0.9], [11, 0.6], [11.6, 1.8], [6, 3.4 * b], [-3, 3.6 * b]]), K.BL, { lw: 0.6 });
+    x.restore();
+    part(x, tubeLoop([[-4, -3 * b], [1, -4.2 * b], [7, -3.6 * b], [11, -2], [12.6, -0.4], [12, 0.9], [6, 1.2], [-1, 1.8], [-4, 1]]), K.B, { lw: 0.6, fn: skin });
+    if (o.fangs && g > 0.2) for (const fx of [9, 10.6]) tri(x, '#ffffff', fx - 0.6, 0.8, fx + 0.6, 0.8, fx - 0.4, 4);
+    if (g <= 0.05) stroke(x, CL, 0.7, [[12, 0.8], [6, 1.3], [0, 1.6]]);
+    dot(x, CL, 5.6, -1.6, 1.7, 1.5); dot(x, o.iris ?? '#e8c030', 5.6, -1.6, 1.1, 1); dot(x, CL, 5.7, -1.6, 0.4, 0.9); dot(x, CL, 11.4, -1, 0.5, 0.4);
+  });
+}
+const blot = (c: string, seed: number, n: number, r0: number, rim?: string): Mark => x => { const r = rng(seed); for (let i = 0; i < n; i++) { const px = -6 + r() * 104, py = 6 + r() * 58, rr = r0 * (0.75 + r() * 0.5); if (rim) dot(x, rim, px, py, rr * 1.35, rr * 1.2); dot(x, c, px, py, rr, rr * 0.85, r() * 3); } };
+const rings = (c: string, step: number, w: number, slope = 0.5): Mark => x => { x.globalAlpha = 0.9; for (let i = -40; i < 160; i += step) line(x, c, w, i, -10, i + 80 * slope, 80); x.globalAlpha = 1; };
+
+/** King cobra: reared a third of its length off its coils, narrow hood spread, pale throat with dark chevrons, looking down its nose. */
+function cobra(x: Ctx, st: number, s: Spec) { const K = kit(st, s), ch = rings(K.D[0], 9, 1.6, 0.35);
+  snakeRig(x, K, { mark: ch, head: [50, 13.6, 0.22, 1.18], broad: 1.1, iris: '#e8a020',
+    segs: [[[84, 57, 1.3], [72, 58, 3], [58, 56, 4.4], [44, 57, 5], [30, 55, 5.2], [20, 50, 5.2]], [[20, 50, 5.2], [22, 43, 5.2], [34, 41, 5.2], [48, 43, 5.2], [60, 47, 5]], [[60, 47, 5], [56, 54, 5.2], [42, 52, 5.4], [36, 46, 5.4]], [[36, 46, 5.4], [40, 38, 5.2], [44, 30, 5], [46, 22, 4.8], [48, 15, 4.6]]],
+    mid: i => { if (i !== 3) return; part(x, tubeLoop([[40, 34], [37, 26], [39, 17], [45, 12], [53, 12], [57, 18], [56, 27], [51, 35], [46, 37]]), K.B, { lw: 0.65, soft: 1.2, fn: x => { x.globalAlpha = 0.95; part(x, tubeLoop([[45, 35], [44, 26], [46, 17], [51, 15], [54, 20], [53, 28], [49, 35]]), K.BL, { line: false, flat: true }); x.globalAlpha = 1; for (let i = 0; i < 4; i++) stroke(x, K.D[0], 1.4, [[44.6, 31 - i * 4.4], [49, 33 - i * 4.4], [53.4, 30 - i * 4.4]]); } }); } }); }
+
+/** Black mamba: the strike. Front half lifted in a tight S, coffin-shaped head lunging forward, jaws wide to show the ink-black mouth it is named for. */
+function mamba(x: Ctx, st: number, s: Spec) { const K = kit(st, s);
+  snakeRig(x, K, { head: [66, 21.6, 0.16, 1.24], gape: 0.7, fangs: true, mouth: '#0a0808', iris: '#c8c8c0', noTongue: true,
+    segs: [[[2, 56, 1.2], [12, 58, 2.6], [24, 55, 3.6], [36, 58, 4], [48, 56, 4.2], [56, 50, 4.2]], [[56, 50, 4.2], [58, 43, 4.2], [50, 38, 4.2], [42, 32, 4.1], [44, 24, 4], [53, 20, 3.9], [64, 21, 3.7]]] }); }
+
+/** Reticulated python: the longest snake, resting in a neat two-tier coil with its head laid on top and watching, its coat a net of black lines over gold with pale centres. */
+function retic(x: Ctx, st: number, s: Spec) { const K = kit(st, s), net: Mark = x => { x.globalAlpha = 0.95; for (let i = -80; i < 190; i += 7.6) { line(x, '#16100a', 1.5, i, -10, i + 46, 80); line(x, '#16100a', 1.5, i, -10, i - 46, 80); } x.globalAlpha = 1; for (let i = -4; i < 30; i++) for (let j = 0; j < 12; j++) dot(x, '#f4e6b0', i * 7.6 + (j % 2) * 3.8, j * 6.6 + 1, 1.1, 1.3); };
+  snakeRig(x, K, { mark: net, head: [57, 24.6, 0.12, 1.3], iris: '#e88a20',
+    segs: [[[68, 53, 4.4], [80, 57, 2.6], [90, 57.6, 1.2]], [[12, 50, 6.4], [28, 43, 6.8], [52, 43, 6.8], [72, 50, 6.4]], [[72, 50, 6.4], [58, 57, 7], [28, 57, 7], [11, 51, 6.6]],
+      [[24, 37, 6], [42, 32, 6.2], [62, 37, 6]], [[62, 37, 6], [46, 43, 6.4], [25, 42, 6.2], [22, 37, 6]], [[32, 32, 5.6], [44, 27, 5.4], [55, 25, 5]]] }); }
+
+/** Green anaconda: the heaviest snake where it lives, in the water. Two thick olive coils humped out of a swamp, big head lifted, black oval blotches down its back. */
+function anaconda(x: Ctx, st: number, s: Spec) { const K = kit(st, s);
+  reeds(x, [[6, 52, 26], [80, 52, 20]]);
+  snakeRig(x, K, { mark: blot('#10140a', 3, 40, 4.2), head: [74, 21, 0.1, 1.9], iris: '#d8a030', broad: 1.12,
+    segs: [[[10, 60, 8.6], [14, 42, 9.6], [24, 32, 10], [35, 38, 9.8], [39, 58, 9]], [[40, 60, 9.4], [44, 36, 10.2], [54, 24, 10.2], [64, 30, 9.6], [66, 52, 9]], [[63, 36, 8.6], [67, 27, 8], [73, 22, 7.2]]] });
+  surface(x, 52, 2, 86, [[24, 4, -1], [54, 5, 1]], 9); }
+
+/** Titanoboa: the largest snake that ever lived, its barrel-thick body thrown in three great switchback bends, broad head leading at the top. */
+function titan(x: Ctx, st: number, s: Spec) { const K = kit(st, s), sad: Mark = x => { x.globalAlpha = 0.9; for (let i = -2; i < 12; i++) { x.fillStyle = '#1e140a'; x.beginPath(); x.ellipse(4 + i * 9.4, 0, 3.2, 100, 0.12, 0, 7); x.fill(); } x.globalAlpha = 0.9; for (let i = -2; i < 24; i++) for (let j = 0; j < 8; j++) dot(x, '#d8b468', 8.6 + i * 9.4, 6 + j * 8, 1, 1.4); x.globalAlpha = 1; };
+  snakeRig(x, K, { mark: blot('#24160a', 7, 54, 3.2, '#e0bc70'), head: [63, 15.6, 0.14, 1.8], iris: '#d8a030', broad: 1.12,
+    segs: [[[2, 56, 1.6], [14, 59, 4.4], [34, 59, 7], [58, 58, 8.2], [76, 54, 8.6], [82, 46, 8.6]], [[82, 46, 8.6], [76, 38, 8.6], [60, 36, 8.6], [40, 37, 8.6], [22, 35, 8.4], [13, 27, 8.2]], [[13, 27, 8.2], [16, 18, 8], [30, 13, 7.8], [46, 13, 7.4], [60, 15, 6.8]]] }); }
+
+export const PLANS: Record<string, (x: Ctx, st: number, s: Spec) => void> = { nile, saltie, gator, deino, sarco, cobra, mamba, retic, anaconda, titan };
