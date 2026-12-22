@@ -258,6 +258,25 @@ function panda4(x: Ctx, st: number, s: Spec) { const K0 = kit(st, s);
       at(x, 71, 22, -0.14, 1.26, () => { part(x, ell(2.8, -8, 2.7, 2.7), BK, { lw: 0.5 }); part(x, ell(-0.6, -8.2, 3.1, 3.1), BK, { lw: 0.55 });
         at(x, 8.4, -3, 0.5, 1, () => part(x, ell(0, 0, 2.5, 3.5), BK, { line: false, flat: true })); dot(x, '#ffffff', 8.9, -3.6, 0.85); dot(x, '#050506', 9, -3.6, 0.4); stroke(x, '#050506', 1.1, [[6.4, -6.2], [10.6, -5]]); }); }); }
 
+/** Giant panda, version five: the bamboo breaker. Facing you, sat square and massive, a thick bamboo cane gripped in both fists and snapping in its teeth, soles of the big black feet towards you. */
+function panda5(x: Ctx, st: number, s: Spec) {
+  const BK = ['#040405', '#0c0c10', '#17171c', '#24242c', '#34343e', '#4a4a56'], WH = ['#7a7870', '#b0aea4', '#d4d2c8', '#eae8de', '#f8f7f0', '#ffffff'], BAM = ['#1e4a14', '#30701e', '#48962c', '#66b440', '#8ccc5e', '#b8e48c'], PAD = ['#4a403c', '#625650', '#7a6c66', '#92847c', '#a89a92', '#bcb0a8'];
+  const cane = (x0: number, y0: number, x1: number, y1: number, w: number) => { line(x, BAM[0], w + 1.3, x0, y0, x1, y1); line(x, BAM[3], w, x0, y0, x1, y1); line(x, BAM[5], w * 0.3, x0, y0 - w * 0.2, x1, y1 - w * 0.2); for (let t = 0.2; t < 1; t += 0.3) { const px = x0 + (x1 - x0) * t, py = y0 + (y1 - y0) * t; line(x, BAM[0], 1, px, py - w * 0.6, px + 0.4, py + w * 0.6); } };
+  const leafs = (bx: number, by: number, L: readonly number[]) => { for (const a of L) at(x, bx, by, a, 1, () => part(x, tubeLoop([[0, 0], [4, -2], [11, 0], [4, 2]]), BAM, { lw: 0.45 })); };
+  part(x, tubeLoop([[20, 56], [16, 42], [22, 28], [46, 21], [70, 28], [76, 42], [72, 56], [46, 61]]), WH, { lw: 0.7, soft: 1.6, fn: x => { x.globalAlpha = 0.5; for (let i = 0; i < 5; i++) stroke(x, WH[0], 0.8, [[34 + i * 6, 44], [33 + i * 6, 50], [35 + i * 6, 56]]); x.globalAlpha = 1; } });
+  part(x, tubeLoop([[19, 36], [24, 26], [46, 20.6], [68, 26], [73, 36], [64, 40], [46, 35], [28, 40]]), BK, { lw: 0.5, flat: true });
+  for (const k of [-1, 1]) { part(x, ell(46 + k * 25, 53, 8.6, 7.6), BK, { lw: 0.65 }); part(x, ell(46 + k * 25, 54.6, 4.6, 3.6), PAD, { line: false }); for (let i = -1.5; i <= 1.5; i++) { dot(x, PAD[3], 46 + k * 25 + i * 3.2, 48.6 + Math.abs(i) * 0.8, 1.25); tri(x, '#f4eedc', 46 + k * 25 + i * 3.4 - 0.7, 46.6 + Math.abs(i) * 0.9, 46 + k * 25 + i * 3.4 + 0.7, 46.6 + Math.abs(i) * 0.9, 46 + k * 25 + i * 3.8, 43.6 + Math.abs(i) * 1.1); } }
+  part(x, tubeLoop([[27, 14], [29, 5], [37, 0], [55, 0], [63, 5], [65, 14], [62, 23], [46, 27.6], [30, 23]]), WH, { lw: 0.7, soft: 1.5 });
+  for (const k of [-1, 1]) { part(x, ell(46 + k * 14.6, 2.6, 5, 4.8), BK, { lw: 0.6 }); at(x, 46 + k * 7.4, 11, k * -0.62, 1, () => part(x, ell(0, 0, 3.6, 5), BK, { line: false, flat: true })); dot(x, '#ffffff', 46 + k * 6.6, 10.4, 1.15); dot(x, '#050506', 46 + k * 6.4, 10.6, 0.55); stroke(x, '#050506', 1.5, [[46 + k * 2.6, 7.4], [46 + k * 10.6, 4]]); }
+  part(x, ell(46, 18.6, 8, 6.4), ['#a8a69c', '#c8c6bc', '#dedcd2', '#eeece4', '#f8f7f1', '#ffffff'], { line: false });
+  part(x, ell(46, 14.6, 3.2, 2), BK, { line: false, flat: true }); line(x, '#101014', 0.9, 46, 16, 46, 18.4);
+  part(x, tubeLoop([[39, 19], [46, 17.6], [53, 19], [52, 25], [40, 25]]), GAPE, { lw: 0.5, flat: true });
+  cane(18, 27, 45, 23, 4.2); cane(47, 23, 76, 29, 4.2); leafs(17, 27, [3.4, 2.6, 4.1]); leafs(77, 29, [-0.5, 0.3, -1.3]);
+  for (const k of [-1, 1]) { tri(x, '#fffdf4', 46 + k * 5.6, 18.6, 46 + k * 3, 18.4, 46 + k * 4.2, 22.6); tri(x, '#fffdf4', 46 + k * 2.4, 18.2, 46 + k * 0.4, 18.2, 46 + k * 1.4, 20.6); tri(x, '#fffdf4', 46 + k * 5, 25.2, 46 + k * 2.8, 25.2, 46 + k * 3.9, 22.8); }
+  for (const k of [-1, 1]) { part(x, tube([[46 + k * 23, 33, 7.4], [46 + k * 26, 27, 6.6], [46 + k * 20, 25.6, 6]], 0.95, 0.8), BK, { lw: 0.65 }); for (let i = -1; i <= 1; i++) tri(x, '#f4eedc', 46 + k * 17 + i * 2.2 - 0.7, 22.4, 46 + k * 17 + i * 2.2 + 0.7, 22.4, 46 + k * 16.4 + i * 2.2, 26); }
+  void s; void st;
+}
+
 /** Brown bear: the salmon run. Planted in a rushing river, shoulder hump high, head up with a big red sockeye salmon held crosswise in its jaws, tail still flapping. */
 function grizzly(x: Ctx, st: number, s: Spec) { const K = kit(st, s), RED = ['#5a0e10', '#8e1a1a', '#c02a24', '#dc4434', '#ec6a52', '#f8a088'], GRN = ['#1e3a1c', '#2e5a2a', '#44783a', '#5e9650', '#80b470', '#a8d098'];
   quad(x, K, { spine: [[20, 36, 10.4], [31, 33, 12.4], [44, 31, 13], [55, 26, 14], [62, 23, 11.4], [67, 21, 9]], pawR: 4.6, belly: 0.25,
@@ -334,5 +353,5 @@ function terror(x: Ctx, st: number, s: Spec) { const K = kit(st, s), HORN = ['#5
   leg([38, 29], [35, 44], [40, 57.6], K.B);                                                                                   // near leg, planted
 }
 
-void [panda, panda2, panda3, caveBear];
-export const PLANS: Record<string, (x: Ctx, st: number, s: Spec) => void> = { nile, saltie, gator, deino, sarco, cobra, mamba, retic, anaconda, titan, panda: panda4, grizzly, caveBear: caveBear2, polar, shortFace, terror };
+void [panda, panda2, panda3, panda4, caveBear];
+export const PLANS: Record<string, (x: Ctx, st: number, s: Spec) => void> = { nile, saltie, gator, deino, sarco, cobra, mamba, retic, anaconda, titan, panda: panda5, grizzly, caveBear: caveBear2, polar, shortFace, terror };

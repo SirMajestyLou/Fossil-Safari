@@ -42,7 +42,7 @@ function dino(x: Ctx, K: Kit, o: DinoO, head: () => void) {
 
 type DHeadO = { open?: number; sn?: number; deep?: number; iris?: string; horn?: () => void; under?: () => void; teeth?: number; nose?: boolean };
 /** the head of a meat-eating dinosaur: deep skull, hinged lower jaw, dark mouth, two rows of teeth, a ridge over a fierce eye */
-function dHead(x: Ctx, K: Kit, hx: number, hy: number, a: number, k: number, o: DHeadO = {}) {
+export function dHead(x: Ctx, K: Kit, hx: number, hy: number, a: number, k: number, o: DHeadO = {}) {
   at(x, hx, hy, a, k, () => { const op = o.open ?? 0, sn = o.sn ?? 1, dp = o.deep ?? 1, tl = o.teeth ?? 1, X = (v: number) => (v > 6 ? 6 + (v - 6) * sn : v), S = (P: Pt[]) => P.map(p => [X(p[0]), p[1] * dp] as Pt);
     o.under?.();
     if (op > 0.1) part(x, tubeLoop(S([[2, 2.4], [20, 1.4], [19.6 - op * 2, 2.4 + op * 6.6], [3, 4.4 + op * 1.4]])), GAPE, { line: false, flat: true });
@@ -267,8 +267,8 @@ function diplo(x: Ctx, st: number, s: Spec) { const K = kit(st, s);
 function argent(x: Ctx, st: number, s: Spec) { const K = kit(st, s);
   conifer(x, 6, 40, 60, 3.4); conifer(x, 14, 46, 60, 2.6);
   dino(x, K, { spine: [[1, 24, 1], [9, 28, 2.2], [19, 32, 5.4], [30, 33, 10.6], [42, 31, 13.6], [54, 29, 12.4], [62, 23, 7.8], [68, 15, 5.6], [74, 8, 4.4], [80, 3, 3.6]], belly: 0.5, cap: 1,
-    mark: x => { stroke(x, K.A[0], 6, [[2, 21], [24, 24], [44, 18], [58, 16], [70, 6], [80, -1]], 0.5); specks(x, '#f0e0b4', 0.75, 7, 60, 4, 6, 82, 46, 1.3); bars(x, K.A[0], 0.5, 22, 62, 7, 18, 46, 1, 2.2); stroke(x, K.B[0], 1.3, [[50, 20], [46, 32], [50, 44]], 0.6); },
-    nl: C(34, 42, 34, 5.8), fl: C(30, 42, 26, 5.4), na: C(56, 40, 58, 5.6), fa: C(52, 40, 49, 5.2) },
+    mark: x => { stroke(x, K.A[0], 9, [[2, 20], [24, 22], [44, 15], [58, 13], [70, 4], [80, -3]], 0.75); const r = rng(11); for (let i = 0; i < 26; i++) { const px = 6 + r() * 74, py = 8 + r() * 30, rr = 2 + r() * 2.2; dot(x, '#4a2e14', px, py, rr * 1.3, rr, r() * 3); dot(x, '#7a5226', px - 0.3, py - 0.3, rr * 0.7, rr * 0.5); } x.globalAlpha = 1; for (let i = 0; i < 12; i++) dot(x, '#f4e8c0', 6 + i * 6.4, 23 - Math.sin(i / 11 * 3.14) * 8 - (i > 8 ? (i - 8) * 5 : 0), 1.1); stroke(x, K.B[0], 1.3, [[50, 20], [46, 32], [50, 44]], 0.6); },
+    nl: C(34, 42, 35, 4.3), fl: C(30, 42, 27, 4), na: C(56, 40, 58, 4.2), fa: C(52, 40, 50, 3.9) },
     () => sHead(x, K, 81, 1.4, 0.2, 0.9));
   conifer(x, 86, 44, 60, 2.8); }
 
@@ -278,7 +278,7 @@ function argent(x: Ctx, st: number, s: Spec) { const K = kit(st, s);
 function megal(x: Ctx, st: number, s: Spec) { const K = kit(st, s);
   dino(x, K, { spine: [[1, 30, 1.1], [7, 38, 2.2], [15, 44, 4], [26, 46, 6.8], [38, 45, 8.6], [49, 41, 7.8], [57, 34, 6], [63, 28, 4.8]], belly: 0.5,
     pre: () => boulder(x, 38, 78, 48),
-    mark: x => { for (let i = 0; i < 13; i++) { x.globalAlpha = 0.75; line(x, K.A[0], 2.2, 2 + i * 5, 20, 0 + i * 5, 58); } x.globalAlpha = 1; specks(x, '#f0e0b0', 0.85, 4, 70, 0, 26, 66, 52, 0.8); },
+    mark: x => { stroke(x, K.A[0], 7, [[0, 28], [14, 40], [36, 38], [52, 32], [64, 23]], 0.7); for (let r = 0; r < 3; r++) for (let i = 0; i < 13; i++) { const px = 3 + i * 5 + r * 2.4, py = 30 + r * 5 + Math.sin(i * 0.5) * 3 + (i < 3 ? (3 - i) * -4 : 0) - (i > 9 ? (i - 9) * 3 : 0); dot(x, '#1e140a', px, py, 1.9, 1.6); dot(x, '#f4dc8a', px, py, 1, 0.85); } },
     nl: { p: [[27, 48, 4.8], [21, 53, 3.5], [24, 57, 2.7]], foot: [25, 58.6, 0] }, fl: { p: [[23, 48, 4.4], [16, 52, 3.2], [15, 57, 2.5]], foot: [15, 58.6, 0.2] },
     na: { p: [[49, 44, 4], [56, 46, 3], [59, 49, 2.4]], foot: [60, 49.8, 0.1] }, fa: { p: [[46, 43, 3.6], [51, 47, 2.8], [50, 49.6, 2.2]], foot: [51, 50, 0.1] } },
     () => dHead(x, K, 64, 26, -0.12, 0.66, { open: 0.75, sn: 1.05, deep: 0.72, teeth: 0.8, iris: '#e8c030', horn: () => { stroke(x, '#c84a5a', 0.9, [[17, 4], [24, 5], [28, 3]]); stroke(x, '#c84a5a', 0.9, [[24, 5], [28, 7]]); part(x, tubeLoop([[-2, 4], [4, 8], [-3, 7]]), K.BL, { lw: 0.4 }); } })); }
