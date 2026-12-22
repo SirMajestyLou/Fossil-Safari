@@ -127,16 +127,16 @@ function proto(x: Ctx, st: number, s: Spec) {
 /** Rafflesia: the largest single flower: five thick warty lobes around a deep bowl, flat on the forest floor, no stem or leaves. */
 function raff(x: Ctx, st: number, s: Spec) {
   if (st < 2) return HP.extra(x, st, s);
-  const K = kit(st, s), R = K.B, RIM = K.BL, cx = 50, cy = 38, SQ = 0.86;
+  const K = kit(st, s), R = K.B, RIM = K.BL, cx = 50, cy = 35, SQ = 0.9;
   part(x, poly([[20, 61], [28, 57.6], [50, 56.4], [72, 57.6], [80, 61]]), SOIL, { lw: 0.5 });
   part(x, tube([[18, 57.6, 1.7], [32, 55.6, 2], [50, 57.4, 1.8], [68, 55.6, 2], [82, 57.6, 1.6]], 0.6, 0.6), BARK, { lw: 0.4 });                                                                     // the vine it lives on
   for (const [bx, by, br] of [[24, 54, 4.4], [78, 54.6, 3.4]] as const) part(x, ell(bx, by, br, br * 0.9), ramp('#6a3a26'), { lw: 0.5, fn: x => { for (let i = -2; i <= 2; i++) stroke(x, '#3a1c12', 0.4, [[bx + i * br * 0.4, by - br], [bx + i * br * 0.55, by], [bx + i * br * 0.3, by + br]], 0.7); } });   // buds, like brown cabbages
-  const lobe = (deg: number, seed: number) => { const a = deg * Math.PI / 180, lx = cx + Math.cos(a) * 17.6, ly = cy + Math.sin(a) * 17.6 * SQ, P: Pt[] = [];
-    for (let i = 0; i < 16; i++) { const t = (i / 16) * Math.PI * 2, u = Math.cos(t) * 10.6, v = Math.sin(t) * 10.2 * (1 + 0.06 * Math.sin(t * 3 + seed)); P.push([lx + u * Math.cos(a) - v * Math.sin(a), ly + (u * Math.sin(a) + v * Math.cos(a)) * SQ]); }
+  const lobe = (deg: number, seed: number) => { const a = deg * Math.PI / 180, lx = cx + Math.cos(a) * 19.6, ly = cy + Math.sin(a) * 19.6 * SQ, P: Pt[] = [];
+    for (let i = 0; i < 16; i++) { const t = (i / 16) * Math.PI * 2, u = Math.cos(t) * 10.4, v = Math.sin(t) * 11.4 * (1 + 0.06 * Math.sin(t * 3 + seed)); P.push([lx + u * Math.cos(a) - v * Math.sin(a), ly + (u * Math.sin(a) + v * Math.cos(a)) * SQ]); }
     part(x, tubeLoop(P), R, { soft: 1.5, lw: 0.75, fn: x => { const r = rng(seed); for (let i = 0; i < 22; i++) { const px = lx - 9 + r() * 18, py = ly - 8 + r() * 16, rr = 0.9 + r() * 1.1; dot(x, R[1], px + 0.3, py + 0.4, rr + 0.3, rr * 0.8 + 0.3, r() * 3); dot(x, r() < 0.7 ? '#f8dcc0' : '#fff2e2', px, py, rr, rr * 0.8, r() * 3); } } }); };
   lobe(-90, 2); lobe(-162, 4); lobe(-18, 6); lobe(126, 8); lobe(54, 10);
-  part(x, ell(cx, cy, 11.6, 11.6 * SQ), RIM, { lw: 0.7, fn: x => { const r = rng(15); for (let i = 0; i < 30; i++) dot(x, '#fff0e0', cx - 11 + r() * 22, cy - 10 + r() * 20, 0.45 + r() * 0.4); } });      // the raised collar
-  part(x, ell(cx, cy + 0.4, 7.4, 7.4 * SQ), ['#120404', '#1e0808', '#2c0c0c', '#3a1010', '#4a1616', '#5a1c1c'], { lw: 0.6, flat: true });                                                             // the bowl
+  part(x, ell(cx, cy, 12.4, 12.4 * SQ), RIM, { lw: 0.9, fn: x => { const r = rng(15); for (let i = 0; i < 30; i++) dot(x, '#fff0e0', cx - 11 + r() * 22, cy - 10 + r() * 20, 0.45 + r() * 0.4); } });      // the raised collar
+  part(x, ell(cx, cy + 0.4, 8.2, 8.2 * SQ), ['#120404', '#1e0808', '#2c0c0c', '#3a1010', '#4a1616', '#5a1c1c'], { lw: 0.6, flat: true });                                                             // the bowl
   part(x, ell(cx, cy + 2.6, 5, 3), ramp('#a03a20'), { lw: 0.35, flat: true }); for (let i = 0; i < 7; i++) { const px = cx - 3.6 + i * 1.2; tri(x, '#f0b080', px - 0.55, cy + 2.4, px + 0.55, cy + 2.4, px, cy - 0.8 - (i % 2)); }   // the spiked disc inside
 }
 
@@ -200,7 +200,6 @@ function saguaro(x: Ctx, st: number, s: Spec) {
   ribs([[51, 36, 3.2], [60, 36.6, 3.2], [66, 33.4, 3.3], [67, 26, 3.3], [67, 14, 3]], K.D, 5); bloom(67, 10.6);
   ribs([[50, 50, 2.6], [60, 50.6, 2.6], [63.6, 48, 2.6], [64, 42, 2.4]], K.D, 6);
   ribs([[50, 59, 5.8], [50, 40, 5.6], [50, 20, 5.3], [50, 6, 4.6]], K.B, 7); bloom(50, 1.6);
-  part(x, ell(51.6, 24, 1.3, 1.7), ['#0c0a08', '#14100c', '#1c1610', '#241c14', '#2c2218', '#34281c'], { lw: 0.4, flat: true });                                                                     // a woodpecker's nest hole
 }
 
 /** Dragon blood tree: one thick pale trunk, limbs forking again and again into an upturned umbrella of spiky leaves. */
@@ -341,4 +340,140 @@ function hyena(x: Ctx, st: number, s: Spec) {
   dot(x, '#0c0806', 93.8, 21, 1.3, 1.1); eye(x, 80.6, 18.2, 1.15 * K.er, K.B[0], '#3a2a1a'); stroke(x, K.B[0], 0.5, [[78.6, 16.6], [80.6, 16], [83, 16.8]]);
 }
 
-export const PLANS: Record<string, (x: Ctx, st: number, s: Spec) => void> = { dunk, coel, eel, piranha, ghost, proto, raff, komodo, tortoise, ginkgo, saguaro, dragonTree, seaTurtle, oak, theri, corpse, basilo, gws, hyena };
+// ---------------------------------------------------------------- second versions, after review
+const turn = (x: Ctx, hx: number, hy: number, a: number, k: number, fn: () => void) => { x.save(); x.translate(hx, hy); x.rotate(a); x.scale(k, k); fn(); x.restore(); };
+
+/** Komodo dragon, striding with its head high: thick body, heavy tail swinging up, jaws open, yellow forked tongue out. */
+function komodo2(x: Ctx, st: number, s: Spec) {
+  const K = kit(st, s), sk = (x: Ctx) => { pattern(x, K, 'scales', -4, 10, 104, 62, 3); const r = rng(8); for (let i = 0; i < 70; i++) { x.globalAlpha = 0.7; dot(x, r() < 0.5 ? K.B[5] : K.B[0], r() * 100, 16 + r() * 44, 0.55); } x.globalAlpha = 1; };
+  const foot = (px: number, R: string[]) => { part(x, ell(px, 59, 4.4, 1.6), R, { lw: 0.4 }); nails(x, px + 0.6, 59, 4, 2.2, 1.6); };
+  part(x, tube([[40, 50, 4], [35, 54.6, 3], [38, 58.4, 2.6]], 0.5, 0.5), K.D, { lw: 0.5, fn: sk }); foot(40.6, K.D);
+  part(x, tube([[64, 46, 3.8], [71, 51.6, 2.9], [69, 58.4, 2.5]], 0.5, 0.5), K.D, { lw: 0.5, fn: sk }); foot(72, K.D);
+  const spine: TubePt[] = [[5, 39, 1], [8.6, 47, 2.4], [16, 52.4, 3.8], [27, 52, 5.6], [38, 48.6, 8.6], [50, 46, 9.4], [60, 43, 8.2], [67.6, 37, 6.4], [73, 30.6, 5.4]];
+  part(x, tube(spine, 0.6, 0.6), K.B, { soft: 1.3, fn: x => { x.globalAlpha = 0.7; part(x, tube(spine.slice(3).map(p => [p[0] + 1, p[1] + p[2] * 0.7, p[2] * 0.42] as TubePt), 0.5, 0.6), K.BL, { line: false, flat: true }); x.globalAlpha = 1; sk(x);
+    for (let i = 0; i < 5; i++) stroke(x, K.B[0], 0.55, [[62 + i * 2.3, 46 - i * 3.4], [65 + i * 2.2, 46.6 - i * 3.3], [68.6 + i * 2, 44 - i * 3.2]], 0.75); } });                                  // the loose folds of the neck
+  part(x, poly([[76, 29], [95, 28], [93, 35], [77, 34]]), MOUTH, { line: false, flat: true });
+  part(x, tubeLoop([[74, 31.6], [81, 31.8], [89, 32.4], [93.4, 34.4], [88, 37.4], [79, 37], [74, 35]]), K.BL, { lw: 0.5, fn: sk });                                                               // lower jaw
+  part(x, tubeLoop([[71, 25], [77, 20.6], [85, 20.4], [92, 23], [96.6, 26.4], [96, 29], [88, 29.6], [80, 30.6], [73, 31.6], [70, 28]]), K.B, { lw: 0.55, fn: sk });                               // skull
+  for (let i = 0; i < 7; i++) { const tx = 80.6 + i * 2.1; tri(x, '#f4efe0', tx - 0.6, 29.9 - i * 0.12, tx + 0.6, 29.8 - i * 0.12, tx + 0.2, 31.5 - i * 0.12); }
+  for (const [a, b] of [[104, 30], [104.6, 34.4]] as const) { line(x, '#7a5a08', 1.5, 92, 33, 100, 32.4); line(x, '#f0cc30', 1, 92, 33, 100, 32.4); line(x, '#f0cc30', 0.9, 100, 32.4, a, b); }  // forked tongue
+  dot(x, K.B[0], 94.6, 25.4, 0.6, 0.4); eye(x, 84.6, 24.4, 1.5 * K.er, K.B[0], '#8a5a20'); stroke(x, K.B[0], 0.6, [[82, 22.4], [85, 22], [88, 23.4]]);
+  part(x, tube([[35, 50, 5.4], [28.6, 54.6, 3.9], [32, 58.2, 3.2]], 0.5, 0.5), K.B, { lw: 0.5, fn: sk }); foot(34.6, K.B);
+  part(x, tube([[58, 48, 5], [65.6, 52.6, 3.6], [63, 58.2, 3]], 0.5, 0.5), K.B, { lw: 0.5, fn: sk }); foot(66, K.B);
+}
+
+/** Galápagos giant tortoise, version two: bolder plates, a clear face, and a mouthful of leaves. */
+function tortoise2(x: Ctx, st: number, s: Spec) {
+  const K = kit(st, s), SKIN = ramp('#5e5a4c'), leg = (px: number, R: string[]) => { part(x, tube([[px, 48, 5.6], [px + 0.6, 57.4, 5.2]], 0.5, 0.5), R, { lw: 0.55, fn: x => { const r = rng(px); for (let i = 0; i < 30; i++) { dot(x, R[1], px - 6 + r() * 12, 46 + r() * 14, 1, 0.8); dot(x, R[4], px - 6 + r() * 12, 46 + r() * 14, 0.5, 0.4); } } }); for (let i = 0; i < 4; i++) dot(x, '#e4dcc4', px - 3.6 + i * 2.6, 59.3, 1, 1.1); };
+  leg(38, dark(SKIN, 0.72)); leg(64, dark(SKIN, 0.72));
+  part(x, tube([[25, 47, 2.2], [20, 50.6, 1.1]], 0.8, 0.4), SKIN, { lw: 0.4 });
+  part(x, tube([[66, 45, 5], [73, 37, 3.9], [78, 28.6, 3.5], [81, 23.6, 3.4]], 0.6, 0.4), SKIN, { lw: 0.55, fn: x => { for (let i = 0; i < 8; i++) stroke(x, SKIN[0], 0.55, [[65.6 + i * 2.1, 44 - i * 3], [70.6 + i * 2, 45 - i * 3]], 0.8); } });
+  part(x, tubeLoop([[78, 24], [83, 19.6], [90, 20], [94, 23.6], [92.4, 27.6], [85, 29], [79, 28]]), SKIN, { lw: 0.55 }); stroke(x, SKIN[0], 0.7, [[93.6, 25], [89, 25.8], [85, 25]]);
+  eye(x, 87.6, 22.6, 1.25 * K.er, SKIN[0], '#1c1612'); dot(x, SKIN[0], 92.6, 22.6, 0.4);
+  for (const [a, b, c, d] of [[93, 25.6, 99, 22], [93, 26, 99.6, 27.6], [93, 26, 97, 31]] as const) part(x, tubeLoop([[a, b], [(a + c) / 2 + 1, (b + d) / 2 - 1.6], [c, d], [(a + c) / 2 - 0.6, (b + d) / 2 + 1.4]]), GREENR, { lw: 0.4 });   // a mouthful of leaves
+  part(x, tubeLoop([[22, 50], [24, 38], [32, 26.6], [45, 20.6], [58, 22], [68, 30.6], [72, 42], [73, 50], [61, 53], [35, 53]]), K.B, { soft: 1.4, fn: x => {
+    for (const [cx, cy, rx, ry] of [[32, 41.6, 5.4, 7], [43, 37.6, 5.8, 9], [54.6, 37.4, 5.8, 9.2], [65, 41, 5, 7.4], [38, 27, 5.4, 3.4], [49, 23.6, 5.8, 3.2], [60, 26.4, 5.2, 3.4]] as const) { x.globalAlpha = 0.55; dot(x, K.B[5], cx, cy, rx * 0.8, ry * 0.8); x.globalAlpha = 1; ring(x, K.B[0], 1.2, cx, cy, rx, ry); ring(x, K.B[1], 0.6, cx, cy, rx * 0.62, ry * 0.62); ring(x, K.B[1], 0.5, cx, cy, rx * 0.3, ry * 0.3); }
+    line(x, K.B[0], 1, 22, 47.6, 73, 47.6); for (let i = 0; i < 10; i++) line(x, K.B[0], 0.7, 26 + i * 5, 47.6, 25.4 + i * 5, 53.4); } });
+  leg(31, SKIN); leg(61, SKIN);
+}
+
+/** Green sea turtle seen from above its shoulder, front flippers spread like wings in mid-stroke. */
+function seaTurtle2(x: Ctx, st: number, s: Spec) {
+  const K = kit(st, s), SK = K.A, PALE = '#f2ecc8', plates = (x: Ctx, x0: number, y0: number, w: number, h: number, sd: number, big = 1) => { const r = rng(sd); for (let i = 0; i < w * h / (9 * big); i++) { const px = x0 + r() * w, py = y0 + r() * h, rr = (1 + r() * 0.9) * big; dot(x, PALE, px, py, rr + 0.45, rr * 0.8 + 0.45, r() * 3); dot(x, SK[2], px, py, rr, rr * 0.8, r() * 3); } };
+  const flip = (P: Pt[], R: string[], sd: number) => part(x, tubeLoop(P), R, { lw: 0.55, soft: 1.1, fn: x => { const xs = P.map(p => p[0]), ys = P.map(p => p[1]); x.fillStyle = PALE; x.fillRect(-20, -20, 140, 110); plates(x, Math.min(...xs), Math.min(...ys), Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys), sd, 1.15); } });
+  flip([[57, 26], [62, 15], [59, 5], [54.6, 1], [52, 4], [54, 13], [50, 23]], dark(SK, 0.8), 3);                                                                       // far front flipper, raised
+  flip([[27, 31], [19, 26.6], [13, 27.6], [15, 31], [22, 34]], dark(SK, 0.8), 5); flip([[27, 42], [19, 46.6], [12.6, 46], [15, 42], [22, 39]], SK, 6);               // rear flippers
+  part(x, tube([[66, 36, 4.8], [75, 36, 4.2]], 0.6, 0.4), SK, { lw: 0.5, fn: x => { x.fillStyle = PALE; x.fillRect(60, 28, 20, 16); plates(x, 62, 30, 16, 12, 7); } });
+  const shell: Pt[] = [[22, 36.4], [29, 27], [41, 21.6], [55, 22], [65.4, 28], [69.6, 36], [65.4, 44.4], [55, 50], [41, 50.6], [29, 45.6]];
+  part(x, tubeLoop(shell), K.B, { soft: 1.4, lw: 0.7, fn: x => {
+    const cx = [30, 39.6, 49, 58, 65.6], top = [30.6, 28.6, 28, 29, 31.6], bot = [42, 44, 44.6, 43.6, 41];
+    for (let i = 0; i < 5; i++) { const mx = i < 4 ? (cx[i] + cx[i + 1]) / 2 : 68; for (let k = -5; k <= 5; k++) { x.globalAlpha = 0.55; line(x, k % 2 ? K.B[5] : K.B[1], 0.5, cx[i], 36.2, cx[i] + k * 1.1, top[i] + 1); line(x, k % 2 ? K.B[5] : K.B[1], 0.5, cx[i], 36.2, cx[i] + k * 1.1, bot[i] - 1);
+        line(x, K.B[1], 0.45, cx[i], top[i] - 1, cx[i] + k * 1.2, top[i] - 8); line(x, K.B[1], 0.45, cx[i], bot[i] + 1, cx[i] + k * 1.2, bot[i] + 8); } x.globalAlpha = 1; void mx; }
+    const seam = (P: Pt[]) => { stroke(x, K.B[0], 1.5, P); stroke(x, PALE, 0.6, P, 0.85); };
+    seam(cx.map((v, i) => [v - 4.6, top[i] + (i === 0 ? 2 : 0)] as Pt).concat([[69, 33]])); seam(cx.map((v, i) => [v - 4.6, bot[i] - (i === 0 ? 2 : 0)] as Pt).concat([[69, 39.6]]));
+    for (let i = 1; i < 5; i++) { seam([[cx[i] - 4.6, top[i]], [cx[i] - 5.4, 36], [cx[i] - 4.6, bot[i]]]); seam([[cx[i] - 4.6, top[i]], [cx[i] - 3, 18]]); seam([[cx[i] - 4.6, bot[i]], [cx[i] - 3, 54]]); }
+    x.save(); x.translate(46, 36.2); x.scale(0.87, 0.84); x.translate(-46, -36.2); stroke(x, K.B[0], 1.2, [...shell, shell[0]]); x.restore(); } });
+  part(x, tubeLoop([[73, 31], [80, 30], [86.6, 32.4], [90, 36], [86.6, 39.8], [80, 42], [73, 41]]), SK, { lw: 0.6, fn: x => { x.fillStyle = PALE; x.fillRect(70, 28, 22, 16); plates(x, 72, 29.6, 18, 13, 9, 1.2); } });
+  stroke(x, SK[0], 0.6, [[90, 37], [86.6, 38.4], [83, 38]]); eye(x, 83.6, 33.6, 1.4 * K.er, SK[0], '#2a2418');
+  flip([[60, 46.6], [67.6, 54], [70.6, 64], [67.6, 69.6], [63.6, 68], [61, 58], [53.6, 49.6]], SK, 11);                                                                // near front flipper, sweeping down
+}
+
+/** Therizinosaurus standing tall: a shaggy pot-bellied giant holding out three scythe claws as long as a person on each hand. */
+function theri2(x: Ctx, st: number, s: Spec) {
+  const K = kit(st, s), SC = ['#14100c', '#2e261e', '#4c4034', '#6c5e4c', '#948468', '#c8b894'];
+  const shag = (x: Ctx) => { const r = rng(5); for (let i = 0; i < 420; i++) { const px = r() * 100, py = r() * 62; x.globalAlpha = 0.75; line(x, r() < 0.5 ? K.B[1] : K.B[5], 0.5, px, py, px - 1.2, py + 3.2); } x.globalAlpha = 1; };
+  const claws = (hx: number, hy: number, a: number, R: string[]) => { for (const d of [0.55, 0.1, -0.35]) { const b = a + d, mx = hx + Math.cos(b) * 9, my = hy + Math.sin(b) * 9, tx = hx + Math.cos(b + 0.34) * 19, ty = hy + Math.sin(b + 0.34) * 19; part(x, tube([[hx, hy, 1.9], [mx, my, 1.6], [tx, ty, 0.2]], 0.3, 0.3), R, { lw: 0.5 }); } };
+  part(x, tube([[52, 24, 3.2], [61, 26, 2.6], [70, 20, 2.3]], 0.5, 0.4), K.D, { lw: 0.5, fn: shag }); claws(70, 20, 0.5, dark(SC, 0.85));                                       // far arm, raised
+  part(x, tube([[40, 42, 5], [44, 51, 3.4], [41, 57.4, 2.6]], 0.5, 0.4), K.D, { lw: 0.5, fn: shag }); part(x, ell(43.6, 58.9, 4.6, 1.6), K.D, { lw: 0.4 });
+  part(x, tube([[14, 46, 1.2], [22, 44, 3.6], [30, 41, 6]], 0.6, 0.5), K.B, { lw: 0.5, fn: shag }); for (let i = 0; i < 8; i++) tri(x, K.B[2], 13 + i * 2.2, 47 - i * 0.5, 15.2 + i * 2.2, 46.6 - i * 0.5, 11 + i * 2.2, 51.6 - i * 0.4);
+  const spine: TubePt[] = [[28, 42, 7], [36, 41, 10.6], [44, 35.6, 11.6], [50, 27, 9.4], [54, 19, 5.6], [57, 11, 4], [61, 5, 3.4]];
+  part(x, tube(spine, 0.5, 0.6), K.B, { soft: 1.4, fn: x => { x.globalAlpha = 0.8; part(x, tube([[38, 46, 5], [46, 40, 6], [52, 30, 4.6], [55.6, 20, 2.6]], 0.6, 0.6), K.BL, { line: false, flat: true }); x.globalAlpha = 1; shag(x); } });
+  for (let i = 0; i < 9; i++) tri(x, K.A[2], 49.6 + i * 1, 22 - i * 2, 51.4 + i * 1, 23 - i * 2, 46.4 + i * 1, 21 - i * 2.1);                                                       // a mane of long feathers down the neck
+  part(x, tubeLoop([[58.6, 2], [63.6, -1.6], [70, -2], [76, 0.6], [79.6, 3.6], [76, 6], [70, 6.6], [63, 7.6], [59, 6.6]]), K.B, { lw: 0.55, fn: shag });
+  part(x, tubeLoop([[73.6, 0.4], [80, 3.6], [74.6, 5.8]]), SC, { lw: 0.4 }); stroke(x, K.B[0], 0.5, [[78.6, 4.2], [73, 4.6], [69, 4.2]]); eye(x, 69.6, 1.6, 1.15 * K.er, K.B[0], '#d8a030');
+  part(x, tube([[42, 43, 6.6], [48, 51.6, 4.3], [44.6, 57.2, 3]], 0.5, 0.4), K.B, { lw: 0.5, fn: shag }); part(x, ell(47.6, 58.9, 5.2, 1.7), K.B, { lw: 0.4 }); nails(x, 48, 59, 4, 2.4, 1.7);
+  part(x, tube([[52, 27, 3.8], [59, 35, 3], [68, 33, 2.6]], 0.5, 0.4), K.B, { lw: 0.5, fn: shag }); claws(68, 33, 0.72, SC);                                                          // near arm
+  for (let i = 0; i < 6; i++) tri(x, K.B[2], 53.6 + i * 2, 33 + (i < 3 ? i : 5 - i) * 0.9, 55.6 + i * 2, 33 + (i < 3 ? i : 5 - i) * 0.9, 52.6 + i * 2, 39.6 + (i < 3 ? i : 5 - i) * 0.6);
+}
+
+/** Corpse flower: one great pleated bell, green outside and deep maroon within, wrapped around a tall pale spire. */
+function corpse2(x: Ctx, st: number, s: Spec) {
+  if (st < 2) return HP.extra(x, st, s);
+  const K = kit(st, s), GR = ramp('#7aa052'), SP = K.A, MAR = K.B, rimY = 27, rx = 24, ry = 3.8;
+  part(x, poly([[22, 61], [32, 58.4], [50, 57.6], [68, 58.4], [78, 61]]), SOIL, { lw: 0.5 });
+  part(x, tube([[50, 60, 4], [50, 52, 3.6]], 0.3, 0.3), GR, { lw: 0.5, fn: x => { const r = rng(4); for (let i = 0; i < 22; i++) dot(x, '#eef4d0', 46 + r() * 8, 51 + r() * 9, 0.7); } });
+  const rim = (k: number, dy: number, half: boolean): Pt[] => Array.from({ length: half ? 13 : 25 }, (_, i) => { const a = (half ? 0 : Math.PI) + (i / (half ? 12 : 24)) * (half ? Math.PI : Math.PI * 2), w = 1 + (i % 2 ? 0.07 : -0.03); return [50 + Math.cos(a) * rx * k * w, rimY + dy + Math.sin(a) * ry * k * w] as Pt; });
+  part(x, tubeLoop(rim(1, 0, false)), MAR, { lw: 0.6, fn: x => { for (let i = 0; i < 24; i++) { const a = (i / 24) * Math.PI * 2; line(x, i % 2 ? MAR[1] : MAR[5], 0.6, 50, rimY + 3, 50 + Math.cos(a) * rx, rimY + Math.sin(a) * ry); } } });   // the open mouth of the bell: maroon inside
+  part(x, tube([[50, 36, 4.6], [50, 22, 4], [50.6, 6, 2.9], [51, -5, 1.6]], 1, 0.3), SP, { soft: 1.2, fn: x => { const r = rng(6); for (let i = 0; i < 80; i++) { x.globalAlpha = 0.6; dot(x, r() < 0.5 ? SP[1] : SP[5], 45 + r() * 11, -6 + r() * 44, 0.6, 0.9); } x.globalAlpha = 1; stroke(x, SP[1], 0.5, [[48.4, 34], [48.6, 18], [50, -2]], 0.7); } });   // the spire
+  const front = rim(1, 0, true);                                                                                                                                                         // near half of the rim, left to right is reversed
+  part(x, tubeLoop([...front, [29, 33], [38, 43], [45, 50], [46.6, 53.4], [53.4, 53.4], [55, 50], [62, 43], [71, 33]]), GR, { soft: 1.3, lw: 0.6, fn: x => { for (let i = 0; i <= 12; i++) { const p = front[i]; stroke(x, i % 2 ? GR[1] : GR[5], 0.9, [[p[0], p[1]], [50 + (p[0] - 50) * 0.62, 40], [50 + (p[0] - 50) * 0.14, 53]], 0.95); } x.globalAlpha = 0.55; for (let k = 0; k < 4; k++) stroke(x, MAR[3], 2.2 - k * 0.4, front.map(q => [q[0], q[1] + 1.4 + k * 1.5] as Pt), 0.5 - k * 0.1); x.globalAlpha = 1; const r = rng(9); for (let i = 0; i < 46; i++) { x.globalAlpha = 0.75; dot(x, '#f2f6d6', 28 + r() * 44, 32 + r() * 20, 0.5); } x.globalAlpha = 1; } });   // outside of the bell
+  stroke(x, MAR[2], 1.3, front); stroke(x, MAR[4], 0.5, front, 0.8);                                                                                                                      // the frilled lip, edged maroon
+}
+
+/** Basilosaurus coiled like the sea serpent it was once taken for, long jaws open on two kinds of teeth. */
+function basilo2(x: Ctx, st: number, s: Spec) {
+  const K = kit(st, s);
+  part(x, tubeLoop([[6, 31], [0, 23.6], [-5, 22], [-1.4, 29.6], [-6, 36.6], [0.6, 37.4]]), K.D, { lw: 0.55 });                                                                            // fluke
+  part(x, tubeLoop([[62, 52], [58, 60], [52, 64], [54.6, 56], [58, 51]]), K.D, { lw: 0.5 });
+  const spine: TubePt[] = [[4, 30.6, 1.8], [10, 24.6, 3.6], [18, 20.6, 5.6], [28, 22, 7.4], [36, 30, 8.8], [42, 40, 9.8], [50, 47, 10.6], [60, 48, 11], [69, 43, 10.2], [76, 35.6, 8.6], [80, 29.6, 7.2]];
+  part(x, tube(spine, 0.6, 0.5), K.B, { soft: 1.4, fn: x => { part(x, tube(spine.map(p => [p[0] + p[2] * 0.2, p[1] + p[2] * 0.62, p[2] * 0.5] as TubePt), 0.6, 0.5), K.BL, { line: false, flat: true }); pattern(x, K, 'none', -6, 10, 90, 60, 5);
+    const r = rng(17); for (let i = 0; i < 16; i++) { const px = 10 + r() * 66, py = 18 + r() * 32; x.globalAlpha = 0.55; line(x, K.B[5], 0.5, px, py, px + 2 + r() * 3, py + (r() - 0.5) * 2.4); } x.globalAlpha = 1; } });
+  turn(x, 80, 26.6, -0.2, 1.5, () => {
+    x.save(); x.translate(0, 2.6); x.rotate(0.42); x.translate(0, -2.6);
+    part(x, tubeLoop([[-2, 2.4], [7, 2.6], [15, 2.4], [22, 2], [20.4, 4.6], [12, 6], [1, 6.4]]), K.BL, { lw: 0.5 });
+    for (let i = 0; i < 4; i++) tri(x, '#f6f1e2', 19.6 - i * 2.2, 2.3, 20.8 - i * 2.2, 2.3, 20.2 - i * 2.2, -0.4); for (let i = 0; i < 4; i++) tri(x, '#f6f1e2', 10.4 - i * 2.2, 2.6, 12.2 - i * 2.2, 2.6, 11.3 - i * 2.2, 0.9);
+    x.restore();
+    part(x, tubeLoop([[0, 1.6], [22, 0.6], [19, 8.6], [2, 5]]), MOUTH, { line: false, flat: true });
+    part(x, tubeLoop([[-4, -5.6], [3, -6.6], [9, -5], [16, -2.8], [22.4, -0.8], [23.4, 1], [16, 1.7], [8, 1.7], [-1, 3]]), K.B, { lw: 0.55 });
+    for (let i = 0; i < 4; i++) tri(x, '#fffaf0', 21.4 - i * 2.3, 1.2, 22.6 - i * 2.3, 1.2, 21.8 - i * 2.3, 4.2); for (let i = 0; i < 4; i++) tri(x, '#fffaf0', 11.6 - i * 2.2, 1.6, 13.6 - i * 2.2, 1.6, 12.6 - i * 2.2, 3.6);
+    dot(x, K.B[0], 19.6, -1.2, 0.5, 0.3); eye(x, 3.6, -2.6, 1.2 * K.er, K.B[0], '#2a2620'); });
+  part(x, tubeLoop([[66, 49], [64, 58.6], [58.6, 64.6], [59, 56.6], [61.6, 50]]), K.B, { lw: 0.55 });                                                                                     // flipper
+  part(x, tube([[40, 46, 1.4], [37, 50.6, 0.9], [38.6, 53.6, 0.5]], 0.6, 0.3), K.B, { lw: 0.4 });                                                                                         // the tiny hind leg
+  for (let i = 0; i < 6; i++) tri(x, K.B[1], 16 + i * 2.6, 16.6 + Math.abs(i - 1) * 0.5, 18.4 + i * 2.6, 16.4 + Math.abs(i - 1) * 0.5, 16.6 + i * 2.6, 14.4 + Math.abs(i - 1) * 0.5);
+}
+
+/** Great white shark breaching: the whole animal launched up out of the sea, jaws wide. */
+function gws2(x: Ctx, st: number, s: Spec) {
+  const K = kit(st, s), WH = K.BL, FOAM = ['#6aa2c4', '#8ec0dc', '#b4daee', '#d4ecf8', '#eaf6fc', '#ffffff'];
+  x.save(); x.translate(50, 34); x.rotate(-0.9); x.translate(-50, -36);
+  fan(x, K.D, [[19, 36], [13, 27], [5, 14.6], [8.6, 27], [11.6, 36], [8.6, 44.6], [5, 55], [13, 45]]);
+  fan(x, K.D, [[29, 31], [27.6, 27.4], [31.6, 30.4]]); fan(x, K.D, [[30, 40.6], [28, 44.6], [33, 41.6]]); fan(x, K.D, [[44, 44.6], [40, 50.6], [47, 46.4]]);
+  fan(x, K.D, [[62, 44], [57, 54.6], [53, 63.6], [56, 51], [58, 44]]);
+  fan(x, K.B, [[51, 24], [44, 23.6], [49, 12.4], [52.6, 8], [54.4, 14], [58.6, 23.4]]);
+  const spine: TubePt[] = [[14, 36, 1.9], [24, 36, 4.6], [38, 35.4, 9.4], [52, 35, 12.2], [64, 35.4, 12], [74, 36, 9.8], [82, 36.6, 6.6], [88.6, 37, 3.4]];
+  part(x, tube(spine, 1, 0.5), K.B, { soft: 1.3, fn: x => { part(x, tube(spine.map(p => [p[0], p[1] + p[2] * 0.66, p[2] * 0.5] as TubePt), 1, 0.5), WH, { line: false, flat: true }); pattern(x, K, 'none', 10, 20, 94, 50, 5);
+    for (let i = 0; i < 5; i++) stroke(x, K.B[0], 0.8, [[66.6 - i * 2.2, 29], [65.4 - i * 2.2, 35.6], [66.8 - i * 2.2, 42]], 0.9);
+    for (const [a, b, c, d] of [[30, 30, 37, 33], [46, 28, 50, 33], [40, 36, 45, 34.6], [57, 27.6, 60, 30.6]] as const) { x.globalAlpha = 0.7; line(x, K.B[5], 0.5, a, b, c, d); } x.globalAlpha = 1; } });
+  part(x, tubeLoop([[70, 42], [79, 41], [88, 39.6], [89, 46], [83, 53.6], [73, 52]]), MOUTH, { lw: 0.5, flat: true }); stroke(x, '#d87a7a', 1.1, [[71, 42.4], [80, 41.2], [88, 39.8]]);
+  part(x, tubeLoop([[68.6, 50.6], [75, 52.6], [82, 52.4], [88, 47.4], [89, 50.6], [83, 57.6], [72.6, 56.4]]), WH, { lw: 0.55 });
+  for (let i = 0; i < 7; i++) { const tx = 73 + i * 2.2, ty = 42.3 - i * 0.36; tri(x, '#ffffff', tx - 1.1, ty, tx + 1.1, ty, tx + 0.1, ty + 3.3); }
+  for (let i = 0; i < 6; i++) { const tx = 75 + i * 2.1, ty = 52.4 - i * 0.8; tri(x, '#f6f2e6', tx - 1, ty, tx + 1, ty, tx, ty - 2.7); }
+  dot(x, K.B[0], 89, 36.4, 0.6, 0.4); dot(x, '#08080c', 79.6, 33.6, 1.7, 1.7); dot(x, '#ffffff', 79, 33, 0.5);
+  fan(x, K.B, [[64, 44.6], [59, 55], [52, 66], [55.6, 52], [59, 45]]);
+  x.restore();
+  const r = rng(21); for (let i = 0; i < 16; i++) { const px = 12 + r() * 46, py = 60 + r() * 9, rr = 3 + r() * 4.4; part(x, ell(px, py, rr, rr * 0.8), FOAM, { lw: 0.4, flat: i % 3 === 0 }); }               // the sea thrown up around the tail
+  for (let i = 0; i < 14; i++) dot(x, r() < 0.5 ? '#eaf6fc' : '#b4daee', 6 + r() * 60, 40 + r() * 20, 0.7 + r() * 0.8);
+}
+
+export const PLANS: Record<string, (x: Ctx, st: number, s: Spec) => void> = { dunk, coel, eel, piranha, ghost, proto, raff, komodo: komodo2, tortoise: tortoise2, ginkgo, saguaro, dragonTree, seaTurtle: seaTurtle2, oak, theri: theri2, corpse: corpse2, basilo: basilo2, gws: gws2 };
+void [komodo, tortoise, seaTurtle, theri, corpse, basilo, gws];

@@ -15,10 +15,11 @@ import * as F from './plans-f';
 import * as Gp from './plans-g';
 import * as Hp from './plans-h';
 import * as Ip from './plans-i';
+import * as Jp from './plans-j';
 const PLANS: Record<string, (x: Ctx, st: number, s: any) => void> = {
   theropod: A.theropod, sauropod: A.sauropod, ornithopod: A.ornithopod, quadDino: A.quadDino, sprawler: A.sprawler,
   mammal: B.mammal, bird: B.bird, pterosaur: B.pterosaur, bat: B.bat, marine: B.marine, fish: B.fish,
-  arthropod: C.arthropod, plant: C.plant, ...D.PLANS, ...E.PLANS, ...F.PLANS, ...Gp.PLANS, ...Hp.PLANS, ...Ip.PLANS,
+  arthropod: C.arthropod, plant: C.plant, ...D.PLANS, ...E.PLANS, ...F.PLANS, ...Gp.PLANS, ...Hp.PLANS, ...Ip.PLANS, ...Jp.PLANS,
 };
 export const hasSpec = (id: string) => !!SPEC[id] && !!PLANS[SPEC[id].p];
 /** The spec for one life stage: the species' own spec, then its look for all stages, then that stage's own changes. */
@@ -27,7 +28,7 @@ export function drawSpecies(x: Ctx, id: string, st: number, plain = false) {
   const s0 = SPEC[id]; if (!s0 || !PLANS[s0.p]) throw new Error(`no creature art for "${id}"`);
   const s = specFor(id, st); PLANS[s.p](x, st, s);
   const L = LOOKS[id], coat = L?.S?.[st]?.coat ?? L?.coat;
-  if (!plain && coat?.length) applyCoat(x, coat, measure(id, st), id + st);
+  if (!plain && coat?.length && !s.ownCoat) applyCoat(x, coat, measure(id, st), id + st);
 }
 const BOX = new Map<string, number[]>();
 /** Bounding box of a stage drawing in plan units, measured from a test render. */

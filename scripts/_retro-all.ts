@@ -5,7 +5,7 @@ import fs from 'fs';
 import { speciesSprite } from './art/render';
 
 export function chunky(id: string, st = 2, N = 64, K = 12): { data: Uint8ClampedArray; n: number } {
-  const SRC = 256, B = SRC / N, src = (speciesSprite(id, st, SRC) as any).getContext('2d').getImageData(0, 0, SRC, SRC).data;
+  const B = Math.ceil(256 / N), SRC = N * B, src = (speciesSprite(id, st, SRC) as any).getContext('2d').getImageData(0, 0, SRC, SRC).data;
   const px: number[][] = [], on = new Uint8Array(N * N);
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { let r = 0, g = 0, b = 0, a = 0;
     for (let j = 0; j < B; j++) for (let i = 0; i < B; i++) { const k = ((y * B + j) * SRC + x * B + i) * 4; if (src[k + 3] < 128) continue; r += src[k]; g += src[k + 1]; b += src[k + 2]; a++; }
