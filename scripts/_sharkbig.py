@@ -95,6 +95,11 @@ elif os.environ.get('SHEET')=='6':
     MOUTHS=[('A  Mouth as it was',FIN,U5),
      ('B  Mouth a little smaller',FIN,SM),
      ('C  Smaller, with red gums',FIN,{**SM,27:"WWWWKRRRRRRRRRRK....."})]
+elif os.environ.get('SHEET')=='7':
+    FIN=[(42.6,21.6),(38.8,14.4),(36.8,10),(34.6,9.6),(35.2,13),(34.2,17.5),(31.4,23)]
+    # the final: uneven fangs, blood, scars; no black frame (slate lip line, dark red inside)
+    FINAL={**FANG,**SCAR,27:"WWDDDDDDDDDDDDDD.....",28:"WWRWRWRWRWRWRWR......",29:"WWRWRRRWRRRWRR.......",30:"WWRRRRRRRRRRR........",31:"WWWRWRWRWRWR.........",32:"WWWWRWWWRWW..........",33:"SSWWRWWSRS...........",34:"SSSSR...R............",35:"SS..R................"}
+    MOUTHS=[('Final',FIN,FINAL)]
 else: MOUTHS=[(a,None,b) for a,b in MOUTHS]
 if __name__=='__main__' and os.environ.get('SHEET'):
     from PIL import ImageDraw, ImageFont
@@ -105,6 +110,14 @@ if __name__=='__main__' and os.environ.get('SHEET'):
     for i,(name,DORSAL,rows) in enumerate(MOUTHS):
         PATCH=hv(rows); im=make(); im.save('/tmp/sharkbig-m%d.png'%(i+1)); X=PAD+(i%COLS)*cw; Y=PAD+(i//COLS)*ch
         dd.rectangle([X,Y,X+cw-PAD,Y+ch-PAD],fill=(90,154,84)); big=im.resize((N*Z,N*Z),Image.NEAREST); sheet.paste(big,(X+PAD//2,Y+PAD//2),big); dd.text((X+10,Y+ch-PAD-LAB+2),name,fill=(10,24,8),font=F)
+    if len(MOUTHS)==1:
+        b=Image.new('RGB',(680,680),(90,154,84)); g=im.resize((640,640),Image.NEAREST); b.paste(g,(20,20),g); b.save(OUT)
+        q=im.copy(); qp=q.load(); sea=set(m.SEA)|{m.FOAM}
+        for yy in range(N):
+            for xx in range(N):
+                r,g2,b2,al=qp[xx,yy]
+                if al and (r,g2,b2) in sea: qp[xx,yy]=(r,g2,b2,254)
+        json.dump({'n':N,'data':base64.b64encode(q.tobytes()).decode()},open(os.environ.get('JSON','/tmp/shark-final.json'),'w')); sys.exit(0)
     sheet.save(OUT); sys.exit(0)
 if __name__=='__main__':
     im=make(); im.save('/tmp/sharkbig-64.png'); Z=10; b=Image.new('RGB',(N*Z+40,N*Z+40),(90,154,84)); g=im.resize((N*Z,N*Z),Image.NEAREST); b.paste(g,(20,20),g); b.save(OUT)
