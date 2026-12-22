@@ -15,3 +15,5 @@ content/dialogue.json
 public/assets/
 public/maps/
 public/icons/
+
+__pycache__/
