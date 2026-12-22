@@ -588,12 +588,12 @@ function gws2(x: Ctx, st: number, s: Spec) {
     for (let i = 0; i < 5; i++) stroke(x, K.B[0], 0.8, [[66.6 - i * 2.2, 29], [65.4 - i * 2.2, 35.6], [66.8 - i * 2.2, 42]], 0.9);
     for (const [a, b, c, d] of [[30, 30, 37, 33], [46, 28, 50, 33], [40, 36, 45, 34.6], [57, 27.6, 60, 30.6]] as const) { x.globalAlpha = 0.7; line(x, K.B[5], 0.5, a, b, c, d); } x.globalAlpha = 1; } });
   // the jaws: a dark wedge opening under the pointed snout, the lower jaw swung down, a full row of teeth on each
-  const GAPE = ramp('#3a0c12');
-  part(x, poly([[64, 43.4], [75, 41.4], [87.6, 40.2], [86, 43.4], [82, 48.4], [73, 46.6], [65, 45]]), GAPE, { lw: 0.6, flat: true });
-  part(x, tube([[61, 45.6, 3.2], [70, 47.6, 2.9], [77, 49.4, 2.2], [82, 50.4, 1.4]], 0.9, 0.3), WH, { lw: 0.6 });
+  const GAPE = ramp('#3a0c12'), LIVE = process.env.SHARK === 'live'; // 'live' = the jaws as released in 3.0.2
+  part(x, poly(LIVE ? [[64, 43.4], [75, 41.4], [87.6, 40.2], [86, 44], [82, 49.4], [73, 47.4], [65, 45.4]] : [[64, 43.4], [75, 41.4], [87.6, 40.2], [86, 43.4], [82, 48.4], [73, 46.6], [65, 45]]), GAPE, { lw: 0.6, flat: true });
+  part(x, tube(LIVE ? [[61, 46.4, 3.2], [70, 48.4, 2.9], [77, 50.2, 2.2], [82, 51.2, 1.4]] : [[61, 45.6, 3.2], [70, 47.6, 2.9], [77, 49.4, 2.2], [82, 50.4, 1.4]], 0.9, 0.3), WH, { lw: 0.6 });
   stroke(x, '#c8686e', 1.1, [[66, 43.2], [76, 41.4], [87, 40.2]]);
   for (let i = 0; i < 6; i++) { const tx = 68.4 + i * 3.4, ty = 42.6 - i * 0.44; tri(x, '#ffffff', tx - 1.7, ty, tx + 1.7, ty - 0.2, tx + 0.3, ty + 4.4); }
-  for (let i = 0; i < 5; i++) { const tx = 68.6 + i * 3, ty = 45.2 + i * 0.62; tri(x, '#ffffff', tx - 1.5, ty, tx + 1.5, ty + 0.3, tx + 0.4, ty - 2.9); }
+  for (let i = 0; i < 5; i++) { const tx = 68.6 + i * 3, ty = (LIVE ? 46 : 45.2) + i * 0.62; tri(x, '#ffffff', tx - 1.5, ty, tx + 1.5, ty + 0.3, tx + 0.4, ty - 2.9); }
   dot(x, K.B[0], 89, 36.4, 0.6, 0.4); dot(x, '#08080c', 79.6, 32.6, 2.1, 2.1); dot(x, '#ffffff', 78.9, 31.9, 0.7);
   fan(x, K.B, [[64, 44.6], [59, 55], [52, 66], [55.6, 52], [59, 45]]);
   x.restore();

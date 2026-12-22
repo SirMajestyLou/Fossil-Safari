@@ -5,10 +5,15 @@ import { speciesSprite } from './render';
 
 /** Pixel touch-ups for the full-grown sprite: [row, first column, one character per pixel]. '.' clears a pixel, ' ' leaves it alone.
  *  Great white shark (2026-12-22, after several tries at the jaws): a small mouth, three pixels across, with single white teeth set against the dark. */
+/** the shark's mouths tried on 2026-12-22: 'teeth' a slit with single teeth, 'closed' a shut jaw line, 'grin' shut jaws with the tooth row showing, 'live' leaves the painter's own open jaws */
+const SHARK_TAIL: [number, number, string][] = [[18, 51, 'DIIIIFE.....'], [19, 55, 'IFE.....'], [20, 56, 'DE......'], [22, 49, 'W']];
+const SHARK_MOUTH: Record<string, [number, number, string][]> = {
+  teeth: [[10, 56, 'CIF.....'], [11, 55, 'CWMIF....'], [12, 55, 'CMMWIF...'], [13, 54, 'CWMMIF....'], [14, 53, 'CMMWIF.....'], [15, 53, 'CWMMIF.....'], [16, 52, 'CMMWIF......'], [17, 52, 'CWMIIF......'], ...SHARK_TAIL],
+  closed: [[10, 56, 'CIF.....'], [11, 55, 'CKIF.....'], [12, 55, 'CKIIF....'], [13, 54, 'CKIIF.....'], [14, 53, 'CKIIF......'], [15, 53, 'CKIIF......'], [16, 52, 'CKIIF.......'], [17, 52, 'CIIIF.......'], ...SHARK_TAIL],
+  grin: [[10, 56, 'CIF.....'], [11, 55, 'CWWKIF...'], [12, 55, 'CWKKIF...'], [13, 54, 'CWWKIF....'], [14, 53, 'CWKKIF.....'], [15, 53, 'CWWKIF.....'], [16, 52, 'CWKKIF......'], [17, 52, 'CWKIIF......'], ...SHARK_TAIL],
+};
 const TOUCH: Record<string, { pal: Record<string, string>; rows: [number, number, string][] }> = {
-  'great-white-shark': { pal: { W: '#f8ffff', M: '#390304', I: '#d0e7ef', F: '#a7b8c6', C: '#545e65', D: '#7f8e9b', E: '#1a334b' }, rows: [
-    [10, 56, 'CIF.....'], [11, 55, 'CWMIF....'], [12, 55, 'CMMWIF...'], [13, 54, 'CWMMIF....'], [14, 53, 'CMMWIF.....'], [15, 53, 'CWMMIF.....'], [16, 52, 'CMMWIF......'],
-    [17, 52, 'CWMIIF......'], [18, 51, 'DIIIIFE.....'], [19, 55, 'IFE.....'], [20, 56, 'DE......'], [22, 49, 'W'] ] },
+  'great-white-shark': { pal: { W: '#f8ffff', M: '#390304', I: '#d0e7ef', F: '#a7b8c6', C: '#545e65', D: '#7f8e9b', E: '#1a334b', K: '#1c1016' }, rows: SHARK_MOUTH[process.env.SHARK ?? 'teeth'] ?? [] },
 };
 
 export function chunky(id: string, st = 2, N = 64, K = 14): { data: Uint8ClampedArray; n: number } {
