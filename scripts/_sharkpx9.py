@@ -154,12 +154,13 @@ def p7():
 def p8(): im=new(); Shark([(4,26),(18,29),(34,31),(48,33),(60,37)],1.0).draw(im,'open'); return im
 def p9():
     im=new(); Shark([(10,12),(22,13),(36,20),(45,32),(46,46),(40,57)],1.0).draw(im,'shut'); return im
-MIXJAW=[(24,50,'KKK'),(25,48,'KKSWS'),(26,46,'KKSWS'),(27,44,'KKSWS'),(28,43,'KSWS')]  # closed mouth: a dark line along the jaw with tooth tips under it
+MIXJAW=[(24,51,'KK'),(25,49,'KKKWK'),(26,47,'KKKWK'),(27,45,'KKKWK'),(28,43,'KKKWK'),(29,42,'KKW'),(27,41,'K'),(28,41,'KK'),  # snarl: dark jaw line with bared tooth tips, corner pulled back
+  (17,47,'ooo'),(18,50,'o'),(16,44,'H'),(19,52,'HH'),(20,51,'H'),(22,45,'H'),(21,46,'H')]  # hard brow over the eye, scars on the snout
 def p10():
     # the mix: bursting from the splash like the breach, body arcing forward like the leap, jaws open
     im=new(); Shark([(7,64),(12,50),(21,37),(33,27),(46,22),(58,23)],1.06).draw(im,'none',rear=False); px=im.load()
     # jaws set pixel by pixel: dark gape under the snout, one row of teeth above and below, slim lower jaw
-    PAL={'W':W,'S':S,'K':K,'R':R}
+    PAL={'W':W,'S':S,'K':K,'R':R,'o':O,'H':H}
     for y,x0,row in MIXJAW:
         for i,ch in enumerate(row): px[x0+i,y]=(0,0,0,0) if ch=='.' else PAL[ch]+(255,)
     for y in range(56,N):
